@@ -65,6 +65,50 @@ def matching_rims(original, outer, inner, floor_z):
             and abs(a["radius_m"] - b["radius_m"]) <= 0.2 * r)
 
 
+def recessed_contact(original, wider, floor_z, travel, ratio):
+    """Require the same inner wall at two scales and space for both jaws."""
+    if (not xyz([floor_z, travel, ratio]) or travel <= 0 or not 0 <= ratio < 0.8
+            or not isinstance(original.get("step"), int) or original is wider):
+        return None
+    for sample in (original, wider):
+        ring = sample.get("recessed_ring")
+        p = xyz(sample.get("center_3d"))
+        if (not isinstance(ring, dict) or not p or sample.get("camera") != "birdview"
+                or sample.get("step") != original["step"] or sample.get("outcome") != "completed"
+                or sample.get("center_on_robot") or sample.get("closest_on_robot")
+                or not xyz([ring.get("base_z"), ring.get("top_z"), ring.get("radius_m")])
+                or any(not isinstance(ring.get(k), (list, tuple)) or len(ring[k]) != 2
+                       or not xyz([*ring[k], 0]) for k in ("observed_y_m", "center_xy"))
+                or ring["base_z"] - floor_z < 0.06 or ring["top_z"] - p[2] < 0.02
+                or not 0.025 <= ring["top_z"] - ring["base_z"] < 0.10
+                or math.dist(p[:2], ring["center_xy"]) > 0.4 * ring["radius_m"]):
+            return None
+    a, b = original["recessed_ring"], wider["recessed_ring"]
+    r = a["radius_m"]
+    if (not 0.025 <= r <= 0.10 or math.dist(a["center_xy"], b["center_xy"]) > 0.2 * r
+            or abs(r - b["radius_m"]) > 0.15 * r or abs(a["top_z"] - b["top_z"]) > 0.004
+            or abs(a["base_z"] - b["base_z"]) > 0.006):
+        return None
+    # Proprioception gives current slide separation and normalized closure.
+    half_open = travel / (2 * (1 - ratio))
+    reach = b["observed_y_m"]
+    sign = 1 if reach[1] >= reach[0] else -1
+    # Leave space for the finger body and residual servo error. A deep
+    # descent can also put the palm against the surrounding high edge.
+    offset = min(0.62 * r, max(reach) - half_open - 0.020)
+    if (offset < 0.40 * r or half_open - offset + 0.020 > min(reach)
+            or half_open + offset < r + 0.008):
+        return None
+    x, y = a["center_xy"]
+    span = a["top_z"] - a["base_z"]
+    return {
+        "height_span_m": round(span, 4), "pinch_z": round(a["top_z"] - 0.02, 4),
+        "concave_rim": True, "rim_offset_xy_m": r,
+        "contact_xyz": [x, round(y + sign * offset, 4),
+                        round(max(a["base_z"] + 0.015, a["top_z"] - 0.020), 4)],
+    }
+
+
 def crop_image(encoded, region):
     """Show the measured region plus a small context margin at the native resolution."""
     if not encoded:
@@ -274,6 +318,51 @@ def _split_outline(rows, cols):
     return pieces
 
 
+def _textured_peer(gray, chosen):
+    """Recover a repeated pattern whose outline merged with its background.
+
+    Only add a visual alternative. A match cannot authorize grasping or
+    establish that either region is the requested object.
+    """
+    from numpy.lib.stride_tricks import sliding_window_view
+
+    # The overview has a normalized 256-pixel long edge. Reject smooth
+    # patches and one-directional edges before scoring any template.
+    if min(gray.shape) < 13 or not any(14 <= s <= 30 for _, _, s in chosen):
+        return None
+    gray = np.asarray(gray, dtype=float)
+    a = gray[:-1, :-1]
+    detail = np.minimum(np.abs(gray[1:, :-1] - a), np.abs(gray[:-1, 1:] - a)) > 12
+    count = sliding_window_view(detail, (12, 12)).sum(axis=(-2, -1))
+    v, u = np.nonzero(count >= 48)
+    if not len(u) or len(u) > 4096:
+        return None
+    templates = [(x, y, s) for x, y, s in chosen if 14 <= s <= 30
+                 and 6 <= y < gray.shape[0]-6 and 6 <= x < gray.shape[1]-6
+                 and count[y-6, x-6] >= 48]
+    if not templates:
+        return None
+    keep = np.ones(len(u), dtype=bool)
+    for x, y, s in chosen:
+        keep &= (u+6-x)**2 + (v+6-y)**2 > max(13, s*0.7)**2
+    u, v = u[keep], v[keep]
+    if not len(u):
+        return None
+    windows = sliding_window_view(gray, (13, 13))
+    patches = windows[v, u].reshape(len(u), -1)
+    patches -= patches.mean(axis=1, keepdims=True)
+    patches /= np.linalg.norm(patches, axis=1, keepdims=True)
+    best, peer = 0.73, None
+    for x, y, size in templates:
+        tile = windows[y-6, x-6].ravel()
+        tile = tile - tile.mean()
+        score = patches @ (tile / np.linalg.norm(tile))
+        i = int(score.argmax())
+        if score[i] > best:
+            best, peer = score[i], (int(u[i]+6), int(v[i]+6), size)
+    return peer
+
+
 def visual_index(encoded, *, threshold=23, limit=9):
     """Return overhead context, detail crops and native pixel boxes from RGB edges only."""
 
@@ -402,6 +491,10 @@ def visual_index(encoded, *, threshold=23, limit=9):
     ]
     if not chosen:
         return None
+    if threshold == 23 and len(chosen) < limit:
+        peer = _textured_peer(gray, chosen)
+        if peer:
+            chosen.append(peer)
     sheet = Image.new("RGB", (256, max(256, 85*((len(chosen)+2)//3))), "#181818")
     draw = ImageDraw.Draw(sheet)
     regions = {}

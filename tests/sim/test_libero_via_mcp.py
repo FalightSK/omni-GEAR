@@ -927,7 +927,7 @@ async def test_local_height_of_raised_object(tmp_path, state):
 @pytest.mark.parametrize("task", [
     "libero_object/1", "libero_object/4", "libero_object/2", "libero_object/3",
     "libero_90/27", "libero_spatial/0", "libero_spatial/1", "libero_spatial/2", "libero_object/5",
-    "libero_spatial/3",
+    "libero_spatial/3", "libero_spatial/4",
 ])
 async def test_indexed_transfer(tmp_path, state, task):
     """Scripted RGB candidate choices for development, never sent to the live policy."""
@@ -1081,6 +1081,22 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 }
             elif task == "libero_spatial/1":
                 request = {"source": nearest(175, 129), "destination": nearest(156, 167)}
+            elif task == "libero_spatial/4":
+                request = {
+                    "source": nearest(106, 174), "destination": nearest(159, 165),
+                    "cue": "black patterned bowl in the open upper compartment",
+                    "alternative": nearest(81, 165), "contrast": "on the higher wooden surface",
+                    "support_cue": "visible dark drawer walls and handle surround the bowl",
+                }
+                if state == 0:
+                    assert (request["source"], request["destination"]) == ("H", "G")
+                assert request["source"] != request["alternative"]
+                ctx.turns = 2
+                ctx.messages.append({"role": "assistant", "tool_calls": [{
+                    "id": "move", "type": "function", "function": {
+                        "name": "transfer", "arguments": json.dumps(request)
+                    }
+                }]})
             elif task == "libero_spatial/3":
                 request = {
                     "source": nearest(131, 169), "destination": nearest(156, 168),
@@ -1175,6 +1191,15 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 u, v = (box["x0"] + box["x1"]) // 2, (box["y0"] + box["y1"]) // 2
                 ctx.visual_regions[request["destination"]] = dict(x0=u-2, y0=v-2, x1=u+2, y1=v+2)
             await driver._handle_transfer(ctx, "move", request)
+            if task == "libero_spatial/4" and ctx.recovery.refresh_used and not ctx.actions:
+                check_budget()
+                ctx.turns += 1
+                await driver._handle_transfer(ctx, "confirm", request)
+            if task == "libero_spatial/4":
+                checks = [e for e in events if e["type"] == "recess_check"]
+                assert len(checks) == 1 and checks[0]["contact"], (
+                    json.dumps(checks), [e for e in events if e["type"] == "selection_deferred"]
+                )
             if task == "libero_spatial/2" and ctx.recovery.events["occlusion_survey"]:
                 assert ctx.surveyed and 0 < ctx.actions <= 5
                 assert not any(e["type"] == "grasp_choice" for e in events)

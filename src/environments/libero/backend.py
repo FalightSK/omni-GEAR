@@ -86,6 +86,58 @@ def _raised_ring(points, aim):
             "top_z": round(float(top), 5)}
 
 
+def _recessed_ring(points, center):
+    """Find the first continuous rim inside a taller, separate boundary.
+
+    A global maximum can belong to the surrounding wall. Follow radial
+    profiles from the measured depression to their first outward drops,
+    then fit the ridge independently on the corresponding depth band.
+    """
+    if points.shape[1] < 100 or not np.isfinite(points).all():
+        return None
+    xy, z = points[:2].T, points[2]
+    if z.max() - center[2] < 0.030:
+        return None
+    offset = xy - center[:2]
+    distance = np.linalg.norm(offset, axis=1)
+    sectors = np.floor(np.arctan2(offset[:, 1], offset[:, 0]) * 8 / np.pi).astype(int) % 16
+    peaks = []
+    for sector in range(16):
+        idx = np.flatnonzero(sectors == sector)
+        idx = idx[np.argsort(distance[idx])]
+        heights = z[idx]
+        falls = np.flatnonzero(np.maximum.accumulate(heights) - heights >= 0.018)
+        if not len(falls):
+            continue
+        peak = idx[np.argmax(heights[:falls[0]])]
+        if 0.02 <= distance[peak] <= 0.10 and 0.022 <= z[peak] - center[2] < 0.09:
+            peaks.append(z[peak])
+    if len(peaks) < 10:
+        return None
+    level = np.median(peaks)
+    if np.count_nonzero(np.abs(peaks - level) <= 0.004) < 10:
+        return None
+    local = points[:, (z <= level + 0.003) & (z >= center[2] - 0.020)]
+    ring = _raised_ring(local, center[:2])
+    if not ring:
+        return None
+    above = z > ring["top_z"] + 0.004
+    x, y = ring["center_xy"]
+    if (above.sum() < 6 or abs(level - ring["top_z"]) > 0.004
+            or math.dist(center[:2], (x, y)) > ring["radius_m"] * 0.4
+            or np.any(above & (np.linalg.norm(xy - [x, y], axis=1) < ring["radius_m"]))):
+        return None
+    # Distances along both directions of world Y stop at the nearest high
+    # neighbor or at the observed edge. Unseen space earns no clearance.
+    reach = []
+    for sign in (-1, 1):
+        along = sign * (xy[:, 1] - y)
+        strip = (np.abs(xy[:, 0] - x) <= 0.018) & (along > 0)
+        limit = along[strip].max(initial=0.0)
+        reach.append(round(float(along[strip & above].min(initial=limit)), 5))
+    return {**ring, "base_z": round(float(local[2].min()), 5), "observed_y_m": reach}
+
+
 def load_init_states(suite: Any, task_index: int):
     """Load LIBERO init states with an explicit torch.load (torch>=2.6 defaults
     weights_only=True and the files contain numpy arrays)."""
@@ -721,6 +773,10 @@ class LiberoBackend:
             ring = _raised_ring(pw_f, center_3d[:2])
             if ring:
                 result["raised_ring"] = ring
+            if self._surface_z is not None and center_3d[2] - self._surface_z >= 0.06:
+                inner = _recessed_ring(pw_f, center_3d)
+                if inner:
+                    result["recessed_ring"] = inner
         if fg_center_3d is not None:
             result["fg_center_3d"] = fg_center_3d
             result["fg_span_xy_m"] = [round(float(v), 5) for v in np.ptp(pw_f[:2, fg_mask], axis=1)]

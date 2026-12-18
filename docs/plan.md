@@ -54,6 +54,9 @@ This file is the **active progress tracker**; `docs/roadmap.md` is kept as a fro
 | **19F.5** | Distinguish a raised support from a tall object | targeted checks passed | A scripted alternate instruction moved the upper bowl to the plate in 38 actions in each of three states. Two depth samples agreed on the local rim. The native goal specified the lower bowl and stayed false in all three. These are diagnostic releases only. |
 | **19F.6** | [Freeze the policy](testing.md#step-19f-preregistration) | offline passed | [Ruff clean, 246 unit/mock, 68 distinct LIBERO and 6 T701-HT checks passed](evidence/19f/offline.json). The 37 indexed tests use scripted choices. All 13 file digests matched before exposure. |
 | **Step 19G** | Measure the selected rim inside clutter | preregistered | Reserve `libero_object/6` by index before viewing the task, scene or instructions. Zero matches in tracked files, Git history or local result and benchmark files. This changes families from the two preceding holdouts. |
+| **19G.1** | [Measure a recessed rim](verification-19f.md#offline-drawer-checks) | targeted checks passed | After replay, state 0 reproduced the stop and state 1 hit a high wall. Independent ridge fits, finger clearance and a bounded lift check yielded native success on three scripted choices in 34, 37 and 33 actions. All three ended before release. |
+| **19G.2** | Expose a missing visual alternative | targeted checks passed | Recover one matching patch from repeated texture. The state 2 image now has separate letters for the two patterned bowls. The state 0 map stayed identical. Ruff clean, 249 fast checks and 6 T701-HT baseline tests passed. |
+| **19G.3** | [Freeze and test the registered policy](testing.md#step-19g-preregistration) | offline passed | [Ruff clean, 249 unit/mock, 71 distinct LIBERO and 6 T701-HT checks passed](evidence/19g/offline.json). The 40 indexed tests include [all nine sample runs](evidence/19g/scripted-samples.json) with scripted choices. The gripper opened in six. The three wine runs ended before release. |
 | **T701 baseline extension** | Two-arm RGB-D selection and transfer (D-070) | offline | Existing task only. Three distinct simulated states passed with scripted view assignments in 32, 29 and 31 actions. Ruff clean, 191 fast and 6 T701 tests passed. The new task remains separate. |
 | **Step 20** | New reBot T701 task | pending | Begin after all four LIBERO tasks pass three consecutive states each. |
 
@@ -229,9 +232,7 @@ Before any paid call, test the actual first and second request shapes offline wi
 
 Luna runs first with 75,000 tokens per episode. Run SOL once with 150,000 tokens on the first failed Luna state, or on holdout state 0 after a clean streak. Infrastructure failures interrupt the campaign. SOL cannot rescue a Luna streak. Both use 512 front and 256 overhead and wrist images. The one diagnostic tests whether SOL can complete that state under its own budget.
 
-Step 19D starts at 27 paid episodes. The approved ceiling is 43 total and 1,275,000 additional tokens. Reserve 12 Luna LIBERO episodes at 75,000 each, one 150,000-token SOL check and three T701-HT episodes at 75,000 each. Stop a streak at the first failure. See the [verification command](testing.md#conditional-sol-verification).
-
-After Step 19E, 31 episodes have used 1,823,227 tokens overall. The revised ceiling is 49 paid episodes and the additional token limit remains 1,275,000 from episode 28 onward. The 18 remaining episodes share 1,239,148 tokens. Before each new launch check both remaining allowances against the full possible spend.
+After [Step 19F](verification-19f.md), 33 paid episodes have used 1,834,015 reported tokens. The approved ceiling is 49 episodes and 1,275,000 additional tokens from episode 28 onward. The 16 remaining episodes share 1,228,360 tokens. The [LIBERO gate](testing.md#step-19g-preregistration) can consume up to 13 episodes and 1,050,000 tokens. Before launching the separate T701-HT streak, check the remaining allowance against its maximum possible spend. Each streak stops at its first failure.
 
 #### Frozen acceptance protocol
 

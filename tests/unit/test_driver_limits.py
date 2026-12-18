@@ -372,6 +372,13 @@ def test_selection_sends_only_evidence_for_the_current_decision():
     assert second["tools"] == ["transfer", "finish"]
     assert second["prompt_sha256"] != first["prompt_sha256"]
     assert "measurements" in json.dumps(ready) and "wrist_depth" not in json.dumps(ready)
+    frame = io.BytesIO()
+    Image.new("RGB", (256, 256)).save(frame, format="PNG")
+    ctx.grounding.images["agentview"] = base64.b64encode(frame.getvalue()).decode()
+    ctx.context_pixels = {"A": (12, 15)}
+    spatial, _ = driver._selection_context(ctx, "place the packet", history, tools)
+    assert "enclosing edges" in spatial[0]["content"] and "direct support" in spatial[0]["content"]
+    assert "enclosing edges" not in ready[0]["content"]
     ctx.direct_control = True
     assert driver._selection_context(ctx, "place the packet", history, tools) == (history, tools)
 

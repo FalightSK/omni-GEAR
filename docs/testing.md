@@ -246,6 +246,29 @@ Use the environment exports above with a fresh output directory. Paid runs requi
 
 On the exposed cookie-box task a scripted alternative transfers the upper bowl. Require a visible support cue, two agreeing depth measurements, a release and an unsatisfied native goal. The three alternate instructions exercise motion without contributing to the benchmark. One preliminary assertion assumed the hand was always below the highest surface. A reading of +0.7 mm in state 1 showed why the test must check the actual signed difference.
 
+### Step 19G preregistration
+
+Commit `dc706aa` reserved `libero_object/6` before inspecting its instruction or scene. The [protocol](evidence/19g/protocol.json) has SHA-256 `24eae235bd2e31e09fbc344f65096cbefa032f0123fb3e87a3d5ce7650e96dff` with LF endings. Compare the [fingerprints](evidence/19g/fingerprints.json) before launch. This measures a new task within a familiar suite. It does not test a new robot or a new environment family.
+
+The gate uses the same WSL2 exports and episode limits as Step 19F. It requires explicit authorization and passing offline tests. The first failure ends the Luna streak. SOL runs once on the failed state or on holdout state 0 after a clean 12/12.
+
+```bash
+~/miniconda3/envs/libero/bin/python -m cli.main bench --env libero \
+  --tasks libero_object/6,libero_spatial/0,libero_object/1,libero_90/27 \
+  --require-streak --verify-sol --legs 3 --model gpt-6-luna --policy assisted --seed 0 --init-state-index 0 \
+  --max-model-actions 40 --max-wall-seconds 180 --depth-images --out-root outputs/gate19g_01
+```
+
+The [drawer regressions](verification-19f.md#offline-drawer-checks) script both source and destination in the exposed scene. Require distinct visual alternatives, two current measurements of the same inner wall, a feasible opening and native success. Negative fixtures include a wall alone, an incomplete arc, an obstruction inside the rim, conflicting fits and insufficient space for either finger. The stationary-patch tests still apply.
+
+The [offline sample ledger](evidence/19g/scripted-samples.json) records the last gripper command and measured closure ratio. These are tests with scripted choices and no model calls. They are separate from acceptance. An open command does not by itself establish a stable placement.
+
+| Sample | Native success | Actions in states 0, 1, 2 | Depth queries | Terminal gripper |
+|---|---:|---|---|---|
+| Bowl to plate | 3/3 | 21, 21, 23 | 11, 11, 11 | Opened in all three |
+| Cream cheese to basket | 3/3 | 35, 35, 35 | 20, 20, 20 | Opened in all three |
+| Wine to rack | 3/3 | 37, 36, 37 | 9, 9, 10 | Still gripping in all three |
+
 ## Operating surface calibration
 
 `test_libero_multitask_zero_shot_readiness` checks the tabletop, floor and kitchen configurations. Compare the world Z of the pinch center minus `ee_z_above_floor_m` to an independent depth reading on a bare patch before and after motion. Tolerance is 2 mm. The initial floor test failed at a world Z of 0.270843 m. Feedback reported 0.3058 m of height but depth measured the surface at −0.000001 m. The fixed floor plane replaces the object placement offset. All three scenes then passed.

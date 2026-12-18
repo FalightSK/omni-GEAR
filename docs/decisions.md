@@ -451,3 +451,9 @@ Impact. Arm occlusion takes precedence over centering advice. A failed or partia
 Decision. Preserve the current pinch center's height above the calibrated base work surface in compact model requests. Use the same reference for motion and guarding. Report local elevation separately.
 Why. A floor scene's object initialization offset was 35 mm below the measured floor. The shortened prompt also discarded the height reading. A raised support can make a short object appear tall.
 Impact. LIBERO reads fixed workcell calibration without movable-object poses. Depth on bare ground independently checks the reference. Absent calibration stays unknown. Signed top differences describe vertical separation only. The MCP action and observation schema is unchanged.
+
+## D-075 - Check the inner rim and its surrounding clearance
+
+Decision. Fit the first ridge around a measured depression independently of the highest edge. Require agreement across two windows and room for the open gripper. A partially rising rim can use a third vertical segment for lift evidence.
+Why. The top edge of a drawer biased the grasp outward. A rotating bowl then moved out of the first wrist patch.
+Impact. An optional depth diagnostic preserves both heights. Additional measurements and vertical actions count toward the episode limits. Only fresh lift evidence permits a carry. The evaluator and bounded action interface are unchanged.

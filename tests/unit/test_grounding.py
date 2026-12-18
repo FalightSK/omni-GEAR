@@ -111,6 +111,71 @@ def test_raised_ring_requires_a_depression_and_surrounding_wall():
     assert detect(ridge & (x > 0) & (y > 0)) is None
 
 
+def test_recessed_ring_must_have_an_inner_ridge_and_a_separate_boundary():
+    import numpy as np
+
+    from environments.libero.backend import _recessed_ring
+
+    x, y = np.mgrid[-0.09:0.091:0.005, -0.09:0.091:0.005].reshape(2, -1)
+    radius = np.hypot(x, y)
+    dish = np.where(radius < 0.053, 0.21 + 0.045 * (radius / 0.053)**3, 0.20)
+    wall = y < -0.065
+
+    def detect(z, aim=(0, 0, 0.21)):
+        return _recessed_ring(np.stack([x, y, z]), list(aim))
+
+    fit = detect(np.where(wall, 0.27, dish))
+    assert fit and np.linalg.norm(fit["center_xy"]) < 0.01
+    assert 0.045 < fit["radius_m"] < 0.06
+    assert 0.245 < fit["top_z"] < 0.26
+    assert fit["observed_y_m"][0] < fit["observed_y_m"][1]
+    assert detect(dish) is None
+    assert detect(np.where(wall, 0.27, 0.21)) is None
+    assert detect(np.where(wall, 0.27, np.where(x < 0, 0.21, dish))) is None
+    assert detect(np.where(wall | (radius < 0.008), 0.27, dish)) is None
+
+
+def test_recessed_contact_uses_both_jaws_and_rejects_a_disagreeing_wider_view():
+    from driver.grounding import recessed_contact
+
+    ring = {"center_xy": [0, 0], "top_z": 0.25, "base_z": 0.2,
+            "radius_m": 0.05, "observed_y_m": [0.066, 0.063]}
+    start = dict(step=2, outcome="completed", camera="birdview", center_3d=[0, 0, 0.21],
+                 recessed_ring=ring)
+    wider = {**start, "recessed_ring": {**ring, "observed_y_m": [0.063, 0.09]}}
+
+    def check(sample):
+        return recessed_contact(start, sample, 0.0, 0.04, 0.5)
+
+    assert check(wider)["contact_xyz"] == [0, 0.030, 0.23]
+    assert check(start) is None
+    for change in ({"step": 1}, {"center_on_robot": True}, {"camera": "agentview"}, {"recessed_ring": {}}):
+        assert check({**wider, **change}) is None
+    for change in ({"top_z": 0.26}, {"center_xy": [0.02, 0]}, {"observed_y_m": [0.012, 0.10]},
+                   {"observed_y_m": [0.08]}, {"top_z": float("nan")}, {"base_z": None}):
+        assert check({**wider, "recessed_ring": {**wider["recessed_ring"], **change}}) is None
+    assert recessed_contact(start, wider, None, 0.04, 0.5) is None
+    assert recessed_contact(start, wider, 0.0, 0.01, 0.5) is None
+
+
+def test_repeated_texture_only_adds_a_new_distinct_region():
+    import numpy as np
+
+    from driver.grounding import _textured_peer
+
+    frame = np.full((110, 110), 80, dtype=np.uint8)
+    known = [(24, 28, 19)]
+    assert _textured_peer(frame, known) is None
+    rng = np.random.default_rng(1)
+    frame[22:35, 18:31] = rng.integers(0, 220, size=(13, 13))
+    frame[70:83, 60:73] = rng.integers(0, 220, size=(13, 13))
+    assert _textured_peer(frame, known) is None
+    frame[70:83, 60:73] = frame[22:35, 18:31] + 20
+    peer = _textured_peer(frame, known)
+    assert peer == (66, 76, 19)
+    assert _textured_peer(frame, known + [peer]) is None
+
+
 async def test_visual_index_maps_bounded_windows_and_rejects_expired_tags():
     import base64
     import io

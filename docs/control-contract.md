@@ -107,6 +107,12 @@ Where calibrated, each arm's existing `ee_z_above_floor_m` reading equals the wo
 
 The assisted driver preserves this reading with `ee_z_world_m` and `floor_z_world_m` in its compact prompt. For a measured candidate, `ee_z_above_top_m` is the signed difference from the highest measured surface in its overhead window. Negative means the top is above the pinch center. Neither quantity establishes a clear path for a hand or a carried object. These latter fields are derived in the driver and do not change the MCP wire format.
 
+### Recessed rims
+
+The optional `read_depth` diagnostic `recessed_ring` describes a hollow surface with a taller neighbor. Its `center_xy`, `radius_m`, `top_z` and `base_z` are measured in world meters. `observed_y_m` gives the distances from the fitted center toward −Y and +Y, up to the nearest higher boundary or the limits of the observed strip. This estimate cannot certify free space. The highest measured point in `closest_3d` remains unchanged.
+
+The single-arm driver compares the same aim in two current overhead windows before using the interior wall. It estimates opening from slide separation and closure ratio and leaves room for the finger body and servo error. Conflicting fits or insufficient space block this grasp. A recessed rim is geometric evidence only. It supplies no object identity.
+
 ## Frozen v1.3 additions (D-024 bootstrap grounding, D-025 references)
 
 ### `read_reference` tool (only when a reference is configured)

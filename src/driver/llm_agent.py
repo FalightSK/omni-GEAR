@@ -55,6 +55,7 @@ from driver.grounding import (
     inset_patches,
     local_rim,
     matching_rims,
+    recessed_contact,
     sweep_windows,
     visual_index,
     xyz,
@@ -1879,7 +1880,10 @@ async def _handle_grasp_and_verify(
                 region = wrist_probe(wrist, prefer_texture=True)
             region = region or wrist_probe(wrist)
         before = await _depth_sample(ctx, camera, region) if region else None
-        for attempt in range(2):
+        # A rim can tilt for two vertical segments before locking into the
+        # jaws. A third segment requires evidence of a rise during this lift.
+        partial_rise = False
+        for attempt in range(3):
             last_content, budget_done = await _step_mcp_act(
                 ctx, {"arms": {"robot0": {"delta_pos": [0.0, 0.0, lift_m], "gripper": 1.0}}}
             )
@@ -1892,7 +1896,9 @@ async def _handle_grasp_and_verify(
             ctx.log({"type": "wrist_depth_lift", "turn": ctx.turns, "evidence": evidence,
                      "patch": region, "start": before.get("center_3d"), "end": after.get("center_3d"),
                      "gripper_ratio": ctx.current_gripper_ratio})
-            if (attempt or evidence == "lift_supported" or (ctx.recovery.depth_left or 0) < 2
+            partial_rise |= evidence == "partial"
+            if (attempt == 2 or (attempt and (not rim or not partial_rise or lift_m > 0.035))
+                    or evidence == "lift_supported" or (ctx.recovery.depth_left or 0) < 2
                     or (ctx.recovery.remaining or 0) < 3):
                 break
             if evidence != "partial":
@@ -1904,7 +1910,9 @@ async def _handle_grasp_and_verify(
                 if not patch:
                     break
                 after = after if patch == region else await _depth_sample(ctx, camera, patch)
-                if not ctx.effect.can_resample_lift(ctx.current_gripper_ratio, after):
+                if not ctx.effect.can_resample_lift(
+                    ctx.current_gripper_ratio, after, partial_rise=partial_rise
+                ):
                     break
                 ctx.recovery.events["lift_resample"] += 1
                 region = patch
@@ -2489,6 +2497,31 @@ async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, 
         if conflict:
             compact.pop("applicable_skill", None)
             compact["warning"] = "Views disagree. Re-identify this object before moving."
+        if (ctx.assisted and camera == "birdview" and args.get("intent") == "transport"
+                and not conflict and not ctx.holding_likely and payload.get("recessed_ring")):
+            wider = _rim_window(region, ctx.grounding.images.get(camera))
+            check = {}
+            if wider and (ctx.recovery.depth_left or 0) >= 5:
+                check = await _depth_sample(ctx, camera, wider)
+                ctx.recovery.events["recess_check"] += 1
+            hint = recessed_contact(
+                payload, check, ctx.current_floor_z, ctx.jaw_travel, ctx.current_gripper_ratio
+            )
+            ctx.log({"type": "recess_check", "turn": ctx.turns, "inner": payload["recessed_ring"],
+                     "outer": check.get("recessed_ring"), "contact": hint})
+            if not hint:
+                compact["warning"] = "unverified_recess: rim or finger space is uncertain"
+                clipped_edge = True
+                compact.pop("geom_hint", None)
+            else:
+                # Preserve the actual highest surface and the original sensor
+                # reading. Only the confirmed grasp uses the inner rim.
+                compact.pop("warning", None)
+                compact["geom_hint"] = hint
+                compact["fg_center_xy"] = payload["recessed_ring"]["center_xy"]
+                anchor_pt = [*compact["fg_center_xy"], hint["pinch_z"]]
+                is_concave_rim = True
+                clipped_edge = slanted_uneven = is_tall_skill = False
         if not (conflict or hit_held or clipped_edge or slanted_uneven) and camera != "agentview":
             ctx.note_depth(
                 ctx.turns,
@@ -3529,8 +3562,8 @@ def _selection_context(ctx, instruction, messages, schemas):
         "If the task says between, use the middle candidate with the two landmark letters "
         "in the between array. Otherwise omit between. For an inclined support use inclined=true. "
         "A tall narrow item appears as a small circular cap from above. "
-        "For packages use color, form and markings to identify the item. Choose the broad "
-        "supporting surface. Check the measured heights and window sizes."
+        "For packages use color, form and markings to identify the item. Check the destination's "
+        "supporting surface, measured heights and window sizes."
     )
     if ctx.requires_container:
         prompt += " A container needs a visible rim. Match the raised ring to the destination."
@@ -3538,7 +3571,8 @@ def _selection_context(ctx, instruction, messages, schemas):
         prompt += (
             " The strip below the front view enlarges selected regions with their surroundings. "
             "All letters remain eligible. Look below each object for exposed edges, patterns or markings "
-            "of what it rests on. Distinguish this support from nearby furniture. For a spatial task "
+            "of what it rests on. For 'in', look for enclosing edges around the object. "
+            "For 'on', look for direct support beneath it. For a spatial task "
             "describe the requested relation in your cue and compare it with the rival's relation."
         )
     preparing = ctx.turns == 0 and "prepare_transfer" in ctx.tool_names

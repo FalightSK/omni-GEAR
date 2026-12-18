@@ -23,3 +23,11 @@ The language instruction described the bowl **in the top layer** of the cabinet.
 ## Reproduction
 
 [Offline checks](evidence/19f/offline.json) passed before launch. The [Luna replay](evidence/19f/luna-replay.json) and [SOL replay](evidence/19f/sol-replay.json) matched all eight recorded camera streams across the two episodes, all 26 depth queries and both zero-motion results. The stills show the full extent of the robot motion in this test. The task is now development data.
+
+## Offline drawer checks
+
+After both replays, a scripted H-to-G request reproduced the original block. The measured drawer edge was about 11 mm higher than the bowl rim. In state 1 the original fit gave a 72 mm radius and the open finger struck the edge. Two centered windows put the inner radius near 50 mm. The revised approach leaves additional space for the fingers. Two grasps needed a third vertical segment to confirm lift while the bowl tilted.
+
+![The revised controller lifts the drawer bowl and carries it to the plate using scripted H and G selections](evidence/19f/drawer-scripted.gif)
+
+This GIF is a **controller test with scripted selection** on state 0. LIBERO returned native success in 34 actions. The other two states took 37 and 33 actions. All three episodes ended while the bowl was still gripped. None proves a stable release or adds to the autonomous streak. A later visual check also recovered the missing second bowl in the state 2 overhead index.

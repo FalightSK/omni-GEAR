@@ -189,6 +189,11 @@ def test_low_texture_background_requires_metric_evidence_of_lift():
         assert not check.carry_supported
     check = wrist_lift(wrist_frame(10))
     assert check.can_resample_lift(0.61, after)
+    assert not check.can_resample_lift(0.42, after)
+    assert check.can_resample_lift(0.42, after, partial_rise=True)
+    assert not check.can_resample_lift(0.32, after, partial_rise=True)
+    assert not check.can_resample_lift(0.42, dict(after, center_on_robot=True), partial_rise=True)
+    assert not check.carry_supported
     for ratio, surface in ((0.50, after), (0.69, after), (0.61, dict(after, center_on_robot=True)),
                            (0.61, dict(after, camera="left_eye_in_hand")), (0.61, reading(0.18, 3))):
         assert not check.can_resample_lift(ratio, surface)
