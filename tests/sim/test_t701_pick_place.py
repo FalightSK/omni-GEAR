@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
+import os
 import sys
 import urllib.request
+from pathlib import Path
 
 import pytest
 import yaml
@@ -256,6 +259,12 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, task, state):
             {"id": "pair", "type": "function", "function": fn},
         ]}}]}
 
+    _check_assisted_transfer(monkeypatch, out, task, state, chat, 1)
+
+
+def _check_assisted_transfer(monkeypatch, out, task, state, chat, max_turns):
+    from driver import llm_agent
+
     monkeypatch.setattr(llm_agent, "_chat", chat)
     server = [
         sys.executable, "-m", "cli.main", "mcp", "--env", "t701", "--task", task,
@@ -264,7 +273,7 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, task, state):
         "--transport", "stdio", "--out-dir", str(out),
     ]
     result = asyncio.run(llm_agent.run_llm_episode(
-        server, "", "gpt-6-luna", "", max_turns=1, episode_tokens=75000,
+        server, "", "gpt-6-luna", "", max_turns=max_turns, episode_tokens=75000, max_image_obs=1,
         transcript_path=str(out / "transcript.json"),
     ))
     events = json.loads((out / "transcript.json").read_text())
@@ -280,6 +289,61 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, task, state):
         assert gt["cubes_lifted"] == 2
         assert gt["supported_steps"] >= gt["required_steps"] > 0
         assert result["phase_actions"]["settle"] >= 1
+    return result, events
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_replay_t701_model_choices(tmp_path, monkeypatch, state):
+    """Re-run Luna's tool calls including extra observations and rejected depth patches."""
+    from driver import llm_agent
+
+    mj = pytest.importorskip("mujoco")
+    if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
+        pytest.skip("T701 simulator or assets unavailable")
+    evidence = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "20"
+    case = json.loads((evidence / "recorded-choices.json").read_bytes())[state]
+    leg = json.loads((evidence / "bench_summary.json").read_bytes())["legs_detail"][state]
+    assert case["state"] == state == leg["init_state_index"]
+    strict = os.environ.get("PAI_EXACT_REPLAY") == "1"
+    calls = []
+
+    async def recorded(client, url, model, key, messages, tools, *, max_tokens):
+        turn = len(calls)
+        request = leg["selection"]["requests"][turn]
+        reserve = llm_agent._prompt_reserve(messages, tools, model)
+        profile = llm_agent.request_profile(messages, tools, reserve)
+        assert "scene_gt" not in json.dumps(messages)
+        assert 0 < max_tokens == min(4096, 75000 - sum(calls) - reserve)
+        if strict:
+            for field in ("views", "tools", "prompt_sha256"):
+                assert profile[field] == request[field]
+        calls.append(request["total_tokens"])
+        reply = []
+        for i, call in enumerate(case["turns"][turn]):
+            assert call["name"] in profile["tools"]
+            fn = {"name": call["name"], "arguments": json.dumps(call["arguments"])}
+            reply.append({"id": f"{turn}-{i}", "type": "function", "function": fn})
+        return {"usage": {"total_tokens": calls[-1]},
+                "choices": [{"message": {"tool_calls": reply}}]}
+
+    monkeypatch.setenv("PAI_LLM_MAX_TOKENS", "4096")
+    out = tmp_path / "replay"
+    run, events = _check_assisted_transfer(
+        monkeypatch, out, leg["task"], state, recorded, len(case["turns"])
+    )
+    assert sum(calls) == leg["total_tokens"]
+    depth = [e for e in events if e["type"] == "depth_result"]
+    assert sum(e.get("reason") == "region_too_large" for e in depth) == case["depth_rejected_too_large"]
+    assert sum(bool(e.get("cached")) for e in depth) == case["depth_cached"]
+    decisions = list(map(json.loads, (out / "decisions.jsonl").read_bytes().splitlines()))
+    for event in decisions:
+        for frame in event["payload"].get("cameras", {}).values():
+            assert hashlib.sha256((out / frame["file"]).read_bytes()).hexdigest() == frame["sha256"]
+    if strict:
+        assert run["phase_actions"] == leg["phase_actions"]
+        actions = [e["payload"]["action"] for e in decisions if e["type"] == "act_accepted"]
+        encoded = json.dumps(actions, sort_keys=True, separators=(",", ":")).encode()
+        assert hashlib.sha256(encoded).hexdigest() == case["actions_sha256"]
 
 
 def test_pad_evaluator_requires_lift_contact_containment_and_release():

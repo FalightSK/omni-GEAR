@@ -257,6 +257,8 @@ Additive observation/act fields (D-056/D-057): `observation_profile.depth_image`
 <out_dir>/result.json  decisions.jsonl  handshake.json  observations/step_NNNNNN_<camera>.png
 ```
 
+Read each frame path from the event's `cameras` entry. The first render keeps the name above. If another observation at the same step produces different PNG bytes, its name is `step_NNNNNN_<camera>.<sha256>.png`. The digest covers the encoded PNG. This preserves earlier frames without changing the MCP message format.
+
 ## Open items (Phase 0)
 
 - Exact numeric defaults for bounds per robot profile (Franka Panda first). → **Resolved for the mock profile (above); per-robot profiles arrive with each adapter.**

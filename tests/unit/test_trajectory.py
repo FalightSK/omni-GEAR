@@ -1,5 +1,6 @@
 """Regression replay must preserve failed episodes and expose physical drift."""
 
+import hashlib
 import json
 
 import pytest
@@ -47,6 +48,68 @@ def test_missing_frames_are_unknown(recording):
     report = replay_recording(recording)
     assert report["matched"]
     assert all(not row["saved"] for row in report["initial_cameras"].values())
+
+
+@pytest.fixture
+def repeated_view(session, tmp_path):
+    """Render a slightly different image at the same step, as can happen with EGL."""
+    session.observe()
+    render = session.renderer
+
+    def changed(frames):
+        images = dict(frames)
+        images["third_person"] = images["third_person"].copy()
+        images["third_person"][0, 0, 0] ^= 1
+        return render(images)
+
+    session.renderer = changed
+    session.observe()
+    session.act({"arms": {"robot0": {"delta_pos": [0.01, 0, 0]}}})
+    session.finish("test")
+    session.sink.close()
+    root = tmp_path / "out"
+    events = [json.loads(line) for line in (root / "decisions.jsonl").read_text().splitlines()]
+    first, second = [e["payload"] for e in events if e["type"] == "observation"]
+    assert first["step"] == second["step"] == 0
+    return root, events, first, second
+
+
+def test_repeated_view_preserves_both_camera_digests(repeated_view):
+    root, _, first, second = repeated_view
+    a, b = (view["cameras"]["third_person"] for view in (first, second))
+    assert a["file"] == "observations/step_000000_third_person.png"
+    assert a["file"] != b["file"] and a["sha256"] != b["sha256"]
+    for meta in (a, b):
+        assert hashlib.sha256((root / meta["file"]).read_bytes()).hexdigest() == meta["sha256"]
+    report = replay_recording(root)
+    assert report["matched"] and report["initial_cameras"]["third_person"]["pixel_mae"] == 0
+
+
+@pytest.mark.parametrize("invalid", [None, "bytes", "step", "path", "size", "after_motion"])
+def test_replay_distinguishes_legacy_recapture_from_corruption(repeated_view, invalid):
+    root, events, first, second = repeated_view
+    a, b = (view["cameras"]["third_person"] for view in (first, second))
+    data = (root / b["file"]).read_bytes()
+    (root / a["file"]).write_bytes(data + (b"bad" if invalid == "bytes" else b""))
+    if invalid != "path":
+        b["file"] = a["file"]
+    if invalid == "step":
+        second["step"] += 1
+    if invalid == "size":
+        b["size"] += 1
+    if invalid == "after_motion":
+        index = next(i for i, event in enumerate(events) if event["payload"] is second)
+        events.append(events.pop(index))
+    (root / "decisions.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+    if invalid:
+        with pytest.raises(ValueError, match="corrupt recorded image"):
+            replay_recording(root)
+        return
+    report = replay_recording(root)
+    row = report["initial_cameras"]["third_person"]
+    assert report["matched"] and row["superseded"] and not row["saved"]
+    assert row["initial_sha256"] == a["sha256"] and row["same_step_sha256"] == b["sha256"]
+    assert "pixel_mae" not in row
 
 
 def test_replay_without_motion_requires_matching_camera_and_depth(session, tmp_path):

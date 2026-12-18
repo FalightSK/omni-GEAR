@@ -24,7 +24,28 @@ def _rotation_deg(a, b):
     return math.degrees(2 * math.acos(min(1, cosine)))
 
 
-def _camera_report(root, cameras, frames):
+def _initial_recaptures(events, first):
+    """Find the last writer of each legacy step-zero path before any arm motion."""
+    step = first["step"]
+    recaptured = {}
+    for event in events:
+        if event["type"] == "act_accepted":
+            break
+        if event["type"] != "observation":
+            continue
+        payload = event["payload"]
+        if payload["step"] != step:
+            break
+        if payload is first:
+            continue
+        for name, meta in payload["cameras"].items():
+            canonical = f"observations/step_{step:06d}_{name}.png"
+            if meta["file"] == canonical and first["cameras"].get(name, {}).get("file") == canonical:
+                recaptured[name] = meta
+    return recaptured
+
+
+def _camera_report(root, cameras, frames, recaptured):
     report = {}
     encoded = frames_to_png(frames)
     for name, meta in cameras.items():
@@ -36,8 +57,18 @@ def _camera_report(root, cameras, frames):
             continue
         row["encoded_match"] = hashlib.sha256(encoded[name]).hexdigest() == meta["sha256"]
         if path.is_file():
-            if hashlib.sha256(path.read_bytes()).hexdigest() != meta["sha256"]:
-                raise ValueError(f"corrupt recorded image: {path}")
+            data = path.read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
+            if digest != meta["sha256"]:
+                # Legacy recorders reused a filename on observe() without motion.
+                # Require an exact, independently logged later write. Never use
+                # the replacement pixels to claim a match for the lost capture.
+                later = recaptured.get(name)
+                if not later or later["sha256"] != digest or later["size"] != len(data):
+                    raise ValueError(f"corrupt recorded image: {path}")
+                row.update(saved=False, superseded=True, initial_sha256=meta["sha256"],
+                           same_step_sha256=digest)
+                continue
             with Image.open(path) as image:
                 previous = np.asarray(image.convert("RGB"), dtype=float)
             current = frames[name]
@@ -142,7 +173,8 @@ def _compare(root, session, events, original, count, legacy_measured_gripper, pr
             obs = session.observe()
             if "initial_cameras" not in report:
                 report["initial_cameras"] = _camera_report(
-                    root, payload["cameras"], session.last_observation.frames
+                    root, payload["cameras"], session.last_observation.frames,
+                    _initial_recaptures(events, payload),
                 )
                 if probes is not None and (not report["initial_cameras"] or any(
                     not row.get("encoded_match") and row.get("pixel_mae") != 0

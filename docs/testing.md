@@ -58,6 +58,7 @@ Run `pai replay <run-directory> [more-directories ...] --report <new-report.json
 
 - A match requires the same number of accepted actions, native step indices, action outcomes, recorded contact checkpoints, final success flag and arm measurements within 1 mm, 0.1 degrees and 0.001 gripper ratio. Exit code 1 reports any discrepancy or invalid input. A replayed failure can match. The original client termination reason is not a physics predicate.
 - Compare initial camera PNG hashes separately from decoded mean absolute pixel differences in 8-bit channel units. Missing archived images have no pixel measurement. Camera diagnostics and configuration hashes do not determine the motion verdict.
+- Read the [logged camera path](control-contract.md#output-directory-contract-v1) for each render. Legacy same-step replacements are reported as `superseded: true` and `saved: false` only with a matching later digest and byte count. The first and last hashes are retained. A different step, intervening arm motion or unverified data fails the check.
 - Use `--legacy-measured-gripper` only to test recordings made before omitted gripper fields retained the previous command. It fills an omitted field with the current replay measurement. It never reads target poses from historical feedback. Run the unchanged controller first.
 - New local CLI runs record the parsed environment and task configuration hash, depth-image setting in the hash, Python version and installed package versions in `runtime.json`. Model runs record model ID, system prompt hash, image window and completion limit in `driver_metrics.json`. Remote clients do not claim knowledge of server packages. Historical missing values remain unknown.
 
@@ -302,3 +303,15 @@ export PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1 PAI_LLM_MAX_TOKENS=40
   --model gpt-6-luna --policy assisted --seed 0 --init-state-index 0 \
   --max-model-actions 40 --max-wall-seconds 180 --out-root outputs/gate20_01
 ```
+
+### Offline sorting replay
+
+The [recorded calls](evidence/20/recorded-choices.json) include the requests for extra images, oversized depth patches and the final paired transfers. The simulator test substitutes only the model replies. It checks the fresh camera files against their recorded digests, the wrist evidence at lift, the release and the independent support verdict. Exact mode also compares the system prompt, tool names, camera roles, action phases and a SHA-256 digest of the ordered commands.
+
+```bash
+export PYTHONPATH=src MUJOCO_GL=egl MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12
+PAI_EXACT_REPLAY=1 "$HOME/miniconda3/envs/mujoco_t701/bin/python" -m pytest \
+  tests/sim/test_t701_pick_place.py -k replay_t701_model_choices -q
+```
+
+This command needs the simulator and robot assets only. With the original local run directory, `pai replay outputs/gate20_01/leg_0{1,2,3}` in Bash checks the recorded commands directly. The [physics report](evidence/20/replay.json) distinguishes missing original frames from action and contact agreement.

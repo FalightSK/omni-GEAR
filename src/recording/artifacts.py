@@ -7,7 +7,7 @@ monitor analyst, and viewers; see docs/testing.md):
       result.json          # written once when the episode ends (atomic)
       decisions.jsonl      # one JSON event per line, appended
       handshake.json       # the capability handshake snapshot
-      observations/        # step_XXXXXX_<camera>.png
+      observations/        # step_XXXXXX_<camera>[.<sha256>].png
 """
 
 from __future__ import annotations
@@ -56,12 +56,17 @@ class RecordingSink:
     def save_observation(self, obs: Observation, pngs: dict[str, bytes]) -> dict[str, dict[str, Any]]:
         saved: dict[str, dict[str, Any]] = {}
         for name, data in pngs.items():
-            fname = f"step_{obs.step:06d}_{name}.png"
-            fpath = self.observations_dir / fname
+            # observe() can render the same native step again. Keep the first
+            # path stable and give a changed render its own immutable name.
+            digest = sha256_hex(data)
+            stem = f"step_{obs.step:06d}_{name}"
+            fpath = self.observations_dir / f"{stem}.png"
+            if fpath.exists() and fpath.read_bytes() != data:
+                fpath = self.observations_dir / f"{stem}.{digest}.png"
             fpath.write_bytes(data)
             saved[name] = {
-                "file": f"observations/{fname}",
-                "sha256": sha256_hex(data),
+                "file": f"observations/{fpath.name}",
+                "sha256": digest,
                 "size": len(data),
             }
         video_name = self.video_camera or (next(iter(pngs), None))

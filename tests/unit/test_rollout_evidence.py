@@ -149,3 +149,69 @@ def test_recorded_tool_replies_match_reviewed_luna_choices():
         for key in ("source", "destination", "cue", "alternative", "contrast", "support_cue"):
             assert case["transfer"].get(key) == attempt.get(key)
         assert len(bytes.fromhex(case["actions_sha256"])) == 32
+
+
+def test_sorting_receipts_match_model_calls_and_supported_releases():
+    folder = EVIDENCE / "20"
+    gate = json.loads((folder / "bench_summary.json").read_bytes())
+    protocol = json.loads((folder / "protocol.json").read_bytes())
+    checks = json.loads((folder / "sensor-checks.json").read_bytes())
+    choices = json.loads((folder / "recorded-choices.json").read_bytes())
+    assert gate["streak_passed"] and gate["model"] == protocol["primary"]["model"]
+    assert gate["successes"] == gate["required_per_task"] == protocol["primary"]["max_episodes"] == 3
+    assert gate["episode_tokens"] == protocol["primary"]["episode_tokens"]
+    assert sum(leg["total_tokens"] for leg in gate["legs_detail"]) <= protocol["primary"]["max_tokens"]
+    for state, leg, check, case in zip(
+        protocol["init_state_indices"], gate["legs_detail"], checks["results"], choices, strict=True
+    ):
+        assert state == leg["init_state_index"] == check["state"] == case["state"]
+        assert protocol["task"] == leg["task"] == check["task"]
+        assert check["native_success"] and leg["identity_ok"] and leg["success"]
+        assert check["rejected"] == 0 and check["actions"] == leg["model_actions"] <= 40
+        assert 0 < leg["wall_seconds"] <= protocol["max_wall_seconds"]
+        assert 0 < leg["total_tokens"] <= gate["episode_tokens"]
+        requests = leg["selection"]["requests"]
+        assert sum(r["total_tokens"] for r in requests) == leg["total_tokens"]
+        assert len(requests) == len(case["turns"]) == sum(leg["phase_turns"].values())
+        assert len(bytes.fromhex(case["actions_sha256"])) == 32
+        (move,) = case["turns"][-1]
+        (attempt,) = leg["selection"]["attempts"]
+        assert move["name"] == "coordinated_transfer"
+        assert move["arguments"]["moves"] == check["moves"] == attempt["moves"]
+        assert check["lift"] == attempt["lift"] and set(check["lift"]) == set(checks["arm_order"])
+        assert all(arm["wrist_match"] for arm in check["lift"].values())
+        assert check["release"] == leg["selection"]["release_actions"] == 1
+        assert 0 < check["settle"] == leg["phase_actions"]["settle"] <= 4
+        assert len(check["final_gripper_ratio"]) == 2
+        assert max(check["final_gripper_ratio"]) <= protocol["criteria"]["max_gripper_ratio"]
+        scene = check["scene_gt"]
+        assert scene["cubes_lifted"] == 2 and scene["supported_steps"] >= scene["required_steps"]
+        assert scene["required_steps"] * checks["simulator_step_ms"] == (
+            protocol["criteria"]["continuous_support_ms"]
+        )
+
+
+@pytest.mark.parametrize("sensor,replay", [
+    ("scripted.json", "scripted-replay.json"), ("sensor-checks.json", "replay.json"),
+])
+def test_dual_arm_replay_preserves_outcomes_and_camera_provenance(sensor, replay):
+    folder = EVIDENCE / "20"
+    records = json.loads((folder / sensor).read_bytes())["results"]
+    results = json.loads((folder / replay).read_bytes())
+    superseded = []
+    for row, result in zip(records, results, strict=True):
+        assert result["identity"]["task"] == row["task"]
+        assert result["identity"]["init_state_index"] == row["state"]
+        assert result["matched"] and result["config_match"] and result["contact_differences"] == 0
+        assert result["recorded_actions"] == result["replayed_actions"] == row["actions"]
+        assert result["recorded_success"] == result["replayed_success"] == row["native_success"]
+        cameras = result["initial_cameras"]
+        assert len(cameras) == 4
+        superseded.append(sum(bool(cam.get("superseded")) for cam in cameras.values()))
+        for frame in cameras.values():
+            if frame.get("superseded"):
+                assert not frame["saved"] and "pixel_mae" not in frame
+                assert frame["initial_sha256"] != frame["same_step_sha256"]
+            else:
+                assert frame["saved"] and frame["available"]
+    assert superseded == ([4, 3, 0] if replay == "replay.json" else [0, 0, 0])

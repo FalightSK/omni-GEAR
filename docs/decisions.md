@@ -481,3 +481,9 @@ Impact. A budget pause exits with status 3, without triggering SOL. Verify the s
 Decision. In the matching-pad simulation, require both cubes to lift, leave the fingers and rest fully on their own pads for 60 ms. Count consecutive simulation steps. Reading status cannot advance this interval.
 Why. Open hands and cube centers near a target also occur during a fall or with a cube hanging over the edge.
 Impact. After the hands open, the driver can hold still for up to four bounded actions while awaiting the native verdict. It stops on termination, rejected motion or lost feedback. Goal coordinates and contact identities stay inside the evaluator. The shared-tray criterion and v1.5 control interface are unchanged.
+
+## D-080 - Preserve repeated camera observations
+
+Decision. Keep the original filename for each step and camera. A changed render at that same step gets a digest suffix. Consumers read the logged path.
+Why. An additional observation without motion replaced seven original images in two sorting runs. The physics and the later checksums were intact.
+Impact. For old recordings, mark the first image unavailable only when the same camera path, same step and later logged size and digest prove replacement before motion. Other mismatches remain errors. Never report a pixel comparison against a replacement.

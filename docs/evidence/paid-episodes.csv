@@ -50,3 +50,6 @@ episode,step,model,task,init_state_index,native_success,release_actions,model_ac
 49,19I,gpt-6-luna,libero_90/27,1,true,0,36,359,environment_ended,25.822,2740.74,497.48,2411,1907171,19i/luna-and-check.json,11
 50,19I,gpt-6-luna,libero_90/27,2,true,0,37,369,environment_ended,27.376,2697.36,527.99,2407,1909578,19i/luna-and-check.json,12
 51,19I,gpt-6.1-sol,libero_object/7,0,true,1,35,350,environment_ended,28.295,5409.03,419.89,2555,1912133,19i/sol/bench_summary.json,1
+52,20,gpt-6-luna,t701_sort_pads,0,true,1,37,740,environment_ended,79.83,9372.39,4.65,35109,1947242,20/bench_summary.json,1
+53,20,gpt-6-luna,t701_sort_pads,1,true,1,37,740,environment_ended,38.031,6628.58,4.45,19087,1966329,20/bench_summary.json,2
+54,20,gpt-6-luna,t701_sort_pads,2,true,1,36,720,environment_ended,15.369,5726.39,4.69,6155,1972484,20/bench_summary.json,3
