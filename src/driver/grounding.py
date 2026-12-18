@@ -145,9 +145,43 @@ class Grounding:
         return evidence
 
 
+def _indexed_scene(rgb, regions, sheet):
+    """Keep spatial relations visible beside the crops without relabeling any regions."""
+    scale = 416 / max(rgb.size)
+    view = rgb.resize((round(rgb.width * scale), round(rgb.height * scale)))
+    panel = Image.new("RGB", (view.width + 32 + sheet.width, max(sheet.height, view.height + 32)), "#181818")
+    panel.paste(view, (16, 16))
+    panel.paste(sheet, (view.width + 32, 0))
+    draw = ImageDraw.Draw(panel)
+    centers = {
+        k: (16 + (r["x0"] + r["x1"]) * scale / 2, 16 + (r["y0"] + r["y1"]) * scale / 2,
+            (r["x1"] - r["x0"]) * scale / 2)
+        for k, r in regions.items()
+    }
+    occupied = list(centers.values())
+    directions = [(0,-1), (1,0), (0,1), (-1,0), (1,-1), (-1,-1), (1,1), (-1,1)]
+    for tag, (x, y, radius) in centers.items():
+        # Allow labels on all sides. Prefer the nearest free space outside each patch.
+        def clearance(p, x=x, y=y):
+            a, b = p
+            gap = min(math.hypot(a-u, b-v) - r for u, v, r in occupied)
+            return min(gap, 13) - 0.1 * math.hypot(a-x, b-y)
+
+        options = [(round(x + dx*d), round(y + dy*d))
+                   for d in (radius + 14, radius + 26) for dx, dy in directions
+                   if 11 <= x + dx*d <= view.width + 21 and 11 <= y + dy*d <= view.height + 21]
+        a, b = max(options, key=clearance)
+        occupied.append((a, b, 11))
+        tip = (x + 0.28*(a-x), y + 0.28*(b-y))
+        draw.line((tip, (a, b)), fill="#101010", width=4)
+        draw.line((tip, (a, b)), fill="#ffe46a", width=2)
+        draw.ellipse((a-10, b-10, a+10, b+10), fill="#101010", outline="#ffe46a", width=2)
+        draw.text((a, b), tag, fill="white", anchor="mm", stroke_width=1)
+    return panel
+
+
 def visual_index(encoded, *, threshold=23, limit=9):
-    """Return overhead detail crops and native pixel boxes from RGB edges only."""
-    from PIL import ImageDraw
+    """Return overhead context, detail crops and native pixel boxes from RGB edges only."""
 
     try:
         with Image.open(io.BytesIO(base64.b64decode(encoded, validate=True))) as raw:
@@ -283,7 +317,9 @@ def visual_index(encoded, *, threshold=23, limit=9):
         crop = rgb.crop((x - margin, y - margin, x + margin, y + margin))
         a, b = 85 * (i % 3), 85 * (i // 3)
         sheet.paste(crop.resize((70, 70)), (a + 7, b))
-        draw.text((a + 5, b + 70), f"{tag} {x},{y}", fill="white")
+        draw.text((a + 7, b + 71), f"{tag}  {x},{y}", fill="#ffe46a")
+    if threshold == 23:
+        sheet = _indexed_scene(rgb, regions, sheet)
     buf = io.BytesIO()
     sheet.save(buf, format="PNG")
     return regions, base64.b64encode(buf.getvalue()).decode()

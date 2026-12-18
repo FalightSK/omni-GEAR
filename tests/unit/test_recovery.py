@@ -127,6 +127,20 @@ def test_selection_evidence_follows_competitors_after_relabelling():
     assert not driver._identity_issue(ctx, "Y", "C", {})
 
 
+def test_alternative_may_be_a_current_unmeasured_region_or_a_hollow_object():
+    ctx = context()
+    ctx.grasp_plan = "top"
+    ctx.visual_regions = {tag: {} for tag in "ABCDE"}
+    ctx.measured_candidates = {"A": {"shape": "low"}, "B": {"shape": "raised ring"},
+                               "C": {"shape": "flat"}, "D": {"shape": "occluded"}}
+    assert driver._competitors(ctx, "A", "C") == ["B"]
+    args = dict(cue="beside the cup", contrast="near the front edge")
+    for alt in "BE":
+        assert not driver._identity_issue(ctx, "A", "C", dict(args, alternative=alt))
+    for alt in "ACDX":
+        assert driver._identity_issue(ctx, "A", "C", dict(args, alternative=alt))
+
+
 def test_grasp_scoring_uses_width_clearance_and_jaw_travel():
     hint = dict(height_span_m=0.0797, pinch_z=0.06, mid_z=0.045, span_y_m=0.052)
     scores = grasp_scores(hint, 0.08, [])

@@ -296,7 +296,42 @@ def test_preview_requires_similar_thickness_and_unique_fresh_region():
 def test_container_destination_excludes_source_location():
     assert driver._container_destination("Pick up a jar and place it in a container")
     assert driver._container_destination("Put the box into a drawer")
+    assert driver._container_destination("Put the item on the counter inside the container")
+    assert not driver._container_destination("Put the item in front of the counter")
+    assert not driver._container_destination("Put the item in the corner on the mat")
     assert not driver._container_destination("Pick the bowl in the corner and place it on a plate")
+
+
+def test_selection_sends_only_evidence_for_the_current_decision():
+    import hashlib
+
+    from driver.evaluation import request_profile
+
+    names = ("transfer", "prepare_transfer", "read_depth", "finish")
+    ctx = driver._DriverContext(None, [], lambda _: None, tool_names=names)
+    ctx.visual_regions = {"A": {}, "B": {}}
+    ctx.grounding.images = {"agentview": "front"}
+    tools = [{"function": {"name": name}} for name in names]
+    blocks = []
+    for name in ["camera: birdview", "camera: wrist", "camera: wrist_depth", "Birdview candidates (latest)"]:
+        blocks += [{"type": "text", "text": name}, {"type": "image_url", "image_url": {"url": name}}]
+    history = [{"role": "system", "content": "full"}, {"role": "user", "content": blocks}]
+    initial, allowed = driver._selection_context(ctx, "place the packet", history, tools)
+    first = request_profile(initial, allowed, 100)
+    assert first["views"] == ["agentview"] and first["tools"] == ["prepare_transfer"]
+    assert first["prompt_sha256"] == hashlib.sha256(initial[0]["content"].encode()).hexdigest()
+    assert len(history[1]["content"]) == 8
+    ctx.grasp_plan, ctx.turns = "top", 1
+    history += [{"role": "assistant", "tool_calls": [{"id": "one"}]},
+                {"role": "tool", "tool_call_id": "one", "content": "measurements"}]
+    ready, allowed = driver._selection_context(ctx, "place the packet", history, tools)
+    second = request_profile(ready, allowed, 100)
+    assert second["views"] == ["agentview", "Birdview candidates"]
+    assert second["tools"] == ["transfer", "finish"]
+    assert second["prompt_sha256"] != first["prompt_sha256"]
+    assert "measurements" in json.dumps(ready) and "wrist_depth" not in json.dumps(ready)
+    ctx.direct_control = True
+    assert driver._selection_context(ctx, "place the packet", history, tools) == (history, tools)
 
 
 def test_repeat_open_only_for_incomplete_measured_release():

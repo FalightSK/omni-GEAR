@@ -41,7 +41,7 @@ from PIL import Image, ImageDraw
 
 from driver import coordinated
 from driver.effects import EffectCheck, wrist_probe
-from driver.evaluation import selection_audit
+from driver.evaluation import request_profile, selection_audit
 from driver.grounding import (
     Grounding,
     between_candidates,
@@ -1099,8 +1099,8 @@ def _indexed_observation(ctx, meta, images):
             relations = between_candidates(ctx.visual_regions) if ctx.requires_between else {}
             spatial = " ".join(f"{k} is between {a} and {b}." for k,(a,b) in relations.items())
             blocks.extend([
-                {"type": "text", "text": "Birdview candidates (letter, native x,y). Match by appearance "
-                 "and location. " + spatial + " Use transfer with the letters. "
+                {"type": "text", "text": "Birdview candidates (letter, native x,y). Left shows the scene "
+                 "and right shows the matching crops. " + spatial + " Use transfer with the letters. "
                  "Letters expire on motion. Use region if absent."},
                 {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{sheet}"}},
             ])
@@ -2473,8 +2473,15 @@ async def _handle_survey(ctx, call_id, args):
 
 
 def _container_destination(instruction):
-    # Qualify the placement verb, so e.g. "in the corner" on the source does not count.
-    return bool(re.search(r"\b(?:put|place|drop|set)\b[^.,;]*?\b(?:in|into)\b", instruction, re.I))
+    # Qualify the placement verb and exclude spatial descriptions like "in front of".
+    clause = re.search(r"\b(?:put|place|drop|set)\b([^.,;]*)", instruction.casefold())
+    if not clause:
+        return False
+    preps = re.findall(
+        r"\b(?:in front of|in (?:the )?(?:corner|middle|center|back|front)|into|inside|in|on|onto)\b",
+        clause[1],
+    )
+    return bool(preps and preps[-1] in {"into", "inside", "in"})
 
 
 def _thin_preview(points, ee, candidates=None):
@@ -2692,8 +2699,11 @@ def _release_incomplete(ratio, outcome):
 def _competitors(ctx, source, dest):
     if ctx.requires_between or not ctx.grasp_plan:
         return []
+    plausible = {"low", "tall"}
+    if not ctx.requires_container:
+        plausible.add("raised ring")
     return [tag for tag, item in ctx.measured_candidates.items()
-            if tag not in (source, dest) and item["shape"] in {"low", "tall"}]
+            if tag not in (source, dest) and item["shape"] in plausible]
 
 
 def _identity_issue(ctx, source, dest, args):
@@ -2715,7 +2725,9 @@ def _identity_issue(ctx, source, dest, args):
         " ".join(value.casefold().split()).strip(" .!?")
         for value in (cue, contrast) if isinstance(value, str)
     }
-    if (alt not in rivals or len(evidence) != 2
+    # An unmeasured region is a legitimate visual contrast. It cannot authorize a grasp.
+    unmeasured = ctx.visual_regions.keys() - ctx.measured_candidates.keys() - {source, dest}
+    if ((alt not in rivals and alt not in unmeasured) or len(evidence) != 2
             or any(len(v) < 3 or v in {"unknown", "uncertain", "unsure", "none", "n/a", "not sure"}
                    for v in evidence)):
         return f"Give a visible cue and contrast it with one of {rivals}."
@@ -3087,6 +3099,30 @@ def unknown_tool_message(name: str, tool_names: tuple[str, ...]) -> str:
     return f"error: unknown tool {name!r}. Available tools: {', '.join(tool_names)}. Call one of those."
 
 
+def _selection_views(brief, front, *, preparing):
+    """For visual selection keep the front view and current annotated evidence only."""
+    if not front:
+        return brief
+    blocks = [
+        {"type": "text", "text": "camera: agentview"},
+        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{front}"}},
+    ]
+    if preparing:
+        return [brief[0], {"role": "user", "content": blocks}]
+    labels = ("Birdview candidates (", "Front crops", "Wrist detail", "All current letters")
+    for msg in brief:
+        if msg["role"] != "user" or not isinstance(msg.get("content"), list):
+            continue
+        parts = msg["content"]
+        for label, image in zip(parts, parts[1:], strict=False):
+            if label.get("text", "").startswith(labels) and image.get("type") == "image_url":
+                blocks.extend([label, image])
+    if not any(p.get("text", "").startswith((labels[0], labels[-1])) for p in blocks):
+        return brief
+    # Preserve assistant/tool pairs. Move only the latest evidence to the end.
+    return [m for m in brief if m["role"] != "user"] + [{"role": "user", "content": blocks}]
+
+
 def _selection_context(ctx, instruction, messages, schemas):
     """Use current images and a short decision prompt before any contact motion."""
     if (
@@ -3109,25 +3145,25 @@ def _selection_context(ctx, instruction, messages, schemas):
         "in the between array. Otherwise omit between. For an inclined support use inclined=true. "
         "A tall narrow item appears as a small circular cap from above. "
         "For packages use color, form and markings to identify the item. Choose the broad "
-        "supporting surface rather than its edge. Check the measured heights and window sizes. "
-        "Use read_depth for ambiguous cases. Use direct actions for tasks other than transfer."
+        "supporting surface. Check the measured heights and window sizes."
     )
     if ctx.requires_container:
         prompt += " A container needs a visible rim. Match the raised ring to the destination."
-    if ctx.turns == 0 and "prepare_transfer" in ctx.tool_names:
+    preparing = ctx.turns == 0 and "prepare_transfer" in ctx.tool_names
+    if preparing:
         prompt = (
             f"Task: {instruction}\nCall prepare_transfer first. Decide from agentview, without "
             "choosing letters yet. Use side for a tall upright source, top for low objects. "
-            "Only request inspect_thin=true for a thin flat package needing a label view. "
+            "For a flat box or thin packet, request inspect_thin=true to see the label. "
             "Use inclined=true if the intended supporting surface slopes. Choose manual "
             "for a task other than pick and place."
         )
-        schemas = [t for t in schemas if t["function"]["name"] in ("prepare_transfer", "read_depth")]
+        schemas = [t for t in schemas if t["function"]["name"] == "prepare_transfer"]
     elif ctx.grasp_plan:
         prompt += (
             " Identify the object independently of grasp direction. The driver chooses a feasible approach."
-            " Use transfer for a clear match. If several candidates fit, give cue (visible marking, "
-            "shape or spatial relation), alternative (one competing letter) and contrast (its different "
+            " Use transfer for a clear match. When there are other objects, give cue (visible marking, "
+            "shape or spatial relation), alternative (closest rival letter) and contrast (its different "
             "visible feature). Match the printed name when readable. Never guess from height alone. "
             "Visibility confirms camera alignment only. For an unmeasured or uncertain source set "
             "uncertain=true for one inspection, then finish if unresolved."
@@ -3141,6 +3177,8 @@ def _selection_context(ctx, instruction, messages, schemas):
     # Omit the older overview after a survey so that stale letters cannot compete.
     if ctx.surveyed:
         brief = [m for i, m in enumerate(brief) if i != 1 or m["role"] != "user"]
+    if preparing or ctx.grasp_plan:
+        brief = _selection_views(brief, ctx.grounding.images.get("agentview"), preparing=preparing)
     return brief, schemas
 
 
@@ -3467,6 +3505,7 @@ async def run_llm_episode(
                         "type": "assistant",
                         "turn": turns,
                         "vlm_ms": vlm_ms,
+                        "request": request_profile(pruned, request_tools, reserve),
                         "usage": {"prompt_tokens": p_tok, "completion_tokens": c_tok, "total_tokens": t_tok},
                         "tool_calls": [
                             {"name": c["function"]["name"], "arguments": c["function"].get("arguments")}

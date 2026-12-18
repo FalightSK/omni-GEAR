@@ -175,6 +175,12 @@ Run `bash scripts/wsl_sim_depth_test.sh -k 'indexed_transfer and libero_spatial'
 
 When the textured surface rises only partway with the jaws, the driver may measure it again after another vertical segment. The next measurement must independently support the lift before transport. See `wrist_depth_lift` in the transcript. Unit tests reject static and incoherent surfaces, robot pixels, stale samples, camera mismatches, aperture changes and partial motion alone. Keep the original RGB-only regression and the stationary patch controls.
 
+## Step 19D request checks
+
+The single-arm assisted selection prompt uses the front view for preparation. For object selection it receives the front view, an overhead scene with labeled regions and matching crops, and any current wrist detail or front crops. A second look can supply a comparison sheet. Direct control and reference episodes retain their usual observation path.
+
+The indexed transfer tests exercise the image window, verify the presence of decision-specific images and check reserves with completion headroom for Luna and SOL. Look in `selection.requests` for the actual system prompt hash, tool names, view roles, estimated prompt reserve and reported usage for each response. The top-level prompt hash identifies the base instructions. Match each request with its transcript turn to inspect tool arguments.
+
 ## Two-arm sensor baseline
 
 Run this from the repository root in WSL2 with the installed T701-HT assets.

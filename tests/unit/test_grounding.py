@@ -103,6 +103,10 @@ async def test_visual_index_maps_bounded_windows_and_rejects_expired_tags():
     ctx.assisted = True
     blocks = driver._indexed_observation(ctx, {}, {"birdview": base64.b64encode(buf.getvalue()).decode()})
     box = ctx.visual_regions["A"]
+    with Image.open(io.BytesIO(base64.b64decode(blocks[-1]["image_url"]["url"].split(",")[1]))) as panel:
+        assert panel.size == (704, 448)
+        # A black source remains visible at its original relative location on the left.
+        assert max(panel.getpixel((16 + round(310 * 416/512), 16 + round(170 * 416/512)))) < 10
     assert box["x0"] < 310 < box["x1"] and box["y0"] < 170 < box["y1"]
     assert (box["x1"] - box["x0"] + 1) * (box["y1"] - box["y0"] + 1) <= 1024
     ctx.visual_regions.clear()

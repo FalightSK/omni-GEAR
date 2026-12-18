@@ -845,6 +845,15 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 messages, schemas = driver._selection_context(
                     ctx, instruction, driver._assisted_history(ctx.messages, ctx, 1), tools
                 )
+                images = driver.request_profile(messages, schemas, 0)["views"]
+                if ctx.turns == 0:
+                    assert images == ["agentview"]
+                elif ctx.turns == 1:
+                    assert images[:2] == ["agentview", "Birdview candidates"]
+                    if task == "libero_object/1":
+                        assert "Wrist detail" in images and "Front crops" in images
+                else:
+                    assert "All current letters" in images
                 for model, cap in [("gpt-6-luna", 75000), ("gpt-6.1-sol", 150000)]:
                     reserve = driver._prompt_reserve(messages, schemas, model)
                     assert reserve + 4096 * (ctx.turns + 1) <= cap, (model, ctx.turns, reserve)

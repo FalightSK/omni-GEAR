@@ -1,12 +1,38 @@
 """Post-episode evidence. Reviewed identities never enter policy messages."""
 
+import hashlib
 import json
+
+
+def request_profile(messages, schemas, reserve):
+    """Describe the actual shortened request without copying prompt text or image data."""
+    views = []
+    for message in messages:
+        parts = message.get("content")
+        if not isinstance(parts, list):
+            continue
+        for i, part in enumerate(parts):
+            if part.get("type") != "image_url":
+                continue
+            label = parts[i-1].get("text", "") if i else ""
+            if label.startswith("camera: "):
+                name = label.removeprefix("camera: ")
+            else:
+                captions = ("Birdview candidates", "Wrist detail", "Front crops", "All current letters",
+                            "Detail from")
+                name = next((s for s in captions if label.startswith(s)), "other")
+            views.append(name)
+    return {
+        "prompt_sha256": hashlib.sha256(messages[0]["content"].encode()).hexdigest(),
+        "tools": [t["function"]["name"] for t in schemas],
+        "views": views, "reserve": reserve,
+    }
 
 
 def selection_audit(events, success, cameras=(), review=None):
     """Split costs at the first transfer request and retain all attempted pairs."""
     before = after = prior = later = release = 0
-    attempts = []
+    attempts, requests = [], []
     prepared = {}
     step = None
     for e in events:
@@ -18,6 +44,8 @@ def selection_audit(events, success, cameras=(), review=None):
             step = e.get("step", step)
         elif kind == "assistant":
             tokens = (e.get("usage") or {}).get("total_tokens", 0)
+            if e.get("request"):
+                requests.append({**e["request"], "turn": e["turn"], "total_tokens": tokens})
             if attempts:
                 after += tokens
             else:
@@ -35,6 +63,7 @@ def selection_audit(events, success, cameras=(), review=None):
                     "turn": e["turn"], "step": step,
                     "source": args.get("source"), "destination": args.get("destination"),
                     "cue": args.get("cue"), "alternative": args.get("alternative"),
+                    "contrast": args.get("contrast"), "uncertain": args.get("uncertain"),
                     "candidates": prepared.get("current_candidates", {}),
                     "visibility": prepared.get("visibility", {}),
                 })
@@ -42,6 +71,8 @@ def selection_audit(events, success, cameras=(), review=None):
                     attempts[-1]["moves"] = args.get("moves")
         elif kind == "paired_lift" and attempts:
             attempts[-1]["lift"] = e["checks"]
+        elif kind == "wrist_depth_lift" and attempts:
+            attempts[-1].setdefault("wrist_depth", []).append(e.get("evidence"))
         elif kind == "grasp_choice" and attempts:
             attempts[-1]["grasp"] = {k: e.get(k) for k in (
                 "suggested", "selected", "scores", "height_m", "width_m", "jaw_travel_m"
@@ -57,7 +88,7 @@ def selection_audit(events, success, cameras=(), review=None):
         elif kind == "request_budget":
             step = e.get("step")
     result = {
-        "native_success": success, "cameras": cameras, "attempts": attempts,
+        "native_success": success, "cameras": cameras, "attempts": attempts, "requests": requests,
         "tokens_through_request": before, "tokens_after_request": after,
         "actions_before_request": prior, "actions_from_request": later, "release_actions": release,
         "selection_review": "unknown",
