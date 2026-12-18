@@ -361,6 +361,13 @@ def decision(ctx, instruction, messages, schemas):
                 rims = [k for k, shape in measured.items() if shape == "raised ring"]
                 prompt += (f" Raised rings measured at {rims}. For an open source check these first. "
                            "A circular pattern on a flat surface cannot be grasped by its rim.")
+                if state.rejected_rims:
+                    sources = [s for s in fields["source"]["enum"]
+                               if s.split()[0] not in state.rejected_rims]
+                    if not sources:
+                        return messages, choices
+                    fields["source"] = {"type": "string", "enum": sources}
+                    prompt += f" No graspable wall at {sorted(state.rejected_rims)}."
                 if fragments:
                     prompt += f" These small patches lie inside larger measured rims: {fragments}."
             if not ctx.requires_between and visible and len(visible) < len(ctx.visual_regions):

@@ -339,6 +339,15 @@ def test_spatial_decision_offers_only_relevant_fields_and_compatible_landings(ct
     assert fields["destination"]["enum"] == ["C", "E"]
     proposal = dict(frame=2, source="B between A and C", destination="C")
     assert expand(ctx, proposal)["steps"][-1]["region"] == "C"
+    ctx.adaptive.rejected_rims.add("B")
+    assert proposal["source"] not in request()[1]["manipulate"]["properties"]["source"]["enum"]
+    assert "B" in request()[1]["compare"]["properties"]["source"]["enum"]
+    ctx.adaptive.generation = ctx.grounding.generation
+    ctx.adaptive.refresh(ctx.grounding)
+    assert ctx.adaptive.rejected_rims == {"B"}
+    ctx.grounding.generation += 1
+    ctx.adaptive.refresh(ctx.grounding)
+    assert proposal["source"] in request()[1]["manipulate"]["properties"]["source"]["enum"]
     for dest in ("A", "D"):
         with pytest.raises(Interrupted, match="level landing"):
             expand(ctx, {**proposal, "destination": dest})

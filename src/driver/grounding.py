@@ -435,7 +435,7 @@ def has_textured_peer(encoded, region):
     return _textured_peer(pixels.mean(axis=2), [(u, v, size)]) is not None
 
 
-def visual_index(encoded, *, threshold=23, limit=9):
+def visual_index(encoded, *, threshold=23, limit=9, additional=()):
     """Return overhead context, detail crops and native pixel boxes from RGB edges only."""
     frame = _index_pixels(encoded)
     if frame is None:
@@ -561,9 +561,17 @@ def visual_index(encoded, *, threshold=23, limit=9):
         peer = _textured_peer(gray, chosen)
         if peer:
             chosen.append(peer)
-    sheet = Image.new("RGB", (256, max(256, 85*((len(chosen)+2)//3))), "#181818")
+    count = len(chosen) + len(additional)
+    sheet = Image.new("RGB", (256, max(256, 85*((count+2)//3))), "#181818")
     draw = ImageDraw.Draw(sheet)
     regions = {}
+
+    def tile(i, tag, x, y, margin):
+        crop = rgb.crop((x - margin, y - margin, x + margin, y + margin))
+        a, b = 85 * (i % 3), 85 * (i // 3)
+        sheet.paste(crop.resize((70, 70)), (a + 7, b))
+        draw.text((a + 7, b + 71), f"{tag}  {x},{y}", fill="#ffe46a")
+
     for i, (u, v, size) in enumerate(sorted(chosen, key=lambda p: (p[1], p[0]))):
         x, y = round(u * scale), round(v * scale)
         half = min(15, max(3, round((size / 2 + 1) * scale)))
@@ -581,11 +589,12 @@ def visual_index(encoded, *, threshold=23, limit=9):
             "x1": min(w - 1, x + half),
             "y1": min(h - 1, y + half),
         }
-        margin = round(max(10, size * 0.7) * scale)
-        crop = rgb.crop((x - margin, y - margin, x + margin, y + margin))
-        a, b = 85 * (i % 3), 85 * (i // 3)
-        sheet.paste(crop.resize((70, 70)), (a + 7, b))
-        draw.text((a + 7, b + 71), f"{tag}  {x},{y}", fill="#ffe46a")
+        tile(i, tag, x, y, round(max(10, size * 0.7) * scale))
+    for i, patch in enumerate(additional, start=len(regions)):
+        tag = chr(65 + i)
+        regions[tag] = patch
+        tile(i, tag, (patch["x0"] + patch["x1"])//2, (patch["y0"] + patch["y1"])//2,
+             round(max(10*scale, (patch["x1"] - patch["x0"]) * 0.7)))
     if threshold == 23:
         sheet = _indexed_scene(rgb, regions, sheet)
     buf = io.BytesIO()

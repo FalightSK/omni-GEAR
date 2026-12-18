@@ -313,3 +313,55 @@ def test_view_blockage_needs_distinct_current_robot_hits(ctx):
         hit = {**row, "closest_on_robot": True, "closest_3d": [0.1, 0.1, 1.3]}
         assert not adaptive.obscured(ctx.grounding, hit, blocked, 2)
     assert len(blocked) == 1
+
+
+@pytest.mark.parametrize("failure", [None, "arm", "stale", "no_wall", "already_known",
+                                    "budget", "wrong_grasp"])
+async def test_secondary_rim_windows_require_current_independent_evidence(ctx, monkeypatch, failure):
+    def box(n):
+        return dict(x0=n, y0=n, x1=n+10, y1=n+10)
+
+    ctx.grounding.images = {"birdview": "photo"}
+    ctx.adaptive.pick = "top_label" if failure == "wrong_grasp" else "top_rim"
+    ctx.visual_regions = {"A": box(0)}
+    ctx.measured_candidates = {"A": {"shape": "raised ring" if failure == "already_known" else "low"}}
+    ctx.recovery = SimpleNamespace(depth_left=8 if failure == "budget" else 19)
+
+    def index(image, threshold, limit):
+        assert image == "photo"
+        # The first overlaps A. The next appears at only one threshold.
+        return {i: box(v) for i, v in enumerate([1, threshold*5, 20, 40, 60, 80])}, ""
+
+    monkeypatch.setattr(adaptive, "visual_index", index)
+    probes = []
+
+    async def read(ctx, camera, region):
+        assert camera == "birdview"
+        probes.append(region)
+        return dict(outcome="completed", step=16 if failure == "stale" else 17,
+                    closest_on_robot=failure == "arm", raised_ring=failure != "no_wall")
+
+    result = await adaptive.recover_rims(ctx, read)
+    candidates = [box(20), box(40), box(60)]
+    assert probes == ([] if failure in {"already_known", "budget", "wrong_grasp"} else candidates)
+    assert result == (candidates if failure is None else [])
+    ctx.adaptive.additional = candidates.copy()
+    ctx.grounding.generation += 1
+    ctx.adaptive.refresh(ctx.grounding)
+    assert not ctx.adaptive.additional
+
+
+async def test_control_mode_changes_do_not_reset_a_failed_selection(ctx):
+    from driver.llm_agent import _adaptive_call
+
+    state = ctx.adaptive
+    ctx.holding_likely = False
+    ctx.measured_candidates = {"X": {"shape": "low"}}
+    state.survey = (state.generation, ctx.visual_regions.copy())
+    state.failures = 2
+    ctx.messages, ctx.turns, ctx.log = [], 1, lambda event: None
+    assert not await _adaptive_call(ctx, "take_control", "1", {})
+    assert not await _adaptive_call(ctx, "resume_selection", "2", {"frame": state.frame})
+    assert state.failures == 2 and not state.manual and state.survey is None
+    assert not await _adaptive_call(ctx, "take_control", "3", {})
+    assert not state.can_resume(ctx)

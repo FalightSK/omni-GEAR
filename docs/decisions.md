@@ -567,3 +567,10 @@ Impact. Keep the original reply for replay, omit malformed arguments from model 
 Decision. After the first inspection, direct mode keeps the full editor and motion tools. Offer a one-time return to the measured choice using the current frame. Hide the completed initial inspection.
 Why. The previous prompt still asked for the initial survey in direct mode, so the model requested a duplicate and abandoned a feasible plan.
 Impact. A matching observation can retain the selection. Motion, cancellation, changed regions, a blocked or loaded hand and new grasp or destination constraints prevent resuming. The return issues no command or depth query. Only adaptive model tools change.
+
+
+## D-093 - Recover a missing rim and recheck obstructed transport
+
+Decision. If no rim is measured for a requested top rim grasp, compare two stronger RGB edge passes. Probe up to three previously unlabeled patches that agree within two pixels. Only depth-confirmed rims receive additional letters. A partial robot obstruction or blocked sweep can trigger a retreat before contact.
+Why. A visible object can be missing from the menu. Finding it does not clear the carrying path. Moving the empty hand sideways can obscure the destination.
+Impact. Previous regions prioritize remeasurement only. The model must select again after motion. Reserve depth for the route and grip. A failed wall check excludes that pinch until new physical evidence. No control contract change.

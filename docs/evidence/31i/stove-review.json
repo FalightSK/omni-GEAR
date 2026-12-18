@@ -1,0 +1,410 @@
+{
+  "scope": "Offline only. Scripted visual choices after first live failure. No credit toward any streak.",
+  "test": "test_libero_missing_rim",
+  "rows": [
+    {
+      "state": 0,
+      "success": true,
+      "actions": 29,
+      "sha256": "17fe87c3216b08e1bbcfec1432422a05ed8763607441d7b4e33b609ed5353173",
+      "verified_images": 120,
+      "depth_reads": 22,
+      "extension": [
+        {
+          "type": "index_extension",
+          "turn": 1,
+          "frame": 2,
+          "added": [
+            "J"
+          ],
+          "step": 10
+        }
+      ],
+      "selections": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "J"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "D"
+            }
+          ]
+        },
+        {
+          "type": "program",
+          "turn": 3,
+          "frame": 3,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "F"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "D"
+            }
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": null,
+          "windows": 1,
+          "reason": "occluded path",
+          "load_depth_m": 0.020299999999999985,
+          "rejected": {
+            "all": "unknown clearance"
+          }
+        },
+        {
+          "type": "path_choice",
+          "turn": 3,
+          "peak": 0.970058,
+          "windows": 5,
+          "reason": "",
+          "load_depth_m": 0.020299999999999985,
+          "selected": "nominal",
+          "height_m": 1.07689,
+          "score": -0.570623,
+          "rejected": {}
+        }
+      ],
+      "effects": {
+        "robot0": {
+          "closure": {
+            "state": "uncertain",
+            "age": 14,
+            "consecutive": 2,
+            "ratio": 0.834509
+          },
+          "lift": {
+            "state": "confirmed",
+            "age": 13,
+            "consecutive": 1,
+            "method": "lift_supported"
+          },
+          "grip": {
+            "state": "uncertain",
+            "age": 0,
+            "consecutive": 1,
+            "ratio": 0.947019
+          },
+          "release": {
+            "state": "uncertain",
+            "age": 0,
+            "consecutive": 1,
+            "reason": "ended before opening verified"
+          },
+          "persistence": {
+            "state": "uncertain",
+            "age": 0,
+            "consecutive": 1,
+            "reason": "insufficient observations"
+          }
+        }
+      },
+      "turns": [
+        {
+          "decision": 1,
+          "actions": 0,
+          "reads": 13
+        },
+        {
+          "decision": 2,
+          "actions": 3,
+          "reads": 3
+        },
+        {
+          "decision": 3,
+          "actions": 26,
+          "reads": 6
+        }
+      ]
+    },
+    {
+      "state": 1,
+      "success": true,
+      "actions": 32,
+      "sha256": "e32883af0737c4291d3f2627cdb098cb5f298689e0b7715a1a1ff5d109819327",
+      "verified_images": 132,
+      "depth_reads": 23,
+      "extension": [],
+      "selections": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 1,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "F"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "D"
+            }
+          ]
+        },
+        {
+          "type": "program",
+          "turn": 3,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "G"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "D"
+            }
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "type": "path_choice",
+          "turn": 3,
+          "peak": 0.965464,
+          "windows": 5,
+          "reason": "",
+          "load_depth_m": 0.020299999999999985,
+          "selected": "nominal",
+          "height_m": 1.07689,
+          "score": -0.587767,
+          "rejected": {}
+        }
+      ],
+      "effects": {
+        "robot0": {
+          "closure": {
+            "state": "uncertain",
+            "age": 17,
+            "consecutive": 2,
+            "ratio": 0.841176
+          },
+          "lift": {
+            "state": "confirmed",
+            "age": 16,
+            "consecutive": 1,
+            "method": "lift_supported"
+          },
+          "grip": {
+            "state": "confirmed",
+            "age": 0,
+            "consecutive": 5,
+            "ratio": 0.931957
+          },
+          "release": {
+            "state": "uncertain",
+            "age": 0,
+            "consecutive": 1,
+            "reason": "ended before opening verified"
+          },
+          "persistence": {
+            "state": "uncertain",
+            "age": 0,
+            "consecutive": 1,
+            "reason": "insufficient observations"
+          }
+        }
+      },
+      "turns": [
+        {
+          "decision": 1,
+          "actions": 0,
+          "reads": 12
+        },
+        {
+          "decision": 2,
+          "actions": 3,
+          "reads": 3
+        },
+        {
+          "decision": 3,
+          "actions": 29,
+          "reads": 8
+        }
+      ]
+    },
+    {
+      "state": 2,
+      "success": true,
+      "actions": 30,
+      "sha256": "65ca28a0c3ca4713e1520364b8b2ddfef316abeb99a4eac9d36d2443572cd19f",
+      "verified_images": 124,
+      "depth_reads": 19,
+      "extension": [],
+      "selections": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "G"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "F"
+            }
+          ]
+        }
+      ],
+      "paths": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 0.96723,
+          "windows": 5,
+          "reason": "",
+          "load_depth_m": 0.020299999999999985,
+          "selected": "nominal",
+          "height_m": 1.07689,
+          "score": -0.573656,
+          "rejected": {}
+        }
+      ],
+      "effects": {
+        "robot0": {
+          "closure": {
+            "state": "uncertain",
+            "age": 15,
+            "consecutive": 2,
+            "ratio": 0.856851
+          },
+          "lift": {
+            "state": "confirmed",
+            "age": 14,
+            "consecutive": 1,
+            "method": "lift_supported"
+          },
+          "grip": {
+            "state": "confirmed",
+            "age": 1,
+            "consecutive": 14,
+            "ratio": 0.895988
+          },
+          "release": {
+            "state": "confirmed",
+            "age": 0,
+            "consecutive": 1,
+            "ratio": 0.104332
+          },
+          "persistence": {
+            "state": "uncertain",
+            "age": 0,
+            "consecutive": 1,
+            "reason": "insufficient observations"
+          }
+        }
+      },
+      "turns": [
+        {
+          "decision": 1,
+          "actions": 3,
+          "reads": 13
+        },
+        {
+          "decision": 2,
+          "actions": 27,
+          "reads": 6
+        }
+      ]
+    }
+  ]
+}

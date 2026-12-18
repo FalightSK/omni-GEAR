@@ -69,6 +69,42 @@ def obscured(ground, sample, blocked, measured):
     return len(blocked) >= 2 and 2*len(blocked) > measured
 
 
+def uncovered_windows(coarse, strong):
+    """Look for split components whose centers have no existing label."""
+    for patch in strong.values():
+        x = (patch["x0"] + patch["x1"]) / 2
+        y = (patch["y0"] + patch["y1"]) / 2
+        if not any(box["x0"] <= x <= box["x1"] and box["y0"] <= y <= box["y1"]
+                   for box in coarse.values()):
+            yield patch
+
+
+async def recover_rims(ctx, read):
+    """Recover omitted windows from RGB edges, retaining only measured rims."""
+    ground = ctx.grounding
+    image = ground.images.get("birdview")
+    if (ctx.adaptive.pick != "top_rim" or not image or not ctx.visual_regions
+            or any(v["shape"] == "raised ring" for v in ctx.measured_candidates.values())):
+        return []
+    # Use the existing strong-edge detector with a larger pool than the
+    # initial sheet. Prefer parts that persist across two nearby thresholds.
+    pools = [visual_index(image, threshold=t, limit=18) for t in (55, 50)]
+    if not all(pools):
+        return []
+    first, second = (list(uncovered_windows(ctx.visual_regions, p[0])) for p in pools)
+    matches = [p for p in first if any(max(abs(p[k]-other[k]) for k in p) <= 2 for other in second)]
+    accepted = []
+    for patch in sorted(matches, key=lambda p: p["x1"]-p["x0"], reverse=True)[:3]:
+        if (ctx.recovery.depth_left or 0) <= 8:
+            break
+        data = await read(ctx, "birdview", patch)
+        if (data.get("outcome") == "completed" and data.get("step") == ground.step
+                and not data.get("center_on_robot") and not data.get("closest_on_robot")
+                and (data.get("raised_ring") or data.get("tilted_ring"))):
+            accepted.append(patch)
+    return accepted
+
+
 def schema(name, description, properties, required=()):
     return {"type": "function", "function": {
         "name": name, "description": description,
@@ -162,6 +198,8 @@ class State:
     small_receiver: str | None = None
     slope: str | None = None
     survey: tuple[int, dict] | None = None
+    additional: list = field(default_factory=list)
+    rejected_rims: set = field(default_factory=set)
 
     def can_resume(self, ctx):
         return bool(self.manual and self.survey and self.generation == ctx.grounding.generation
@@ -177,6 +215,9 @@ class State:
         if (self.generation != ground.generation or self.small_receiver
                 or self.slope or self.alternatives):
             self.survey = None
+        if self.generation != ground.generation:
+            self.additional.clear()
+            self.rejected_rims.clear()
         self.small_receiver = self.slope = None
         self.alternatives.clear()
         self.menu.clear()
@@ -218,7 +259,8 @@ def observation(ctx, meta, images, render):
     ctx.paired_regions, panels = coordinated.index_views(images, ctx.observed_arms, allow_empty_wrist=True)
     front = {"agentview": images["agentview"]} if "agentview" in images else {}
     if not panels and images.get("birdview") and len(ctx.observed_arms) == 1:
-        index = visual_index(images["birdview"], limit=9 if ctx.requires_between else 15)
+        index = visual_index(images["birdview"], limit=9 if ctx.requires_between else 15,
+                             additional=state.additional)
         if index:
             ctx.visual_regions, sheet = index
             spatial = " ".join(f"{k} lies between {a} and {b}."

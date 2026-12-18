@@ -112,6 +112,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.14** | Test the shorter spatial choice | [primary 12/13](verification-31.md#returning-from-direct-control) | Luna switched to direct control and stopped before moving the bowl. 35,420 tokens. All 13 outcomes and decision replays agreed. Strict checks passed 12/13 with one stationary front-camera difference. |
 | **31.15** | Offer a return to the current measured choices from direct control | [offline passed](verification-31.md#returning-from-direct-control) | Ruff clean, 520 fast, 10 targeted LIBERO and 4 targeted T701 checks. Returning after a repeated observation used no depth or motion. Corrected placement passed in 21 actions. |
 | **31.16** | Requalify and open the second reserved LIBERO case | [primary 15/15](verification-31.md#missing-source-in-a-held-out-scene) | 3/3 recovery and a successful target-only change. The stove task failed before motion with no measured rim in the menu. 73,499 tokens. 20/20 decision replays and 19/20 strict replays. |
+| **31.17** | Recover unlisted candidates and inspect an occluded carrying route | [offline passed](verification-31.md#restoring-the-missing-choice) | Ruff clean, 531 unit/mock, 16 LIBERO and 4 T701 checks. After correcting the test fixture, all six recessed cases passed. Three scripted stove successes. One hand opening observed. |
 
 ## Persistent goal
 

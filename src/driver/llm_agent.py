@@ -2588,7 +2588,7 @@ async def _handle_survey(ctx, call_id, args):
     x, y, z = ctx.current_ee_pos
     ctx.surveyed = True
     direction = -1 if args.get("direction") == "-Y" else 1
-    retreat = ctx.requires_container and "direction" not in args
+    retreat = args.get("direction") == "-X" or (ctx.requires_container and "direction" not in args)
     done = await _handle_servo_to(
         ctx,
         call_id,
@@ -2813,7 +2813,7 @@ async def _verify_front(ctx, centers, *, priority=None, context_only=False):
     return None
 
 
-async def _prepare_transfer(ctx, call_id, args, *, resurvey=False, direction=None):
+async def _prepare_transfer(ctx, call_id, args, *, resurvey=False, direction=None, recheck=()):
     """Separate visual shape choice from localization, then measure visible candidates."""
     plan = args.get("grasp")
     if (ctx.actions or (ctx.grasp_plan and not resurvey) or ctx.direct_control
@@ -2841,7 +2841,16 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False, direction=Non
         regions = sorted(regions, key=lambda pair: (
             (pair[1]["x0"]+pair[1]["x1"]-w)**2 + (pair[1]["y0"]+pair[1]["y1"]-h)**2
         ))
+    if recheck:
+        # A previous location prioritizes a fresh measurement only. The
+        # caller must still bind both roles again using the new image.
+        priority = {_match_region(box, ctx.visual_regions) for box in recheck}
+        regions = sorted(regions, key=lambda pair: pair[0] not in priority)
     for tag, _ in regions:
+        # An occluded sweep may need another full set of path windows,
+        # plus independent lift evidence. Leave that budget for the route.
+        if recheck and len(ctx.measured_candidates) >= 2 and (ctx.recovery.depth_left or 0) <= 9:
+            break
         if ctx.recovery.depth_left is None or ctx.recovery.depth_left <= 4:
             break
         if len(ctx.measured_candidates) >= 8:
@@ -2864,14 +2873,36 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False, direction=Non
         if ctx.adaptive and not survey and not ctx.requires_between and _can_clear_view(ctx):
             move = adaptive.jaw_survey(ctx, sample)
             if move or adaptive.obscured(ctx.grounding, sample, blocked, len(ctx.measured_candidates)):
+                direction = move or ("-X" if edge_survey_direction(
+                    sample, ctx.current_ee_pos, ctx.current_floor_z, ctx.grounding.step
+                ) else "+Y")
                 ctx.log({"type": "jaw_survey" if move else "blocked_view",
                          "turn": ctx.turns, "step": ctx.grounding.step, "blocked": len(blocked),
-                         "direction": move or "+Y", "width_m": sample.get("geom_hint", {}).get("span_y_m"),
+                         "direction": direction, "width_m": sample.get("geom_hint", {}).get("span_y_m"),
                          "opening_m": ctx.jaw_travel, "closure": ctx.current_gripper_ratio})
-                return await _prepare_transfer(ctx, call_id, args, resurvey=True, direction=move)
+                return await _prepare_transfer(ctx, call_id, args, resurvey=True, direction=direction)
     preview = None
     wrist_refreshed = False
     detail = []
+    if ctx.adaptive and not ctx.requires_between and not ctx.requires_container:
+        extra = await adaptive.recover_rims(ctx, _depth_sample)
+        if extra:
+            before = ctx.visual_regions.copy()
+            ctx.adaptive.additional = extra
+            refreshed = _indexed_observation(ctx, {"step": ctx.grounding.step,
+                                                   "proprio": {"arms": ctx.observed_arms}},
+                                             ctx.grounding.images)
+            if not before.items() <= ctx.visual_regions.items():
+                raise adaptive.Interrupted("The current image index changed. Inspect again.")
+            added = [k for k in ctx.visual_regions if k not in before]
+            for tag in added:
+                await _measure_candidate(ctx, tag, centers, thin)
+            ctx.log({"type": "index_extension", "turn": ctx.turns, "frame": ctx.adaptive.frame,
+                     "added": added, "step": ctx.grounding.step})
+            if survey and ctx.messages[-1]["role"] == "user":
+                ctx.messages[-1] = {"role": "user", "content": refreshed}
+            else:
+                detail.append({"role": "user", "content": refreshed})
     inspect_flat = args.get("inspect_thin") is True or (plan == "top" and ctx.requires_container)
     if (inspect_flat and not ctx.holding_likely and not ctx.requires_between
             and (ctx.recovery.remaining is None or ctx.recovery.remaining >= 36)
@@ -3263,6 +3294,8 @@ async def _execute_contact(ctx, call_id, args):
         largest = max(widths, key=widths.get)
         if widths[dest] < 0.5 * widths[largest]:
             return finish(f"Selected a narrow edge. Inspect the broader supporting surface {largest}.")
+    if ctx.adaptive and source in ctx.adaptive.rejected_rims:
+        return finish("No graspable inner wall at this location. Rephrasing cannot change the depth.")
     if dialogue.compact_receiver(ctx, source, dest):
         ctx.adaptive.small_receiver = dest
         ctx.log({"type": "selection_deferred", "turn": ctx.turns, "source": source,
@@ -3343,7 +3376,9 @@ async def _execute_contact(ctx, call_id, args):
                 ctx.log({"type": "transfer_result", "stage": "occlusion_survey",
                          "turn": ctx.turns, "actions": 0})
                 return await _prepare_transfer(
-                    ctx, call_id, {"grasp": ctx.grasp_plan, "inclined": inclined}, resurvey=True
+                    ctx, call_id, {"grasp": ctx.grasp_plan, "inclined": inclined}, resurvey=True,
+                    direction="-X" if ctx.adaptive else None,
+                    recheck=(ctx.visual_regions[source], ctx.visual_regions[dest]) if ctx.adaptive else (),
                 )
             if ctx.grasp_plan:
                 ctx.recovery.stop_reason = "unresolved_occlusion"
@@ -3388,6 +3423,7 @@ async def _execute_contact(ctx, call_id, args):
         readings.append(data)
     obj, goal = readings
     if ctx.adaptive and ctx.adaptive.pick == "top_rim" and not obj.get("geom_hint", {}).get("concave_rim"):
+        ctx.adaptive.rejected_rims.add(source)
         rims = [k for k, v in ctx.measured_candidates.items() if v["shape"] == "raised ring"]
         return finish(f"No graspable inner wall measured at {source}. Recheck visible rims {rims}. "
                       "No pickup attempted. Use take_control for a different grasp.")
@@ -3482,6 +3518,15 @@ async def _execute_contact(ctx, call_id, args):
         )
         ctx.log({"type": "path_choice", "turn": ctx.turns, "peak": path.peak,
                  "windows": path.windows, "reason": path.reason, "load_depth_m": load, **choice})
+        if height is None and path.reason == "occluded path" and _can_clear_view(ctx):
+            ctx.recovery.refresh_used = True
+            ctx.recovery.events["occlusion_survey"] += 1
+            ctx.log({"type": "transfer_result", "stage": "path_survey",
+                     "turn": ctx.turns, "actions": 0})
+            return await _prepare_transfer(
+                ctx, call_id, {"grasp": ctx.grasp_plan, "inclined": inclined}, resurvey=True,
+                direction="-X", recheck=(ctx.visual_regions[source], ctx.visual_regions[dest]),
+            )
         if height is None:
             return finish(f"Cannot verify transport. {path.reason or choice['rejected']}")
         if choice["selected"] != "nominal":
@@ -3832,7 +3877,7 @@ async def _adaptive_call(ctx, name, call_id, args):
             stage = feedback.get("reason") or feedback["outcome"]
         else:
             raise adaptive.Interrupted("Unknown goal")
-        if ctx.actions > start or name in ("inspect_scene", "take_control", "resume_selection"):
+        if ctx.actions > start or name == "inspect_scene":
             policy.failures = 0
             policy.last_correction = ""
     except adaptive.Interrupted as exc:

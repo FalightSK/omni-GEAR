@@ -187,3 +187,21 @@ The corrected direct interface retains the plan editor and individual actions. I
 The next [reserved case](evidence/31i/gate31i_a_hold/bench_summary.json), `libero_goal/1`, asked the robot to put a bowl on the stove. The front view clearly showed a bowl. The overhead index omitted it and no measured region had an inner wall. Luna chose the burner for the source and the switch for its destination. The grip check prevented a close. Rephrasing the same physical proposal and switching interfaces did not reveal another candidate. The prompt reserve stopped the run after 10 requests and 29,180 tokens. This task is now exposed. The task is a new scene configuration within an existing grasp family.
 
 All [41 recorded decisions](evidence/31i/reproduction.json) reproduced the same 682 commands and all 20 verdicts. Strict replay passed 19/20. The [stationary failure](evidence/31i/gate31i_a_hold/replay.json) matched all 12 depth checks, with a front camera mean absolute difference of 0.00000127. Signal Select remained untouched.
+
+
+## Restoring the missing choice
+
+These are reconstructions of the overhead sheet from the original camera image. Both use the same frame. The right panel includes the new window that passed the depth check. The burner is D in both views.
+
+| First survey | Survey with the verified extra window |
+|---|---|
+| ![The overhead bowl has no label](evidence/31i/first-index.png) | ![A new region J marks the measured rim](evidence/31i/extended-index.png) |
+
+The [revised survey](decisions.md#d-093---recover-a-missing-rim-and-recheck-obstructed-transport) tries additional edge thresholds when an open-rim grasp has no candidate. Two passes must give nearly the same bounds. At most three new depth probes can contribute letters. This expands the visible choices. Object identity and the final destination remain the model's decisions.
+
+The first physics check recovered the source in state 0 but correctly rejected the path because the hand occluded a depth window. In the other layouts the sideways survey obscured the burner. Withdrawing the empty hand cleared the route, but measuring unrelated regions a second time exhausted the depth reserve in two of three cases. The revised procedure measures the likely old locations first, keeps the original cap and asks for a new selection on the changed image.
+
+
+The [three scripted stove trials](evidence/31i/stove-review.json) reached the native target in 29, 32 and 30 actions with 22, 23 and 19 depth reads. Only state 2 confirmed opening. State 0 first measured the previously missing rim, then detected the occlusion in the planned carrying path. No grasp began until a new view and a new selection. State 1 required a second view of the destination. State 2 moved the empty hand before selection.
+
+During regression testing the scripted chooser for a recessed object was mistakenly using the intermediate edge detector's private labels. It failed in two states. Restricting the fixture to the sheet shown to the model restored the intended test. The new rearward survey also changed the letters for the cabinet in state 1. The scripted fixture now identifies the same three objects in that view. Both revisions kept the original physics and success criteria.

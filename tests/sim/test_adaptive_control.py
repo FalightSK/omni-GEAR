@@ -383,7 +383,8 @@ def test_libero_high_support(tmp_path, monkeypatch, state):
             return "inspect_scene", {"frame": _frame(messages), "pick": "top_rim", "place": "on_surface",
                                      "between": False}
         if i == 1:
-            source, support, other = ("HKJ", "JMK", "GIH")[state]
+            # In state 1 the unobstructed survey now retreats behind the work area.
+            source, support, other = ("HKJ", "ILK", "GIH")[state]
             return "manipulate", {"frame": _frame(messages), "source": source, "destination": support,
                                   "alternative": other, "cue": "speckled round open bowl",
                                   "contrast": "small blue rectangular package",
@@ -420,9 +421,12 @@ def test_libero_recessed_support(tmp_path, monkeypatch, task, state):
 
     def index(*args, **kwargs):
         result = original(*args, **kwargs)
-        regions.clear()
-        if result:
-            regions.update(result[0])
+        # The scripted chooser sees only the displayed sheet, never the
+        # intermediate edge passes used to propose additional windows.
+        if kwargs.get("threshold", 23) == 23:
+            regions.clear()
+            if result:
+                regions.update(result[0])
         return result
 
     def letter(x, y):
@@ -534,3 +538,51 @@ def test_libero_occluded_comparison(tmp_path, monkeypatch):
     assert run["native_success"] and native["success"]
     assert [e["actions"] for e in events if e["type"] == "adaptive_event"][:3] == [4, 0, 0]
     assert not any(e["turn"] in (2, 3) for e in events if e["type"] == "act_result")
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_libero_missing_rim(tmp_path, monkeypatch, state):
+    """Only the scripted model knows the visual layout of the exposed stove fixture."""
+    from driver import adaptive
+
+    regions = {}
+    original = adaptive.visual_index
+
+    def index(*args, **kwargs):
+        result = original(*args, **kwargs)
+        if result and kwargs.get("threshold", 23) == 23:
+            regions.clear()
+            regions.update(result[0])
+        return result
+
+    monkeypatch.setattr(adaptive, "visual_index", index)
+
+    def script(i, messages, tools):
+        if not i:
+            return "inspect_scene", dict(frame=_frame(messages), pick="top_rim",
+                                         place="on_surface", between=False)
+        if i > 1 and "arm blocked" not in str(messages):
+            return "finish", {}
+
+        def letter(x, y):
+            return min(regions, key=lambda k: abs(regions[k]["x0"]+regions[k]["x1"]-2*x)
+                       + abs(regions[k]["y0"]+regions[k]["y1"]-2*y))
+        return "manipulate", dict(frame=_frame(messages), source=letter(128, 145),
+                                  destination=letter(158, 126), alternative=letter(124, 165),
+                                  cue="round speckled open bowl", contrast="white plate with red rings",
+                                  under_source="table")
+
+    result, events, native = run_offline(monkeypatch, tmp_path / "rim", "libero",
+                                        "libero_goal/1", state, script, turns=3)
+    if state == 0:
+        extension, = [e for e in events if e["type"] == "index_extension"]
+        first, second, *_ = [e for e in events if e["type"] == "adaptive_view"]
+        assert first["step"] == second["step"] == extension["step"]
+        assert first["regions"].items() <= second["regions"].items()
+        assert set(extension["added"]) == second["regions"].keys() - first["regions"].keys()
+        assert second["frame"] == extension["frame"] > first["frame"]
+    assert result["native_success"] and native["success"], events[-2:]
+    last = max(e["turn"] for e in events if e["type"] == "program")
+    assert all(e["turn"] == last for e in events if e["type"] == "act_result"
+               and e["phase"] in {"close", "lift", "transport", "release"})
+    assert sum(not e["cached"] for e in events if e["type"] == "depth_result") <= 24
