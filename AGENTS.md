@@ -4,10 +4,10 @@ Guidance for OpenCode sessions working in this repository.
 
 ## Repo state
 
-- **Current evidence:** [Step 19 rollout report](docs/rollout-report.md). Preserve the tracked report, CSV, summaries and selected videos in `docs/evidence/luna/` when cleaning ignored output directories. Add new dated evidence for later campaigns.
+- **Current evidence** is in the [campaign report](docs/rollout-report.md), [LIBERO verification](docs/verification-19i.md) and [T701-HT sorting verification](docs/verification-20.md). Preserve the tracked reports, CSV, summaries, recorded choices and selected videos under `docs/evidence/` when cleaning ignored directories. Use inline GIFs in GitHub Markdown and add dated evidence for later campaigns.
 
 - **Active plan & tracker:** `docs/plan.md` (GPT-GEAR pure bounded-delta `act`, Zero-Shot core, real-time substep `--live` viewer + HTTP sim bridge, dual-arm `t701` MuJoCo env, and OpenAI Platform model access). `docs/roadmap.md` is a **frozen historical archive**.
-- **Control contract:** **v1.5** (`docs/control-contract.md`); `unit + e2e_mock` merge gate is green on Windows (`169 passed` at the cleanup checkpoint); `tests/sim` runs in WSL2 (`libero` env for LIBERO, `mujoco_t701` env for `t701`).
+- **Control contract v1.5** is defined in `docs/control-contract.md`. Run the Windows `unit + e2e_mock` merge gate and the relevant offline WSL2 checks. LIBERO uses the `libero` environment. The T701-HT simulator uses `mujoco_t701`.
 - `docs/` remains the design source of truth — when code and docs disagree, fix the code or discuss; do not silently rewrite docs to match a code mistake.
 
 ## Source-of-truth docs
@@ -16,7 +16,7 @@ To save context tokens, new sessions should start with **only** `AGENTS.md` and 
 
 - `docs/plan.md` — active step-by-step plan and progress tracker (read first).
 - `docs/control-contract.md` — bounded delta-EE servo contract (v1.5). Any controller/MCP tool work must match it.
-- `docs/decisions.md` — architectural decision log (D-001…D-054+). Check before changing vision/depth/control architecture; do not quietly overturn a decision.
+- `docs/decisions.md` — architectural decision log. Check before changing vision, depth or control architecture. Do not quietly overturn a decision.
 - `docs/testing.md` — test tiers and pytest markers (`unit`, `e2e_mock`, `sim`, `smoke_llm`). New tests must declare a tier.
 - `docs/roadmap.md` — frozen historical archive (do not append new progress here; read only when checking historical evidence).
 
@@ -109,18 +109,12 @@ Quirks:
 
 ## Record-keeping (outputs/)
 
-`outputs/` is untracked and kept lean: the per-leg run metadata
-(`decisions.jsonl`, `result.json`, `handshake.json`, transcript) IS the
-record — it carries the rate evidence and the failure anatomy. Per-act
-camera frames (`observations/`, ~961 MB across 75 legs on 2026-12-11) are
-reproducible and get deleted for every leg except the current campaign's
-success legs (consistency_m4 kept as the complete-config success evidence).
-One-shot probe scratch dirs are removed once their findings are in
-`docs/decisions.md` / `docs/roadmap.md`. The retired-probes manifest:
-`scripts/README.md`.
+`outputs/` is untracked. Keep per-episode metadata, including `decisions.jsonl`, `result.json`, `handshake.json`, `runtime.json`, `driver_metrics.json` and the transcript. Keep current campaign recordings intact. Older per-action frames are reproducible. Preserve the per-leg records and original movies when retiring old runs. Verify archived records against their source files before cleanup.
+
+See [local run archives](docs/testing.md#local-run-archives) for current paths and restoration. The retired probe manifest is in [scripts/README.md](scripts/README.md). Record new findings in the active plan or decision log. Keep the historical roadmap frozen.
 
 ## Platform quirks (Windows host)
 
-- Development happens on Windows; simulators (LIBERO, RoboDojo) run under **WSL2** with `MUJOCO_GL=egl`. Cross-boundary communication must be host-portable (localhost HTTP/WS — no Unix-only sockets).
+- Development happens on Windows. LIBERO and reBot T701-HT run in **WSL2** with `MUJOCO_GL=egl`. Keep cross-boundary communication portable via localhost HTTP or WebSocket.
 - Keep the tool env minimal; heavy dependencies live in sim envs or containers (Phase 4).
 - Git on Windows shows LF→CRLF warnings on commit; they are benign.

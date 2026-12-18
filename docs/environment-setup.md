@@ -67,10 +67,11 @@ Rules (unchanged):
 
 `pai drive` and `pai bench` read model config from a **gitignored `.env`** at the repo root (see `.env.example`; loaded by `cli/envfile.py`, real environment variables take precedence):
 
-- **OpenAI Platform (default, D-060):** set `PAI_LLM_BASE_URL=https://api.openai.com/v1`, `PAI_LLM_MODEL` (e.g. `gpt-4.1-mini`), and `PAI_LLM_API_KEY` or `OPENAI_API_KEY` (override env var name via `--api-key-env`). The driver automatically uses `max_completion_tokens` on OpenAI endpoints and omits `temperature` for reasoning/`gpt-5` models.
-- **Other OpenAI-compatible providers:** point `PAI_LLM_BASE_URL` and `PAI_LLM_MODEL` at any OpenAI-compatible chat-completions endpoint.
+- The [example configuration](../.env.example) selects `gpt-6-luna`, a 4,096-token reply cap, 75,000 tokens per episode and one recent image observation. Set `PAI_LLM_API_KEY` or `OPENAI_API_KEY` locally. The key environment variable can also be selected with `--api-key-env`.
+- The driver uses Chat Completions with reasoning disabled for Luna. The [conditional SOL diagnostic](testing.md#conditional-sol-verification) uses a separate Responses request and a 150,000-token guard. Keep its score separate.
+- For an OpenAI-compatible Chat Completions endpoint, set `PAI_LLM_BASE_URL` and `PAI_LLM_MODEL` to the desired provider and vision model.
 
-Rules: `.env` and `*.local.md` are gitignored — keys and personal paths never enter the repo or its history.
+Keep secrets and machine-specific paths in ignored `.env` and `*.local.md` files. Setting a token limit does not authorize an online run. See the [evaluation order](testing.md#verification-order) first.
 
 ## Validation habits
 

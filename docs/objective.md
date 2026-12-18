@@ -1,6 +1,6 @@
 # Project Objective
 
-The [four-task LIBERO gate](plan.md#frozen-acceptance-protocol) passed on 18 December 2026. [Step 19I](verification-19i.md) recorded three consecutive native successes on each of three distinct sample scenes and a reserved milk task. The new task tested transfer within the floor scene family. Wine placement after release and physical hardware performance remain unverified. The next evaluation uses the installed reBot T701-HT simulator.
+On 18 December 2026, the [four-task LIBERO gate](verification-19i.md) passed three consecutive states for each of three distinct sample scenes and a reserved milk task. Milk tested a new object and instruction within the existing floor scene family. [Two-arm sorting](verification-20.md) then passed three states in the installed reBot T701-HT simulator. Wine placement after release, crossed transfers and physical hardware performance remain unverified.
 
 ## Goal statement
 

@@ -2,7 +2,7 @@
 
 ## Current verification checkpoint
 
-The [Step 19I report](verification-19i.md) covers twelve consecutive Luna successes on one policy, followed by a separate SOL success. Only live model decisions with native simulator results count toward the [four-task gate](plan.md#frozen-acceptance-protocol). The [original sample report](rollout-report.md) and all dated results remain separate.
+[Step 19I](verification-19i.md) covers twelve consecutive Luna successes on one LIBERO policy and a separate SOL success. [Step 20](verification-20.md) covers three autonomous Luna sorting runs on the simulated reBot T701-HT. Only live model decisions with native simulator results count toward a streak. The [campaign report](rollout-report.md) preserves the earlier attempts.
 
 Use conda for every tier. See [checkout verification](environment-setup.md#verify-a-checkout-in-wsl2) for the two simulator environments. A clean checkout can run the offline checks without API credentials, local transcripts or previous recordings.
 
@@ -22,7 +22,7 @@ Follow the [repository rules](../AGENTS.md) for each change. The test markers id
 1. **G1** runs Ruff and the unit and mock tests. Include a regression test with a behavior change.
 2. **G2** runs the relevant offline simulator checks, including reproduction of observed failures. Use [recorded choices](#replaying-recorded-choices) to test the driver's decisions and [action replay](#offline-trajectory-regression) to test the physics. A replay can reproduce a failed episode exactly.
 3. **G3** allows one bounded online smoke per major milestone after the offline checks pass. Keep model actions, time, tokens and image history bounded.
-4. **G4** requires explicit approval for a multi-episode evaluation. Use `pai bench` with the [registered settings](#step-19i-preregistration). Preserve `bench_summary.json` and update the [progress tracker](plan.md#progress-tracker). A failure ends the streak. Reproduce it offline before changing the policy.
+4. **G4** requires explicit approval for a multi-episode evaluation. Use `pai bench` with the registered settings for [LIBERO](#step-19i-preregistration) or [sorting](#step-20-sorting-protocol). Preserve `bench_summary.json` and update the [progress tracker](plan.md#progress-tracker). A failure ends the streak. Reproduce it offline before changing the policy.
 
 Run the fast gate from the repository root in the `pai` conda environment.
 
@@ -293,7 +293,7 @@ Run the [T701-HT tests](#two-arm-sensor-baseline) first. The offline stand-in as
 
 The independent evaluator requires both cubes to have risen at least 25 mm above their starting height. For 60 consecutive milliseconds, both gripper ratios must be at most 0.15, both cubes must be free of finger-pad contact and each rotated footprint must fit entirely on the matching pad in physical contact. Linear and angular speeds must stay at or below 0.03 m/s and 1 rad/s. The driver can spend up to four actions holding still after release within the original budget.
 
-The paid protocol uses a fresh root and stops on the first failed state. The authorized batch consists of three Luna episodes only, at most 225,000 tokens in total. Each episode has a one-observation image window, a 4,096-token reply limit, 40 actions and 180 seconds. A repeat requires separate authorization.
+The paid protocol uses a fresh root and stops on the first failed state. The completed batch used three Luna episodes and 60,351 of 225,000 available tokens. Each episode had a one-observation image window, a 4,096-token reply limit, 40 actions and 180 seconds. A repeat requires separate authorization. The following command records the completed configuration.
 
 ```bash
 export PYTHONPATH=src MUJOCO_GL=egl MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12
@@ -315,3 +315,16 @@ PAI_EXACT_REPLAY=1 "$HOME/miniconda3/envs/mujoco_t701/bin/python" -m pytest \
 ```
 
 This command needs the simulator and robot assets only. With the original local run directory, `pai replay outputs/gate20_01/leg_0{1,2,3}` in Bash checks the recorded commands directly. The [physics report](evidence/20/replay.json) distinguishes missing original frames from action and contact agreement.
+
+## Local run archives
+
+Git tracks the [campaign ledger](evidence/paid-episodes.csv), compact reports, selected recordings and replay fixtures. Full working directories, credentials, rendered review videos and local archives stay outside Git.
+
+On the evaluation machine, start with `outputs/gate19i_01`, `outputs/gate20_01` or `outputs/t701_baseline_19i`. The older paths in historical reports identify the original runs. Their contents are available under `artifacts/local-archive/outputs/<original-folder>`. The compact archives under `outputs/history/` preserve episode metadata, original movies and other records, excluding per-step PNGs and pytest's temporary links.
+
+| Local archive | Contents |
+|---|---|
+| `model-runs.zip` | 55 earlier result files and 55 movies, plus logs and summaries |
+| `simulator-checks.zip` | 216 offline result files and 198 movies, plus logs and summaries |
+
+Archive counts include exploratory and scripted work. For campaign costs use the 54 uniquely identified ledger entries. To inspect an older run, open its archived directory directly or extract a ZIP into a new empty directory. Verify the local checksum manifest before restoring. Never extract over a current gate.

@@ -12,27 +12,23 @@ All three clips come from GPT-6 Luna on revision `40086a8`. The wine episode end
 
 ## Verification status | 18 December 2026
 
-**[GPT-6 Luna passed 12/12 LIBERO episodes](docs/verification-19i.md)** on one policy. Bowl, cream cheese, wine and previously unseen milk passed three consecutive initial states each. The gripper opened in nine episodes. LIBERO stopped all three wine runs while the bottle was still held. [GPT-6.1 SOL](docs/verification-19i.md#independent-sol-check) released the milk carton in a separate diagnostic.
+**GPT-6 Luna passed all 12 LIBERO episodes and all three reBot T701-HT simulations.** GPT-6.1 SOL passed the separate milk diagnostic. The harness ran without demonstrations and used the simulator's native verdict for each trial.
 
-**[Read the campaign results, costs and selected recordings](docs/rollout-report.md)**
+| Evaluation | Result | Reported tokens | What the recordings show |
+|---|---:|---:|---|
+| [LIBERO · Luna](docs/verification-19i.md) | 12/12 | 30,583 | Three consecutive states on each of four tasks. Nine releases. Wine ended with the bottle held in all three. |
+| [LIBERO · SOL](docs/verification-19i.md#independent-sol-check) | 1/1 | 2,555 | Milk state 0, released. This was the single follow-up after Luna passed. |
+| [reBot T701-HT · Luna](docs/verification-20.md) | 3/3 | 60,351 | Each hand released one cube. Both cubes stayed on their matching pads for 80, 64 and 60 ms. |
 
-Luna used 30,583 tokens. Across the nine sample states its usage fell 51.4% compared with earlier successful runs. [Replay the recorded choices](docs/testing.md#replaying-recorded-choices) to verify how the driver generated all 388 commands from fresh simulator observations without calling a model.
+[Full campaign report](docs/rollout-report.md) · [All 54 recorded episodes](docs/evidence/paid-episodes.csv) · [Offline reproduction](docs/testing.md#replaying-recorded-choices)
 
-| Evaluation | Result |
-|---|---|
-| Original GPT-6 Luna sample tasks | Bowl, cream cheese and wine each reached 3/3 on different revisions |
-| Step 19 first exposure to new tasks | 1/4 episodes passed across three tasks |
-| [Step 19A](docs/verification-19a.md) | Tomato sauce to basket failed for both Luna and SOL before grasping |
-| Step 19B | [Step 19B offline checks](docs/testing.md#step-19b-offline-transfer-checks) passed all 21 scripted placements across seven tasks, plus two additional tests on the original failed state. [Step 19B live check](docs/verification-19a.md#step-19b-live-check) on exposed tomato sauce state 0 scored Luna 0/1 and SOL 1/1. |
-| [Step 19D](docs/verification-19d.md) | A plate and bowl shared one letter. Both models stopped before motion. The report shows the revised index. |
-| [Step 19E](docs/verification-19e.md) | On the cookie box task Luna chose the wrong bowl and stopped before motion. SOL placed the correct bowl in 27 actions. |
-| [Step 19F](docs/verification-19f.md) | Both stopped before motion. The revised controller subsequently moved the correct drawer bowl in three scripted tests. All ended before release. |
-| [Step 19G](docs/verification-19g.md) | Luna 1/2 and SOL 1/1 on butter. The close-up and basket correction passed on three scripted selections. |
-| [Step 19H](docs/verification-19h.md) | The gripper obscured one bowl in the ramekin task. Both models stopped before closing. |
-| [Step 19I](docs/verification-19i.md) | 12/12 Luna on one policy, then 1/1 SOL on milk state 0. Rack stability after release remains unknown. |
-| [T701-HT baseline](docs/testing.md#two-arm-sensor-baseline) | Both arms released their cubes in 3/3 scripted checks. A new autonomous simulation follows LIBERO acceptance. |
+The three LIBERO samples use separate table, floor and kitchen scenes. Milk was a reserved task in the same floor scene family as cream cheese. On the nine matched sample states, Luna used **51.4% fewer tokens** than in earlier successful runs on different revisions. The [cost analysis](docs/verification-19i.md#cost-and-timing) describes the comparison.
 
-GPT-6.1 SOL passed [one exposed BBQ sauce case](docs/evidence/sol/bbq-state-0.gif) with the 512-pixel front view. The earlier Luna runs used 256 pixels. See the [improvement plan](docs/plan.md#step-19a-unseen-task-failure-analysis) for the comparison limits and next tests. The original wine runs reached native success before release. See the [active plan](docs/plan.md) for acceptance criteria and [handoff](docs/handoff.md) for the next evaluation.
+### Two-arm sorting
+
+![Luna lifts both cubes and releases each onto a matching pad while the wrist cameras track the grasps](docs/evidence/20/sort-1.gif)
+
+Luna chooses a cube in each wrist view and a destination in the overhead image. The driver measures the targets and checks both grips. The evaluator checks actual support after release. [See both color arrangements and the limits of this test](docs/verification-20.md).
 
 The harness is simulation-only. Its clean-room design draws inspiration from [GPT-GEAR](https://github.com/6UOOON9/GPT-GEAR).
 
@@ -55,7 +51,10 @@ python -m ruff check src tests
 
 | Document | Contents |
 |---|---|
-| [docs/objective.md](docs/objective.md) | Goal statement, scope, non-goals, success criteria |
+| [docs/plan.md](docs/plan.md) | Active plan and progress tracker |
+| [docs/rollout-report.md](docs/rollout-report.md) | Campaign results, costs, failures and selected GIFs |
+| [docs/handoff.md](docs/handoff.md) | Current checkpoint, reproducibility and open questions |
+| [docs/objective.md](docs/objective.md) | Goals, scope and acceptance criteria |
 | [docs/architecture.md](docs/architecture.md) | System design, process topology, MCP tools, adapter interfaces |
 | [docs/control-contract.md](docs/control-contract.md) | Bounded delta-EE servo control contract (v1.5) |
 | [docs/icl-protocol.md](docs/icl-protocol.md) | In-context learning reference protocol (text steps first) |

@@ -1,11 +1,12 @@
-# Active Execution Plan — GPT-GEAR Reset, Zero-Shot Core, and Real-Time Simulation
+# omni-GEAR | Active plan and progress tracker
 
-[Step 19I](verification-19i.md) passed the [frozen acceptance protocol](#frozen-acceptance-protocol) on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its independent milk check. Step 20 evaluates two-arm sorting in the reBot T701-HT simulator.
+The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-Status: **Approved plan (2026-12-13)** — supersedes the `guided_close` / `guided_release` trajectory (D-040..D-045).  
-This file is the **active progress tracker**; `docs/roadmap.md` is kept as a frozen historical archive.
+**Checkpoint on 18 December 2026.** All 54 authorized episodes are recorded in the [campaign ledger](evidence/paid-episodes.csv). The next offline priorities are reducing unnecessary depth requests and testing when a supported object can be released safely. Use the [handoff](handoff.md) for replay instructions and limitations.
 
-**Evaluation history.** The [original report](rollout-report.md) covers 22 Luna episodes. [Later checks](verification-19a.md) include the exposed tomato sauce comparison. Each new holdout is reserved before its instruction or images are opened.
+The [roadmap](roadmap.md) remains a frozen historical archive.
+
+**Evaluation history.** The [campaign report](rollout-report.md) preserves the initial 22 Luna attempts, later failures and both completed evaluations. The plan below retains historical task reservations and budgets as of each experiment. Only the current checkpoint reflects the remaining authorization.
 
 ## Progress Tracker
 
@@ -76,6 +77,7 @@ This file is the **active progress tracker**; `docs/roadmap.md` is kept as a fro
 | **20.2** | Freeze the [sorting protocol](evidence/20/protocol.json) and [source digests](evidence/20/fingerprints.json) | offline passed | [Ruff clean, 288 fast tests, 92 distinct LIBERO tests and 10 T701-HT tests passed](evidence/20/offline.json). Exact replay regenerated the 388 LIBERO commands from Luna’s 24 replies. |
 | **20.3** | [Run Luna on states 0–2](evidence/20/bench_summary.json) | passed | On `d5907fe`, Luna passed 3/3 with 110 accepted actions, zero rejected actions and 60,351 tokens. Verified support lasted 80, 64 and 60 ms. Episode 54 closed the paid campaign. |
 | **20.4** | [Preserve repeated views and replay all 15 replies](testing.md#offline-sorting-replay) | offline passed | Two same-step recaptures had replaced seven PNGs. [Replay](evidence/20/replay.json) identified the missing originals and matched all 110 actions and five contacts. Exact replay after D-080 reproduced all three episodes with valid camera digests. Ruff clean and 298 fast tests passed. |
+| **20.5** | [Publish the campaign report](rollout-report.md) and [sorting recordings](verification-20.md) | verified | All 54 ledger entries reconcile with 29 reports. The clean checkout passed 298 fast and 13 T701-HT tests. All 2,576 retained camera files matched their final logged digests. [Earlier runs](testing.md#local-run-archives) remain recoverable. |
 
 ## Scope & Design Direction
 
@@ -249,7 +251,7 @@ Before any paid call, test the actual first and second request shapes offline wi
 
 Luna runs first with 75,000 tokens per episode. Run SOL once with 150,000 tokens on the first failed Luna state, or on holdout state 0 after a clean streak. Infrastructure failures interrupt the campaign. SOL cannot rescue a Luna streak. Both use 512 front and 256 overhead and wrist images. The one diagnostic tests whether SOL can complete that state under its own budget.
 
-The [completed LIBERO gate](verification-19i.md) brought the ledger to 51 paid episodes and 1,912,133 reported tokens. Episodes 28–51 used 124,758 of 1,275,000 additional tokens. Up to three T701-HT simulations are authorized for a maximum of 54 total episodes. Keep the 40-action and 180-second caps. Each streak stops at the first failure.
+The [completed LIBERO gate](verification-19i.md) brought the campaign to 51 paid episodes and 1,912,133 reported tokens. [T701-HT sorting](verification-20.md) used all three additional slots and 60,351 of the 225,000-token limit. Episodes 28–54 together used 185,109 of the 1,275,000-token allowance. The episode ceiling is exhausted. No further paid run is scheduled.
 
 #### Frozen acceptance protocol
 
@@ -268,6 +270,8 @@ The only runtime change was SOL API compatibility. Use Responses with low reason
 Campaign 11 used Luna, Chat Completions and a 256-pixel front view. SOL used a 512-pixel view. The different results cannot establish which model is better. Keep this separate from the historical 22 Luna episodes. Paid usage now totals 23/24 episodes and 1,763,759 reported rollout tokens. Ruff clean, 170 unit/mock, one LIBERO interface test and the scripted BBQ state 0 passed.
 
 ### Step 19 evaluation history
+
+The following notes describe the state of the project at each attempt. Their remaining budgets and task reservations are historical. The [campaign report](rollout-report.md) lists the later results.
 
 The original protocol was to freeze the policy for one campaign on `libero_spatial/0`, `libero_object/1`, `libero_90/27` and held-out `libero_object/4`, in that order. No demonstrations. Require three consecutive native successes on initial states 0, 1 and 2 per task at seed 0. The held-out task did not appear in the archived run results or the Step 17 test matrix. Use `pai bench --env libero --tasks libero_spatial/0,libero_object/1,libero_90/27,libero_object/4 --require-streak --legs 3 --model gpt-6-luna --policy assisted --seed 0 --init-state-index 0 --max-model-actions 40 --max-wall-seconds 180 --depth-images --out-root outputs/streak_luna_01` with `PAI_LLM_EPISODE_TOKENS=250000` and `PAI_LLM_IMAGE_WINDOW=1`. Each passing campaign requires 12 successful episodes with the same policy. Stop on failure, replay offline and use a fresh output root for the next revision. The revised ceiling is 24 paid episodes and 6M budgeted tokens across campaigns.
 

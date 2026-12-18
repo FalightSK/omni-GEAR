@@ -1,8 +1,14 @@
-# omni-GEAR | LIBERO rollout report
+# omni-GEAR | Rollout report
+
+**18 December 2026 · Current checkpoint**
 
 ## Verification since the original campaign
 
-**Across the 51 LIBERO evaluations in the ledger, the models used 1,912,133 tokens.** [Luna passed 12/12](verification-19i.md) on `40086a8`. Milk, bowl, cream cheese and wine each passed three consecutive states. All three wine episodes ended before release. The [independent SOL check](verification-19i.md#independent-sol-check) also passed on milk state 0.
+[Luna passed 12/12 LIBERO episodes](verification-19i.md) on `40086a8`. Milk, bowl, cream cheese and wine each passed three consecutive states. All three wine episodes ended before release, so placement after opening remains unverified. [SOL released milk in one independent check](verification-19i.md#independent-sol-check).
+
+[Luna then passed 3/3 reBot T701-HT simulations](verification-20.md) on `d5907fe`. Both cubes rested on the correct pads after both hands opened. The two simulators use different success tests. Keep these results separate.
+
+The **54 paid episodes** in this campaign used **1,972,484 tokens**. LIBERO accounted for 1,912,133 over 51 episodes. The three reBot simulations used 60,351. The final two evaluations, including SOL, used 93,489 tokens. The totals include every attempted episode in the ledger. Earlier exploratory runs and offline replays have no role in these rates.
 
 | Episodes | Report | Luna | SOL | Tokens across both models | Decisive observation |
 |---|---|---:|---:|---:|---|
@@ -16,20 +22,21 @@
 | 34–36 | [19G · Butter](verification-19g.md) | 1/2 | 1/1 | 22,922 | Luna succeeded on state 0 and approached a pudding box on state 1 |
 | 37–38 | [19H · Bowl on a ramekin](verification-19h.md) | 0/1 | 0/1 | 22,058 | The hand obscured one of two bowls during inspection |
 | 39–51 | [19I · Milk and three samples](verification-19i.md) | 12/12 | 1/1 | 33,138 | Nine Luna releases and three native wine successes before release. SOL released milk. |
+| 52–54 | [20 · Two-arm sorting](verification-20.md) | 3/3 | — | 60,351 | Both cubes stayed supported on matching pads in all three simulations |
 
-[Full paid episode ledger (CSV)](evidence/paid-episodes.csv) · [T701-HT scripted baseline and recording](testing.md#two-arm-sensor-baseline)
+[Full paid episode ledger (CSV)](evidence/paid-episodes.csv) · [Step 19I recordings](verification-19i.md) · [Step 20 recordings](verification-20.md) · [Scripted tray baseline](testing.md#two-arm-sensor-baseline)
 
 Each fraction counts native successes among attempted episodes. Skipped episodes have no score. The policy changed between checks. The SOL diagnostics use selected states and never count toward a Luna streak. In the ledger, `summary` and `leg` identify the source report and its one-based episode number. A release action records a gripper command. Check the measured opening and final view before inferring release. Runs without motion have no mean simulator time.
 
 ## Original campaign
 
-**18 December 2026 · Step 19 · Verification incomplete**
+**Historical snapshot at the end of Step 19 · Episodes 1–22**
 
 At the end of Step 19, GPT-6 Luna had completed three consecutive episodes on each of the three sample tasks, on **three different policy revisions**. Across three fresh tasks, only **one of four** autonomous attempts succeeded. No single revision had passed the required 12 episodes. The new reBot T701 task was pending.
 
 [All 22 episodes (CSV)](evidence/luna/episodes.csv) · [Benchmark summaries and recordings](evidence/luna/) · [Test method](testing.md) · [Active plan](plan.md)
 
-## What passed
+### What passed
 
 | Scene and native objective | Campaign | States 0 / 1 / 2 | Mean actions | Mean tokens | Mean seconds |
 |---|---|---|---:|---:|---:|
@@ -39,7 +46,7 @@ At the end of Step 19, GPT-6 Luna had completed three consecutive episodes on ea
 
 The bowl task requires placement. Lifting alone earns no credit. The rack predicate ended all three wine runs before an explicit release. Bowl state 2 also ended without a recorded release. These count as native successes. Stability after release is unverified in those four cases.
 
-## Selected recordings
+### Selected recordings
 
 Each GIF plays at the recorded frame rate and holds the final frame for one second before looping. The first three examples show the three distinct scenes. The paired dressing runs show why execution alone is insufficient. The final failure motivated the camera change.
 
@@ -53,7 +60,7 @@ Each GIF plays at the recorded frame rate and holds the final frame for one seco
 | ![Dressing success](evidence/luna/dressing-pass.gif) | ![Dressing failure](evidence/luna/dressing-fail.gif) | ![BBQ failure](evidence/luna/bbq-fail.gif) |
 | **Passed** · correct bottle | **Failed** · ketchup selected | **Failed** · ketchup selected |
 
-## Generalization
+### Generalization
 
 | First exposure | Native results in order | What happened | Later scripted placements |
 |---|---|---|---:|
@@ -63,7 +70,7 @@ Each GIF plays at the recorded frame rate and holds the final frame for one seco
 
 The benchmark stops at the first failure. Unattempted states are unscored. These three tasks are now development fixtures and cannot serve as untouched holdouts. Four observations across changing policies are too few to estimate a stable success rate.
 
-## What changed after the failures
+### What changed after the failures
 
 - Campaigns 01-04 exposed empty grasps, furniture and distractor selection. The driver now associates lettered image regions with bounded depth windows, spatial relationships and rim contact points.
 - Campaigns 05-08 exposed gripper occlusion, incorrect grasp geometry, narrow rack edges and similar packages. The driver surveys with an empty hand, checks height and support width, and obtains wrist detail when thin packages are ambiguous.
@@ -73,9 +80,9 @@ The benchmark stops at the first failure. Unattempted states are unscored. These
 |---|---|
 | ![Original front view](evidence/luna/front-256.png) | ![Higher-resolution front view](evidence/luna/front-512.png) |
 
-The new profile doubles front-view resolution along each axis. Overhead and wrist remain 256 square. The higher-resolution view makes printed labels easier to distinguish. **No paid Luna run has evaluated this change.** Both its effect on selection and its token overhead remain unknown.
+The later profile doubled front-view resolution along each axis. Overhead and wrist views stayed at 256 square. The higher-resolution view made printed labels easier to distinguish. The original campaign ended before a paid Luna test of this change. [Later evaluations](verification-19i.md) included other changes as well, so they cannot isolate the cost or benefit of the resolution change.
 
-## Verification and cost
+### Verification and cost
 
 | Gate | Result | Interpretation |
 |---|---:|---|
@@ -96,7 +103,7 @@ The 43 LIBERO checks passed across targeted runs. One contact test initially cli
 
 Failures accounted for 96.8% of tokens. The 22 runs used 617 actions and 892.5 seconds in total. No dollar price is inferred. Seven failures stopped at the token guard and four ended by client request. The historical 50% success rate combines development revisions and early stops.
 
-## Complete episode ledger
+### Complete episode ledger
 
 All runs used the assisted GPT-6 Luna driver, seed 0, no demonstration, 40 actions and 180 seconds per episode. Campaigns 01-09 allowed 250,000 tokens per episode. Campaigns 10-11 allowed 75,000. Campaign numbers link to the original summaries. The CSV also records latency, simulator steps and local recording identifiers. Paths under `outputs/` in the source data identify the original local runs.
 
@@ -125,10 +132,10 @@ All runs used the assisted GPT-6 Luna driver, seed 0, no demonstration, 40 actio
 | [10](evidence/luna/campaign-10.json) | `libero_object/2` | 1 | Fail | 31 | 17,370 | 20.6 | Client |
 | [11](evidence/luna/campaign-11.json) | `libero_object/3` | 0 | Fail | 31 | 15,144 | 20.1 | Client |
 
-## Remaining acceptance gate
+### What remained after episode 22
 
-At this checkpoint 22 of 24 approved episodes and 1,759,439 of 6,000,000 budgeted tokens were used. Two episodes cannot establish a fresh three-run streak. Further paid testing requires approval.
+The first 22 episodes used 1,759,439 of the original 6,000,000 budgeted tokens. Two authorized episodes remained at that checkpoint, insufficient to establish a fresh three-run streak.
 
-Select an untouched task before viewing its scene. Freeze the driver, model and camera profile. Run the holdout first, followed by the three sample tasks, with consecutive native successes on states 0, 1 and 2 for each. Stop at the first failure and reproduce it offline. After a clean 12/12, create and test a new reBot T701 task.
+The later protocol reserved an untouched task before viewing the scene, froze the driver and camera profile, and required states 0–2 to pass on the holdout and three samples. Each failed streak stopped for offline reproduction. [Step 19I](verification-19i.md) completed that protocol. [Step 20](verification-20.md) then tested a new reBot T701-HT task.
 
-Preserve this dated report and its evidence when later campaigns are added. Link any successor report from the [tracker](plan.md).
+The [tracker](plan.md) links the dated reports and their evidence. The campaign closed at 54 paid episodes.
