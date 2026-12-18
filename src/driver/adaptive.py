@@ -1,0 +1,204 @@
+"""Observation-scoped robot goals. Local skills never resolve task semantics."""
+
+from __future__ import annotations
+
+import json
+import math
+import time
+from dataclasses import dataclass, field
+
+from driver import coordinated
+from driver.grounding import visual_index, xyz
+
+
+class Interrupted(Exception):
+    """Return initiative to the model before issuing another action."""
+
+
+def schema(name, description, properties, required=()):
+    return {"type": "function", "function": {
+        "name": name, "description": description,
+        "parameters": {"type": "object", "additionalProperties": False,
+                       "properties": properties, "required": list(required)},
+    }}
+
+
+FRAME = {"type": "integer", "description": "Current observation number"}
+OFFSET = {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+
+
+def tools(base, arms):
+    allowed = {"observe", "read_depth", "finish", "act"}
+    offered = [s for s in base if s["function"]["name"] in allowed]
+    if any(s["function"]["name"] == "act" for s in offered):
+        offered.extend([
+            schema("position", "Move just one arm relative to its pinch center or a visible region. "
+                   "Use world offsets in meters. Preserve the grip. Stop on expiry.", {
+                       "frame": FRAME, "arm": {"enum": list(arms), "type": "string"},
+                       "region": {"type": "string", "description": "Optional live letter at measured depth"},
+                       "offset": OFFSET, "max_actions": {"type": "integer", "minimum": 1, "maximum": 8}
+                   }, ("frame", "arm", "offset", "max_actions")),
+            schema("cancel", "Invalidate the current goals and references. Observe before resuming.", {}),
+        ])
+    return offered
+
+
+def prompt(task, arms):
+    return (
+        f"Task: {task}\n"
+        "Direct the robot from visible evidence. Decide the order, arms and intended effects. "
+        "Choose one tool per turn. Use live letters only. If blocked, inspect or change the strategy. "
+        "Use position for a short displacement or act for one bounded world delta on every arm "
+        "({} holds position). Gripper ratio 0 opens and 1 closes. +Z points up. "
+        "Use small depth windows with inclusive endpoints. Finish if you cannot safely proceed. "
+        f"Translation limits (m): {json.dumps({a: v.get('max_delta_pos_m') for a, v in arms.items()})}"
+    )
+
+
+@dataclass
+class State:
+    """Per-episode state. A fresh image invalidates every externally issued letter."""
+
+    deadline: float
+    frame: int = 0
+    generation: int | None = None
+    stop_at: int | None = None
+    cancelled: bool = False
+    history: list = field(default_factory=list)
+
+    def refresh(self, ground):
+        self.frame += 1
+        self.generation = ground.generation
+        if self.stop_at is None:
+            self.cancelled = False
+
+    def begin(self, ctx, frame, allowance):
+        if (type(frame) is not int or frame != self.frame or self.generation is None
+                or self.generation != ctx.grounding.generation):
+            raise Interrupted("Expired frame. Inspect again.")
+        if type(allowance) is not int or allowance < 1 or allowance > (ctx.recovery.remaining or 0):
+            raise Interrupted("Invalid action allowance")
+        self.cancelled = False
+        self.stop_at = ctx.actions + allowance
+
+    def check(self, actions):
+        if self.cancelled:
+            raise Interrupted("Cancelled")
+        if time.monotonic() >= self.deadline:
+            raise Interrupted("Deadline reached")
+        if self.stop_at is not None and actions >= self.stop_at:
+            raise Interrupted("Goal expired")
+
+    def cancel(self):
+        self.generation = self.stop_at = None
+        self.cancelled = True
+
+
+def observation(ctx, meta, images, render):
+    """Label live camera regions without revealing task IDs or simulator geometry."""
+    state = ctx.adaptive
+    state.refresh(ctx.grounding)
+    ctx.observed_arms = dict(meta["proprio"].get("arms") or {})
+    ctx.visual_regions.clear()
+    ctx.paired_regions, panels = coordinated.index_views(images, ctx.observed_arms)
+    front = {"agentview": images["agentview"]} if "agentview" in images else {}
+    if not panels and images.get("birdview") and len(ctx.observed_arms) == 1:
+        index = visual_index(images["birdview"], limit=15)
+        if index:
+            ctx.visual_regions, sheet = index
+            panels = [
+                {"type": "text", "text": "Birdview candidates and their crops. Letters expire on motion."},
+                {"type": "image_url", "image_url": {"url": "data:image/png;base64," + sheet}},
+            ]
+    ctx.log({"type": "adaptive_view", "frame": state.frame, "step": meta["step"],
+             "turn": ctx.turns, "regions": ctx.visual_regions.copy() or {
+                 k: {"camera": v.camera, "box": v.box} for k, v in ctx.paired_regions.items()
+             }})
+    return render({**meta, "frame_id": state.frame}, front if panels else images) + panels + [
+        {"type": "text", "text": f"Current frame {state.frame}. Actions left {ctx.recovery.remaining}."}
+    ]
+
+
+def history(messages):
+    """Keep the latest labeled snapshot, without breaking tool-call/reply groups."""
+    turns = [i for i, msg in enumerate(messages) if msg["role"] == "assistant"]
+    start = turns[-3] if len(turns) >= 3 else 1
+    snapshots = [i for i, msg in enumerate(messages) if msg["role"] == "user"
+                 and isinstance(msg.get("content"), list)
+                 and any(part.get("text", "").startswith("Current frame ") for part in msg["content"])]
+    latest = snapshots[-1] if snapshots else 0
+    return [msg for i, msg in enumerate(messages) if i == 0 or i == latest or
+            (i >= start and (msg["role"] != "user" or i > latest))]
+
+
+@dataclass(frozen=True)
+class Position:
+    arm: str
+    offset: tuple[float, float, float]
+    region: str | None
+    max_actions: int
+
+    @classmethod
+    def parse(cls, ctx, args):
+        required = {"frame", "arm", "offset", "max_actions"}
+        arm, region = args.get("arm"), args.get("region")
+        delta, allowance = xyz(args.get("offset")), args.get("max_actions")
+        if (not required <= args.keys() <= required | {"region"}
+                or not isinstance(arm, str) or arm not in ctx.grounding.limits
+                or not delta or any(type(x) is bool for x in delta)
+                or type(allowance) is not int or not 1 <= allowance <= 8
+                or ("region" in args and (not isinstance(region, str)
+                    or region not in (ctx.paired_regions or ctx.visual_regions)
+                    or "read_depth" not in ctx.tool_names))):
+            raise Interrupted("Invalid position goal or unknown region")
+        return cls(arm, tuple(delta), region, allowance)
+
+    async def target(self, ctx, sample):
+        ground = ctx.grounding
+        origin = ground.positions.get(self.arm)
+        if self.region:
+            if self.region in ctx.paired_regions:
+                region = ctx.paired_regions[self.region]
+                data = await sample(ctx, region.camera, region.patch(0.5))
+            else:
+                data = await sample(ctx, "birdview", ctx.visual_regions[self.region])
+            origin = coordinated.measured_point(data, ground.step)
+        if not origin:
+            raise Interrupted("Missing current pose or depth")
+        point = [a+b for a, b in zip(origin, self.offset, strict=True)]
+        floor = ground.heights.get(self.arm, {}).get("floor_z_world_m")
+        if floor is None or not all(map(math.isfinite, point)) or point[2] < floor:
+            raise Interrupted("Unknown floor or invalid target")
+        return point
+
+
+async def position(ctx, args, act, sample):
+    goal = Position.parse(ctx, args)
+    ctx.adaptive.begin(ctx, args["frame"], goal.max_actions)
+    ground = ctx.grounding
+    arm = goal.arm
+    target = await goal.target(ctx, sample)
+    bounds = xyz(ground.limits[arm].get("max_delta_pos_m"))
+    if not bounds or min(bounds) <= 0:
+        raise Interrupted("Missing arm limits")
+    previous = math.inf
+    for _ in range(goal.max_actions + 1):
+        current = ground.positions.get(arm)
+        if not current:
+            raise Interrupted("Missing current pose")
+        error = math.dist(target, current)
+        if error < 0.004:
+            return "reached", False
+        if previous - error < 0.0005:
+            raise Interrupted("Motion stalled")
+        previous = error
+        ctx.adaptive.check(ctx.actions)
+        commands = {a: {} for a in ground.limits}
+        scale = max(1.0, *(abs(x-y)/b for x, y, b in zip(target, current, bounds, strict=True)))
+        commands[arm] = {"delta_pos": [(x-y)/scale for x, y in zip(target, current, strict=True)]}
+        feedback, done = await act(ctx, {"arms": commands}, phase="position")
+        if done:
+            return "episode ended", True
+        if feedback["outcome"] == "rejected":
+            raise Interrupted("Motion rejected")
+    raise Interrupted("Goal expired")

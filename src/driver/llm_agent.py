@@ -41,7 +41,7 @@ from mcp.client.stdio import stdio_client
 from PIL import Image, ImageDraw
 
 from control.pose import quat_mul, quat_to_rotmat
-from driver import coordinated, stacking
+from driver import adaptive, coordinated, stacking
 from driver.effects import EffectCheck, wrist_probe
 from driver.evaluation import request_profile, selection_audit
 from driver.grounding import (
@@ -769,6 +769,7 @@ class _DriverContext:
     tool_names: tuple[str, ...] = ()
     direct_control: bool = False
     assisted: bool = True
+    adaptive: adaptive.State | None = None
     turns: int = 0
     actions: int = 0
     grounding: Grounding = field(default_factory=Grounding)
@@ -1098,6 +1099,8 @@ def _public_feedback(data):
 
 
 def _indexed_observation(ctx, meta, images):
+    if ctx.adaptive:
+        return adaptive.observation(ctx, meta, images, _observe_user_content)
     if "coordinated_transfer" in ctx.tool_names:
         ctx.observed_arms = dict((meta.get("proprio") or {}).get("arms") or {})
         ctx.paired_regions, panels = coordinated.index_views(images, ctx.observed_arms)
@@ -1256,6 +1259,8 @@ async def _step_mcp_act(
     ctx: _DriverContext, args: dict[str, Any], *, phase: str | None = None
 ) -> tuple[dict[str, Any], bool]:
     """Execute one MCP `act` call, update driver memory, return compact content + stop."""
+    if ctx.adaptive and ctx.adaptive.stop_at is not None:
+        ctx.adaptive.check(ctx.actions)
     ctx.consecutive_depth_calls = 0
     feedback = json_text(await ctx.session.call_tool("act", {"arms": args.get("arms", {})}))
     feedback = _public_feedback(feedback)
@@ -3565,6 +3570,43 @@ async def _coordinated_transfer(ctx, call_id, args):
     return True
 
 
+async def _adaptive_call(ctx, name, call_id, args):
+    policy = ctx.adaptive
+    start = ctx.actions
+    done = False
+    try:
+        if name == "cancel":
+            policy.cancel()
+            stage = "cancelled"
+        elif name == "position":
+            stage, done = await adaptive.position(ctx, args, _step_mcp_act, _depth_sample)
+        elif name == "act":
+            if policy.cancelled:
+                raise adaptive.Interrupted("Observe after cancellation")
+            policy.check(ctx.actions)
+            feedback, done = await _step_mcp_act(ctx, args)
+            stage = feedback.get("reason") or feedback["outcome"]
+        else:
+            raise adaptive.Interrupted("Unknown goal")
+    except adaptive.Interrupted as exc:
+        stage = str(exc)
+    finally:
+        policy.stop_at = None
+    report = {"type": "adaptive_event", "turn": ctx.turns, "frame": policy.frame,
+              "skill": name, "stage": stage, "actions": ctx.actions-start,
+              "remaining": ctx.recovery.remaining, "positions": ctx.grounding.positions}
+    ctx.log(report)
+    ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(report)})
+    if not done and ctx.actions > start and ctx.last_act_observation:
+        obs = ctx.last_act_observation
+        _remember_proprio(ctx, obs)
+        meta = {"step": obs.get("step"), "proprio": obs.get("proprio", {}),
+                "cameras": list(ctx.grounding.images)}
+        content = _indexed_observation(ctx, meta, ctx.grounding.images)
+        ctx.messages.append({"role": "user", "content": content})
+    return done
+
+
 DRIVER_MACRO_HANDLERS: dict[str, Handler] = {
     "coordinated_transfer": _coordinated_transfer,
     "transfer": _handle_transfer,
@@ -3831,6 +3873,8 @@ async def run_llm_episode(
     episode_tokens: int | None = None,
 ) -> dict[str, Any]:
     """Drive one episode: MCP server subprocess + OpenAI-compatible chat loop."""
+    if policy not in ("minimal", "assisted", "adaptive"):
+        raise ValueError("Unknown policy")
     token_limit = (
         int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000")) if episode_tokens is None else episode_tokens
     )
@@ -3855,8 +3899,11 @@ async def run_llm_episode(
             deadline = time.monotonic() + wall.get("limit", 600) - wall.get("elapsed", 0)
             direct = policy == "minimal" or set(arms) != {"robot0"}
             tool_schemas = _tool_schemas(
-                await session.list_tools(), macros=not direct, grounding=policy == "assisted"
+                await session.list_tools(), macros=not direct and policy == "assisted",
+                grounding=policy == "assisted"
             )
+            if policy == "adaptive":
+                tool_schemas = adaptive.tools(tool_schemas, arms)
             capabilities = {tool["function"]["name"] for tool in tool_schemas}
             paired = (policy == "assisted" and len(arms) == 2 and {"act", "read_depth"} <= capabilities
                       and all(a.get("gripper", {}).get("mode") == "ratio" for a in arms.values()))
@@ -3927,6 +3974,8 @@ async def run_llm_episode(
                     brief_clean, separators=(",", ":"), ensure_ascii=False, default=str
                 )
 
+            if policy == "adaptive":
+                system_text = adaptive.prompt(instruction, arms)
             if briefing and not direct:
                 tool_schemas = [t for t in tool_schemas if t["function"]["name"] != "get_briefing"]
             messages: list[dict[str, Any]] = [{"role": "system", "content": system_text}]
@@ -3936,9 +3985,12 @@ async def run_llm_episode(
                 session=session, messages=messages, log=_log, tool_names=tool_names, direct_control=direct
             )
             ctx.assisted = policy == "assisted"
-            words = instruction.casefold().split()
-            ctx.requires_between = "between" in words
-            ctx.requires_container = _container_destination(instruction)
+            if policy == "adaptive":
+                ctx.adaptive = adaptive.State(deadline)
+            else:
+                words = instruction.casefold().split()
+                ctx.requires_between = "between" in words
+                ctx.requires_container = _container_destination(instruction)
             ctx.grounding.limits = arms
             ctx.recovery.update(status["budgets"])
             turns = 0
@@ -4001,10 +4053,12 @@ async def run_llm_episode(
             async with httpx.AsyncClient() as client:
                 initially_active = status.get("active", True) and not status.get("backend", {}).get("success")
                 while turns < turn_limit and initially_active:
-                    pruned = (
-                        prune_image_history(messages, max_recent_obs=image_window)
-                        if direct else _assisted_history(messages, ctx, image_window)
-                    )
+                    if ctx.adaptive:
+                        pruned = adaptive.history(messages)
+                    elif direct:
+                        pruned = prune_image_history(messages, max_recent_obs=image_window)
+                    else:
+                        pruned = _assisted_history(messages, ctx, image_window)
                     pruned, request_tools = _selection_context(ctx, instruction, pruned, tool_schemas)
                     offered = tuple(t["function"]["name"] for t in request_tools)
                     reserve = _prompt_reserve(pruned, request_tools, model)
@@ -4100,6 +4154,11 @@ async def run_llm_episode(
                             args = {}
                         call_id = call.get("id", name)
 
+                        if ctx.adaptive and len(calls) > 1:
+                            ctx.messages.append({"role": "tool", "tool_call_id": call_id,
+                                                 "content": "No actions taken. Submit one decision."})
+                            continue
+
                         if ctx.assisted and not direct and ctx.grasp_plan in ("top", "side"):
                             if ctx.recovery.duplicate(ctx.grounding.step, name, args):
                                 driver_stop = "unchanged_observation"
@@ -4114,6 +4173,11 @@ async def run_llm_episode(
                         handler = TOOL_HANDLERS.get(name) if name in offered else None
                         if handler is None and name in offered:
                             handler = DRIVER_MACRO_HANDLERS.get(name)
+                        if ctx.adaptive and name in offered and name in ("act", "position", "cancel"):
+                            if await _adaptive_call(ctx, name, call_id, args):
+                                stop = True
+                                break
+                            continue
                         if handler is None:
                             # v1.2 (D-021): strict dispatch — unknown tool names
                             # get an explicit corrective message, never a silent

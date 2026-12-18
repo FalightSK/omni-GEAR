@@ -505,3 +505,9 @@ Impact. The independent evaluator remembers whether the base was lifted, release
 Decision. When a two-arm assisted episode starts with complete labeled views, offer coordinated transfer, inspection or finish. Inspection restores full controls. Dispatch only tools offered in the current request.
 Why. An extra briefing, repeated observations and manual depth calls consumed the next request's budget before Luna selected a pair. The transfer driver already verifies both wrists and the destination.
 Impact. Keep the full front view, annotated panels, current pinch heights, budgets and native checks. Skip this shortcut for references, missing images or minimal control. Historical tests reproduce the original full prompt separately.
+
+## D-084 - Give the model an independent adaptive policy
+
+Decision. Expose an opt-in adaptive driver. The model chooses observable goals or direct synchronized actions. Each local execution has an observation number, deadline and action allowance.
+Why. A repeated simultaneous placement was infeasible. A new strategy must come from the model. Preserving the old camera sheet can also exhaust the next request's reserve.
+Impact. Keep one fresh labeled observation and complete tool exchanges. Expire stale targets and check interruption before each act. Preserve the v1.5 MCP contract, minimal interface and assisted default.

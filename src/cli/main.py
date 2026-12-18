@@ -789,7 +789,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_mcp.add_argument("--port", type=int, default=8765)
     p_mcp.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR"], default="WARNING")
     for command in (p_drive, p_bench):
-        command.add_argument("--policy", choices=("assisted", "minimal"), default="assisted")
+        command.add_argument("--policy", choices=("assisted", "minimal", "adaptive"), default="assisted")
     for command in (p_drive, p_bench, p_mcp):
         command.add_argument("--max-wall-seconds", type=_positive_seconds, default=None)
     p_mcp.set_defaults(func=cmd_mcp)

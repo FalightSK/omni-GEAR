@@ -96,6 +96,25 @@ def test_dual_arm_driver_dispatch(episode):
     assert [args for name, args in calls if name == "act"] == [{"arms": arms}]
 
 
+@pytest.mark.parametrize("single", [True, False])
+def test_adaptive_dispatch_keeps_act_and_rejects_batched_motion(episode, single):
+    run, calls = episode
+    arms = {"robot0": {"delta_pos": [0, 0, 0.01]}}
+    if not single:
+        arms["robot1"] = {}
+    batches = iter([["act", "act"], ["act"], ["finish"]])
+
+    async def chat(client, url, model, key, messages, tools, **kwargs):
+        assert {t["function"]["name"] for t in tools} == {"act", "position", "cancel", "finish"}
+        names = next(batches)
+        batch = [{"id": str(i), "function": {"name": name, "arguments": json.dumps({"arms": arms})}}
+                 for i, name in enumerate(names)]
+        return {"usage": {"total_tokens": 20}, "choices": [{"message": {"tool_calls": batch}}]}
+
+    assert run(chat, single=single, policy="adaptive")["total_tokens"] == 60
+    assert [args for name, args in calls if name == "act"] == [{"arms": arms}]
+
+
 def test_registered_but_unoffered_tool_cannot_bypass_selection(episode, monkeypatch):
     run, calls = episode
 

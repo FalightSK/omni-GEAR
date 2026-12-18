@@ -1,5 +1,9 @@
 # Architecture (Design)
 
+## Adaptive execution
+
+The opt-in `--policy adaptive` driver accepts either bounded `act` commands or goals tied to a live observation. A position goal names an arm, a world displacement in meters, an optional current image region and a maximum number of actions. The driver checks remaining budget, measured height and motion progress before continuing. Cancellation invalidates the current observation. The next plan requires a fresh view. See [the policy](../src/driver/adaptive.py) and [execution plan](plan.md#persistent-goal).
+
 ## Assisted execution
 
 The model infers the requested object's identity from the instruction and camera views. The driver uses measured depth to check the proposed location, select a feasible grasp and monitor motion. A successful lift supports carrying an object. It cannot identify the object. The simulator alone evaluates the native task goal. See [D-069](decisions.md#d-069---observe-the-scene-without-supplying-the-answer).
