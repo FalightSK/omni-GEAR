@@ -1,0 +1,24 @@
+env: t701
+task: t701_box_on_box
+description: "First move the {base} box onto the green square, release it, and let it rest there. Then put the {top} box on top of the {base} box. Release both and leave a stable stack."
+cube_right_init: [0.250, -0.200, 0.020]
+cube_left_init: [0.250, 0.200, 0.020]
+init_jitter_m: 0.006
+stack:
+  colors:
+    orange: [1.0, 0.42, 0.025]
+    purple: [0.60, 0.12, 0.90]
+  targets:
+    right: [0.210, -0.030, 0.003]
+    left: [0.210, 0.030, 0.003]
+  # Right-hand color, requested base, target. Pairs 0/2 and 1/3 share
+  # geometry and differ only in the requested order. 4-7 swap the targets.
+  layouts:
+    - [purple, purple, right]
+    - [orange, purple, left]
+    - [purple, orange, right]
+    - [orange, orange, left]
+    - [purple, purple, left]
+    - [orange, purple, right]
+    - [purple, orange, left]
+    - [orange, orange, right]

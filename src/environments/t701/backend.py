@@ -34,6 +34,7 @@ from environments.backend import (
     Observation,
     ObservationProfile,
 )
+from environments.t701.stack import StackJudge, StackLayout
 from recording.frames import depth_to_rgb
 
 _EPS = 1e-9
@@ -256,8 +257,19 @@ class T701Backend(EpisodeBackend):
             )
         )
         index = int(task_cfg.get("init_state_index", 0))
+        self._stack = StackLayout.load(task_cfg["stack"], index) if "stack" in task_cfg else None
+        scene = index
+        if self._stack:
+            if "matching_pad_colors_rgb" in task_cfg:
+                raise ConfigError("Stacking and separate matching pads are mutually exclusive")
+            # Hold jitter fixed for all three one-factor comparisons. A new
+            # seed samples fresh coordinates for the whole factorial design.
+            scene = 0
+            self._description = self._description.format(
+                base=self._stack.names[self._stack.base], top=self._stack.names[1 - self._stack.base]
+            )
         # Preserve the original seed stream at state zero for existing recordings.
-        rng = np.random.default_rng([int(seed), index] if index else int(seed))
+        rng = np.random.default_rng([int(seed), scene] if scene else int(seed))
         jitter_m = float(task_cfg.get("init_jitter_m", 0.010))
         cr_base = np.asarray(task_cfg.get("cube_right_init", [0.25, -0.22, 0.020]), dtype=float)
         cl_base = np.asarray(task_cfg.get("cube_left_init", [0.25, 0.22, 0.020]), dtype=float)
@@ -544,7 +556,17 @@ class T701Backend(EpisodeBackend):
         table.rgba = [0.70, 0.60, 0.48, 1.0]
         table.friction = [1.0, 0.02, 0.002]
 
-        if self._pad_colors is None:
+        if self._stack:
+            colors = self._stack.colors
+            x, y, height = self._stack.target
+            pad = wb.add_geom()
+            pad.name = "stack_target"
+            pad.type = mj.mjtGeom.mjGEOM_BOX
+            pad.pos = [x, y, height / 2]
+            pad.size = [_PAD_HALF_SIZE_M, _PAD_HALF_SIZE_M, height / 2]
+            pad.rgba = [0.12, 0.78, 0.25, 1.0]
+            pad.friction = [1.2, 0.02, 0.002]
+        elif self._pad_colors is None:
             tray_b = wb.add_body()
             tray_b.name = "target_tray"
             tray_b.pos = [float(self._target_center[0]), float(self._target_center[1]), 0.0015]
@@ -646,6 +668,9 @@ class T701Backend(EpisodeBackend):
         self._lifted: set[int] = set()
         mj = self._mj
         m, d = self._model, self._data
+        self._judge = StackJudge(
+            m, self._stack, (self._cube_r_init, self._cube_l_init), self._robot_geom_ids
+        ) if self._stack else None
         mj.mj_resetData(m, d)
         for arm in self._arms.values():
             for adr, val in zip(arm.qpos_adrs, arm.cfg.q_home, strict=True):
@@ -1004,6 +1029,8 @@ class T701Backend(EpisodeBackend):
             }
             self._apply_ctrl_and_bias(q_refs, grip_opens)
             self._mj.mj_step(self._model, self._data)
+            if self._judge:
+                self._judge.tick(self._data, self._hands_open(), self._native_steps + 1)
             if self._pad_pairs:
                 for cube, _, _ in self._pad_pairs:
                     if self._data.geom_xpos[cube, 2] >= self._model.geom_size[cube, 2] + 0.025:
@@ -1051,9 +1078,12 @@ class T701Backend(EpisodeBackend):
             "language_instruction": self._description,
         }
 
+    def _hands_open(self) -> bool:
+        return all(self._arm_gripper_ratio(arm) <= 0.15 for arm in self._arms.values())
+
     def _resting_on_pads(self) -> bool:
         """Independent simulator evaluation. No goal positions are sent to the policy."""
-        if len(self._lifted) != 2 or any(self._arm_gripper_ratio(arm) > 0.15 for arm in self._arms.values()):
+        if len(self._lifted) != 2 or not self._hands_open():
             return False
         m, d = self._model, self._data
         contacts = {tuple(sorted((int(c.geom1), int(c.geom2)))) for c in d.contact if c.dist <= 0}
@@ -1074,6 +1104,9 @@ class T701Backend(EpisodeBackend):
 
     def ended(self) -> bool:
         self._mj.mj_forward(self._model, self._data)
+        if self._judge:
+            return (self._judge.stack_steps >= self._judge.stack_required
+                    and self._judge.stable(self._data, self._hands_open()))
         if self._pad_pairs:
             return self._supported_steps >= self._rest_steps and self._resting_on_pads()
         cr = np.asarray(self._data.xpos[self._cube_r_body], dtype=float)
@@ -1103,7 +1136,9 @@ class T701Backend(EpisodeBackend):
             "cube_right_pos": [round(float(v), 4) for v in cr],
             "cube_left_pos": [round(float(v), 4) for v in cl],
         }
-        if self._pad_pairs:
+        if self._judge:
+            out["scene_gt"].update(self._judge.result())
+        elif self._pad_pairs:
             out["scene_gt"].update(
                 target_right=self._target_r.tolist(),
                 target_left=self._target_l.tolist(),

@@ -1,0 +1,14 @@
+# Offline regression fixture for the original sorting task with different box dimensions.
+env: t701
+task: regression/changed_grasp_dimensions
+description: "Pick up both parcels, one in each hand. Put each on the pad matching its color. Release both and leave each fully supported."
+cube_right_init: [0.25, -0.22, 0.020]
+cube_left_init: [0.25, 0.22, 0.020]
+init_jitter_m: 0.010
+target_right: [0.225, -0.105, 0.003]
+target_left: [0.270, 0.105, 0.003]
+matching_pad_colors_rgb:
+  - [1.0, 0.42, 0.025]
+  - [0.60, 0.12, 0.90]
+parcel_dimensions_m: [[0.052, 0.036, 0.032], [0.034, 0.038, 0.048]]
+parcel_yaw_deg: [[0, 0], [12, -18], [-20, 32]]

@@ -41,7 +41,7 @@ from mcp.client.stdio import stdio_client
 from PIL import Image, ImageDraw
 
 from control.pose import quat_mul, quat_to_rotmat
-from driver import coordinated
+from driver import coordinated, stacking
 from driver.effects import EffectCheck, wrist_probe
 from driver.evaluation import request_profile, selection_audit
 from driver.grounding import (
@@ -1104,6 +1104,12 @@ def _indexed_observation(ctx, meta, images):
         if panels:
             front = {"agentview": images["agentview"]} if "agentview" in images else {}
             blocks = _observe_user_content(meta, front)
+            blocks.append({"type": "text", "text": (
+                "Use coordinated_transfer for both hands. Choose arrangement='separate' for "
+                "independent placements. For a stack, use arrangement='stack', list the base "
+                "first and top second, and give both moves the same overhead destination. "
+                "The driver measures the selected regions and rechecks the moved support."
+            )})
             blocks.extend(panels)
             ctx.log({"type": "paired_view", "step": meta["step"], "turn": ctx.turns,
                      "regions": {k: {"camera": v.camera, "box": v.box}
@@ -3522,17 +3528,22 @@ TOOL_HANDLERS: dict[str, Handler] = {
 
 async def _coordinated_transfer(ctx, call_id, args):
     moves = args.get("moves")
+    arrangement = args.get("arrangement", "separate")
+    if arrangement not in ("separate", "stack"):
+        return _defer_macro(ctx, call_id, "unsupported arrangement")
+    motion = stacking if arrangement == "stack" else coordinated
     pairs = coordinated.assignment(moves, ctx.grounding.limits, ctx.paired_regions)
     if not pairs:
         return _defer_macro(ctx, call_id, "need one current wrist source per arm and overhead supports")
-    if (ctx.recovery.depth_left or 0) < 4 or (ctx.recovery.remaining or 0) < 12:
+    depth_needed = 11 if arrangement == "stack" else 8
+    if (ctx.recovery.depth_left or 0) < depth_needed or (ctx.recovery.remaining or 0) < 12:
         return _defer_macro(ctx, call_id, "low_budget")
 
     async def read(region, part):
         data = await _depth_sample(ctx, region.camera, region.patch(part))
         return coordinated.measured_point(data, ctx.grounding.step)
 
-    waypoints, error = await coordinated.plan(pairs, ctx.observed_arms, read)
+    waypoints, error = await motion.plan(pairs, ctx.observed_arms, read)
     if error:
         ctx.log({"type": "transfer_result", "stage": error, "turn": ctx.turns, "actions": 0})
         return _defer_macro(ctx, call_id, error)
@@ -3544,7 +3555,7 @@ async def _coordinated_transfer(ctx, call_id, args):
     def log(checks):
         ctx.log({"type": "paired_lift", "turn": ctx.turns, "checks": checks})
 
-    stage = await coordinated.execute(pairs, waypoints, ctx.grounding, act, log)
+    stage = await motion.execute(pairs, waypoints, ctx.grounding, act, log, read)
     report = {"type": "transfer_result", "turn": ctx.turns, "stage": stage, "actions": ctx.actions-start}
     ctx.log(report)
     ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(report)})

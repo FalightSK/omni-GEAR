@@ -12,7 +12,7 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from driver.grounding import xyz
 
@@ -22,13 +22,15 @@ class Region:
     camera: str
     box: tuple[int, int, int, int]
     hue: int
+    radius: int = 3
 
     def patch(self, part=0.5):
         """Pick a small depth window along the region's longer axis."""
         x, y, w, h = self.box
         u = round(x + (w - 1) * (part if w >= h else 0.5))
         v = round(y + (h - 1) * (part if h > w else 0.5))
-        return dict(x0=u-3, y0=v-3, x1=u+3, y1=v+3)
+        r = self.radius
+        return dict(x0=u-r, y0=v-r, x1=u+r, y1=v+r)
 
 
 def _rgb(encoded):
@@ -36,9 +38,9 @@ def _rgb(encoded):
         return frame.convert("RGB")
 
 
-def _colors(frame):
+def _colors(frame, grid=128):
     """Small hue map. Discard near-neutral surfaces and poorly lit pixels."""
-    frame = frame.resize((128, 128))
+    frame = frame.resize((grid, grid))
     hue, saturation, value = np.asarray(frame.convert("HSV"), dtype=int).transpose(2, 0, 1)
     return hue, (saturation >= 100) & (value >= 65)
 
@@ -47,10 +49,11 @@ def _hue_gap(a, b):
     return abs((a - b + 128) % 256 - 128)
 
 
-def regions(camera, frame):
+def regions(camera, frame, *, grid=128):
     """Locate compact, connected patches of any hue. Ignore partial edge views."""
-    hue, remaining = _colors(frame)
+    hue, remaining = _colors(frame, grid)
     found = []
+    owner = np.full(hue.shape, -1, dtype=int)
     for row, col in zip(*remaining.nonzero(), strict=True):
         if not remaining[row, col]:
             continue
@@ -58,23 +61,41 @@ def regions(camera, frame):
         stack = [(int(row), int(col))]
         remaining[row, col] = False
         ys, xs = [], []
+        adjacent = set()
         while stack:
             y, x = stack.pop()
             ys.append(y)
             xs.append(x)
             for v, u in ((y-1, x), (y+1, x), (y, x-1), (y, x+1)):
-                if (0 <= v < 128 and 0 <= u < 128 and remaining[v, u]
-                        and _hue_gap(hue[v, u], color) <= 14):
+                if not (0 <= v < grid and 0 <= u < grid):
+                    continue
+                if owner[v, u] >= 0:
+                    adjacent.add(owner[v, u])
+                elif remaining[v, u] and _hue_gap(hue[v, u], color) <= 14:
                     remaining[v, u] = False
                     stack.append((v, u))
         left, top = min(xs), min(ys)
         w, h = max(xs) - left + 1, max(ys) - top + 1
         if (min(w, h) < 6 or len(xs) < 0.52*w*h or max(w, h) > 5*min(w, h)
-                or min(left, top, 128-left-w, 128-top-h) < 1):
+                or min(left, top, grid-left-w, grid-top-h) < 1):
             continue
-        box = tuple(round(val*size/128) for val, size in zip((left, top, w, h), frame.size*2, strict=True))
+        box = tuple(round(val*size/grid) for val, size in zip((left, top, w, h), frame.size*2, strict=True))
         if min(box[2:]) >= 16:
-            found.append(Region(camera, box, color))
+            # The first pixel can be a blend with the background. Unwrap around
+            # the seed so the median also works for red across the hue boundary.
+            offsets = (hue[ys, xs] - color + 128) % 256 - 128
+            shade = (color + round(float(np.median(offsets)))) % 256
+            # A tinted first pixel can split off a shadow. Suppress a second
+            # label only inside a touching region of the same median color.
+            for i in adjacent:
+                x, y, w, h = found[i].box
+                if (_hue_gap(shade, found[i].hue) <= 10 and x <= box[0] and y <= box[1]
+                        and box[0]+box[2] <= x+w and box[1]+box[3] <= y+h):
+                    owner[ys, xs] = i
+                    break
+            else:
+                owner[ys, xs] = len(found)
+                found.append(Region(camera, box, shade))
     return sorted(found, key=lambda r: r.box[2]*r.box[3], reverse=True)[:5]
 
 
@@ -109,12 +130,54 @@ def index_views(images, arms):
     return index, blocks
 
 
-def supported_lift(image, hue):
-    """Check whether the selected appearance still fills the center of the closing hand."""
+def wrist_patch(image, source):
+    """Find a solid interior patch of the selected color near the grasp axis."""
     if not image:
+        return None
+    frame = _rgb(image)
+    hues, vivid = _colors(frame)
+    matches = vivid & (_hue_gap(hues, source.hue) < 16)
+    interior = Image.fromarray(matches.astype(np.uint8)).filter(ImageFilter.MinFilter(9))
+    rows, cols = np.nonzero(np.asarray(interior))
+    if not len(rows):
+        return None
+    radius = np.hypot(rows + 0.5 - 64, cols + 0.5 - 64)
+    i = int(np.argmin(radius))
+    if radius[i] > 32:
+        return None
+    u = int((cols[i] + 0.5) * frame.width / 128)
+    v = int((rows[i] + 0.5) * frame.height / 128)
+    return Region(source.camera, (u, v, 1, 1), source.hue)
+
+
+def supported_lift(before, after, start, end):
+    """The measured surface must rise with the hand, remaining near its fingers."""
+    if not before or not after:
         return False
-    hues, vivid = _colors(_rgb(image))
-    return bool(np.mean((vivid & (_hue_gap(hues, hue) < 16))[44:84, 44:84]) > 0.55)
+    return (math.dist(before, start) <= 0.055 and math.dist(after, end) <= 0.055
+            and after[2] - before[2] >= 0.025
+            and math.dist(np.subtract(after, before), np.subtract(end, start)) <= 0.015)
+
+
+async def wrist_surface(source, ground, read):
+    patch = wrist_patch(ground.images.get(source.camera), source)
+    return await read(patch, 0.5) if patch else None
+
+
+def closure(result, arm):
+    ratio = result.get("arms", {}).get(arm, {}).get("gripper_ratio")
+    if (isinstance(ratio, (int, float)) and not isinstance(ratio, bool)
+            and 0.12 < ratio < 0.94):
+        return ratio
+    return None
+
+
+def both_open(feedback, arms):
+    for arm in arms:
+        ratio = feedback.get("arms", {}).get(arm, {}).get("gripper_ratio")
+        if not isinstance(ratio, (int, float)) or isinstance(ratio, bool) or not 0 <= ratio <= 0.15:
+            return False
+    return True
 
 
 def assignment(moves, arms, index):
@@ -178,12 +241,39 @@ def schema(arms):
     }
     return {"type": "function", "function": {
         "name": "coordinated_transfer",
-        "description": "Two simultaneous top-down pick and place moves, one per arm. "
-                       "A broad shared support can receive both objects. Call alone.",
+        "description": "Two top-down transfers, one per arm. For a stack, set arrangement=stack, "
+                       "list the base first and the top second, both with the same overhead marker. "
+                       "Otherwise place separately, on shared or separate supports. Call alone.",
         "parameters": {"type": "object", "required": ["moves"], "properties": {
+            "arrangement": {"type": "string", "enum": ["separate", "stack"],
+                            "description": "Default separate. Stack moves the base before the top."},
             "moves": {"type": "array", "items": item, "minItems": 2, "maxItems": 2},
         }},
     }}
+
+
+@dataclass(frozen=True)
+class Pick:
+    start: list
+    point: list
+    floor: float
+    height: float
+
+
+async def measure_pick(state, src, read):
+    pos = xyz(state.get("ee_pos"))
+    readings = [state.get(key) for key in ("tilt_deg", "gripper_ratio", "ee_z_above_floor_m")]
+    if (not pos or not all(type(x) in (float, int) and math.isfinite(x) for x in readings)
+            or not 0 <= readings[0] <= 10 or not 0 <= readings[1] <= 0.15):
+        return None, "need open downward-facing hands and measured floor"
+    floor = pos[2] - state["ee_z_above_floor_m"]
+    point = await read(src, 0.5)
+    if not point or not 0.015 <= point[2] - floor <= 0.075:
+        return None, "source depth or height unsupported"
+    if math.dist(pos[:2], point[:2]) > 0.12:
+        return None, "source outside local wrist workspace"
+    height = point[2] - floor
+    return Pick(pos, [*point[:2], floor + 0.55 * height], floor, height), None
 
 
 async def plan(pairs, proprio, read):
@@ -192,21 +282,11 @@ async def plan(pairs, proprio, read):
     a, b = pairs
     shared = pairs[a][1] == pairs[b][1]
     for arm, (src, dest) in pairs.items():
-        state = proprio.get(arm) or {}
-        pos = xyz(state.get("ee_pos"))
-        if (not pos or state.get("tilt_deg", 90) > 10 or state.get("gripper_ratio", 1) > 0.15
-                or not isinstance(state.get("ee_z_above_floor_m"), (float, int))):
-            return None, "need open downward-facing hands and measured floor"
-        starts[arm] = pos
-        floor = pos[2] - state["ee_z_above_floor_m"]
-        point = await read(src, 0.5)
-        if not point or not 0.015 <= point[2] - floor <= 0.075:
-            return None, "source depth or height unsupported"
-        if math.dist(pos[:2], point[:2]) > 0.12:
-            return None, "source outside local wrist workspace"
-        height = point[2] - floor
-        heights[arm] = height
-        picks[arm] = [*point[:2], floor + height * 0.55]
+        measured, error = await measure_pick(proprio.get(arm) or {}, src, read)
+        if error:
+            return None, error
+        starts[arm], picks[arm] = measured.start, measured.point
+        floor, heights[arm] = measured.floor, measured.height
         # Two separated interior points on a common support. Assign by travel
         # distance in world coordinates, independent of camera handedness.
         part = (0.19 if arm == a else 0.81) if shared else 0.5
@@ -230,55 +310,91 @@ async def plan(pairs, proprio, read):
     return {"align": above, "descend": picks, "lift": above, "transport": carry, "lower": goals}, None
 
 
-async def execute(pairs, waypoints, ground, act, log):
+def stalled_approach(pos, target, previous, tolerance):
+    """An open hand near pinch height is hardly moving despite a large lateral error."""
+    return (abs(pos[2] - target[2]) <= tolerance
+            and math.dist(pos[:2], target[:2]) > 2 * tolerance
+            and math.dist(pos, previous) < tolerance / 2)
+
+
+async def execute(pairs, waypoints, ground, act, log, read):
     """Stop both hands together on rejection, loss of grip, stall or termination."""
     arms = tuple(pairs)
     closed = {}
+    stalled = set()
 
     async def travel(phase, grip, step):
         targets = waypoints[phase]
         previous = None
+        tolerance = 0.008
         for _ in range(13):
             positions = ground.positions
             if not all(arm in positions for arm in arms):
                 return "missing pose"
             error = max(max(abs(x-y) for x, y in zip(positions[k], targets[k], strict=True))
                         for k in arms)
-            if error <= 0.008:
+            # An off-axis stall can leave the grasp eccentric. Wait for lateral
+            # motion to decay before releasing that load onto a narrow support.
+            braking = phase == "lower" and previous and any(
+                math.dist(positions[k][:2], previous[k][:2]) > tolerance for k in stalled
+            )
+            if error <= tolerance and not braking:
                 return None
             commands = bounded_commands(positions, targets, ground.limits, grip, step, previous)
+            if previous and phase == "descend":
+                for arm, target in targets.items():
+                    if stalled_approach(positions[arm], target, previous[arm], tolerance):
+                        # Unload the fingertips before trying to descend again.
+                        stalled.add(arm)
+                        commands["arms"][arm]["delta_pos"][2] = min(
+                            tolerance, ground.limits[arm]["max_delta_pos_m"][2]
+                        )
             previous = positions
             result, done = await act(commands, phase)
             if done or result["outcome"] == "rejected":
                 return "interrupted"
             if grip:
                 for arm in arms:
-                    ratio = result["arms"][arm].get("gripper_ratio")
+                    ratio = closure(result, arm)
                     if ratio is None or abs(ratio - closed[arm]) > 0.10:
                         return "unstable grip"
         return "waypoint did not converge"
 
+    async def surfaces():
+        return {arm: await wrist_surface(src, ground, read) for arm, (src, _) in pairs.items()}
+
     for phase, step in (("align", 0.04), ("descend", 0.03)):
         if issue := await travel(phase, 0.0, step):
             return f"{phase}: {issue}"
-    for _ in range(3):
+    # Allow a skewed object to settle between the jaws. Stable grasps still
+    # need only three commands, with a bounded six additional holds.
+    for tick in range(1, 10):
         result, done = await act({"arms": {arm: {"gripper": 1.0} for arm in arms}}, "close")
         if done or result["outcome"] == "rejected":
             return "close interrupted"
-    for arm in arms:
-        ratio = result["arms"][arm].get("gripper_ratio")
-        if ratio is None or not 0.12 < ratio < 0.94:
+        previous, closed = closed, {arm: closure(result, arm) for arm in arms}
+        if tick >= 3 and None in closed.values():
             return "empty or blocked grasp"
-        closed[arm] = ratio
+        if tick >= 3 and all(previous[k] is not None and abs(closed[k] - previous[k]) <= 0.01
+                             for k in arms):
+            break
+    else:
+        return "grip did not settle"
     origin = ground.positions
+    before = await surfaces()
+    if not all(before.values()):
+        return "grasp unconfirmed"
     if issue := await travel("lift", 1.0, 0.04):
         return f"lift: {issue}"
+    after = await surfaces()
     checks = {}
-    for arm, (src, _) in pairs.items():
+    for arm in arms:
         checks[arm] = {
             "lift_m": round(ground.positions[arm][2] - origin[arm][2], 4),
-            "wrist_match": supported_lift(ground.images.get(src.camera), src.hue),
+            "surface_lift_m": round(after[arm][2] - before[arm][2], 4) if after[arm] else None,
+            "wrist_match": supported_lift(before[arm], after[arm], origin[arm], ground.positions[arm]),
             "closure": closed[arm],
+            "close_actions": tick,
         }
     log(checks)
     if any(c["lift_m"] < 0.025 or not c["wrist_match"] for c in checks.values()):
@@ -286,18 +402,11 @@ async def execute(pairs, waypoints, ground, act, log):
     for phase, step in (("transport", 0.04), ("lower", 0.03)):
         if issue := await travel(phase, 1.0, step):
             return f"{phase}: {issue}"
-    def both_open(feedback):
-        for arm in arms:
-            ratio = feedback.get("arms", {}).get(arm, {}).get("gripper_ratio")
-            if not isinstance(ratio, (int, float)) or isinstance(ratio, bool) or not 0 <= ratio <= 0.15:
-                return False
-        return True
-
     for _ in range(2):
         result, done = await act({"arms": {arm: {"gripper": 0.0} for arm in arms}}, "release")
         if result["outcome"] == "rejected":
             return "release rejected"
-        if both_open(result):
+        if both_open(result, arms):
             # A falling object can take several control periods to reach its support.
             # Hold the current pose and preserve the open command. Never act after termination.
             for _ in range(4):
@@ -306,7 +415,7 @@ async def execute(pairs, waypoints, ground, act, log):
                 result, done = await act({"arms": {arm: {} for arm in arms}}, "settle")
                 if result["outcome"] == "rejected":
                     return "settling interrupted"
-                if not both_open(result):
+                if not both_open(result, arms):
                     return "release unconfirmed"
             return "hands opened" if done else "placement unconfirmed"
         if done:

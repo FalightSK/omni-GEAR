@@ -6,6 +6,22 @@
 
 Use conda for every tier. See [checkout verification](environment-setup.md#verify-a-checkout-in-wsl2) for the two simulator environments. A clean checkout can run the offline checks without API credentials, local transcripts or previous recordings.
 
+## Capability coverage
+
+Each primary task needs a distinct decision or physical skill and a way to detect its failure. Count a change in color, object dimensions, initial pose, seed or model as another trial of that skill. Keep the historical scores and report each simulator separately.
+
+| Primary task | Ability under test | Decisive check |
+|---|---|---|
+| LIBERO Bowl Pickup | Resolve a spatial reference among similar objects | Select the bowl between the ramekin and the plate, then place it on the specified plate. Review the selected object separately from the native result. |
+| LIBERO Cream Cheese to Basket | Clear a container rim and release inside it | Carry the low package over the rim. Record whether the hand actually opened inside the basket. |
+| LIBERO Wine to Rack | Control a tall object at a narrow support | Bring the bottle to the rack. Track grip at termination. Step 19I establishes native contact only, leaving stable release unverified. |
+| T701-HT Color Sorting | Coordinate two hands simultaneously along separate paths | Both objects must be supported on matching pads after both hands open. Side also predicts the correct pad, so this cannot isolate color recognition. |
+| T701-HT Box on Box | Follow an ordered instruction and use a moved object as a support | Establish the requested base on the changing target before touching the top. Reobserve the base and leave a released, stable stack. |
+
+The shared-tray task checks basic motion and the simulator interface. Unequal parcels stress grip and visual verification within sorting. Milk tests transfer to another item in the cream-cheese scene family. Keep these as regression or transfer checks and exclude them from the count of distinct abilities. The historical four-task LIBERO gate still includes milk.
+
+For Box on Box, contrast the same scene with reversed instructions, then change only the target and check that the placement follows it. Treat the eight combinations as one task. The scripted simulator tier supplies correct label choices. It measures manipulation and scoring. Only live model trials measure recognition and instruction following.
+
 ## Test tiers
 
 | Tier | Marker | What runs | Environment |
@@ -315,6 +331,43 @@ PAI_EXACT_REPLAY=1 "$HOME/miniconda3/envs/mujoco_t701/bin/python" -m pytest \
 ```
 
 This command needs the simulator and robot assets only. With the original local run directory, `pai replay outputs/gate20_01/leg_0{1,2,3}` in Bash checks the recorded commands directly. The [physics report](evidence/20/replay.json) distinguishes missing original frames from action and contact agreement.
+
+## Step 23 Box on Box protocol
+
+[Box on Box](../configs/tasks/t701_box_on_box.yaml) uses two free 40 mm cubes and a green 90 mm square. The two possible target centers are 60 mm apart. Their acceptable base-center regions are disjoint. A single fixed placement cannot satisfy both. Each seed jitters the initial centers by up to 6 mm in each horizontal direction, identically for all eight layouts.
+
+| State | Right arm starts over | Left arm starts over | Base first | Upper box | Target side |
+|---:|---|---|---|---|---|
+| 0 | Purple | Orange | Purple | Orange | Right |
+| 1 | Orange | Purple | Purple | Orange | Left |
+| 2 | Purple | Orange | Orange | Purple | Right |
+| 3 | Orange | Purple | Orange | Purple | Left |
+| 4 | Purple | Orange | Purple | Orange | Left |
+| 5 | Orange | Purple | Purple | Orange | Right |
+| 6 | Purple | Orange | Orange | Purple | Left |
+| 7 | Orange | Purple | Orange | Purple | Right |
+
+Right and left use the robot's perspective. States 0 and 2 show the same scene with the instruction reversed. Compare 0 with 4 for the target alone, and 0 with 5 for a swap of box colors alone. These controls catch fixed move order, fixed destination and fixed arm assignments.
+
+The 24 offline trials cover all eight layouts at seed 0, then the four distinct physical paths at each of seeds 17, 29, 41 and 53. Repeating the other four layouts at those seeds would recolor the same motions. Report each seed separately. Positions used for tuning become regression tests.
+
+The model chooses the two source letters, their order and a shared destination with `coordinated_transfer(arrangement="stack", moves=...)`. The driver uses camera depth, pose and gripper feedback. It remeasures the released base in the overhead view before closing on the second box. The arm commands stay within the [control contract](control-contract.md).
+
+The [independent evaluator](../src/environments/t701/stack.py) checks every 2 ms physics step.
+
+1. The requested base must rise at least 25 mm, then rest fully on the green square for 60 ms. Early robot contact with the upper box or more than 5 mm of displacement invalidates the order.
+2. The upper box must then rise by at least 25 mm. It must contact the base, with horizontal centers no more than 10 mm apart. The base must remain fully supported on the target throughout the final 120 ms.
+3. Both intervals require open grippers and no robot contact with the resting boxes. Each resting box must be upright within 5 degrees, with speed at most 0.03 m/s and angular speed at most 1 rad/s. A status request cannot advance the timers.
+
+Run the offline tests in WSL2. Scripted choices receive images and the instruction. Simulator identities and ground truth are used only in post-run assertions.
+
+```bash
+export PYTHONPATH=src MUJOCO_GL=egl MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12
+PAI_EXACT_REPLAY=1 "$HOME/miniconda3/envs/mujoco_t701/bin/python" -m pytest \
+  tests/sim/test_t701_pick_place.py -q
+```
+
+The approved Luna gate is limited to seed 0, states 0–2, stopping on the first failure. Box on Box alone has a 50-action ceiling. Each episode has 180 seconds and 75,000 tokens including replies, with one observation in context and a 4,096-token reply cap. The three episodes together are limited to 225,000 tokens. The [sorting protocol](#step-20-sorting-protocol) retains 40 actions.
 
 ## Local run archives
 

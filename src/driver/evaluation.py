@@ -78,6 +78,7 @@ def selection_audit(events, success, cameras=(), review=None):
                 })
                 if call["name"] == "coordinated_transfer":
                     attempts[-1]["moves"] = args.get("moves")
+                    attempts[-1]["arrangement"] = args.get("arrangement", "separate")
         elif kind == "paired_lift" and attempts:
             attempts[-1]["lift"] = e["checks"]
         elif kind == "wrist_depth_lift" and attempts:

@@ -1,0 +1,154 @@
+{
+  "selection": "Scripted image choices. No model calls.",
+  "simulator_step_ms": 2,
+  "arm_order": [
+    "robot0",
+    "robot1"
+  ],
+  "runs": [
+    {
+      "task": "t701_pack_parcels",
+      "seed": 0,
+      "state": 0,
+      "config_sha256": "dda369aef74ff99e49448bdbc85e3f49adfd42b9f801669f818232c8c7f54691",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "actions": 33,
+      "rejected": 0,
+      "depth_queries": 8,
+      "release_actions": 1,
+      "settle_actions": 3,
+      "final_gripper_ratio": [
+        0.008034,
+        0.008352
+      ],
+      "close_actions": 3,
+      "surface_lift_m": [
+        0.0925,
+        0.1078
+      ],
+      "stable_steps": 39,
+      "required_steps": 30
+    },
+    {
+      "task": "regression/changed_grasp_dimensions",
+      "seed": 0,
+      "state": 0,
+      "config_sha256": "ef9b81aebdea77cfec697c981fd5163f310c350ad19786bd290786fdde513e74",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "actions": 37,
+      "rejected": 0,
+      "depth_queries": 8,
+      "release_actions": 1,
+      "settle_actions": 4,
+      "final_gripper_ratio": [
+        0,
+        0
+      ],
+      "close_actions": 3,
+      "surface_lift_m": [
+        0.1016,
+        0.0988
+      ],
+      "stable_steps": 46,
+      "required_steps": 30
+    },
+    {
+      "task": "t701_pack_parcels",
+      "seed": 0,
+      "state": 1,
+      "config_sha256": "208967d6c4c194688e45ffa883e190116b834d51601dbd3ee3ad6866aba40360",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "actions": 35,
+      "rejected": 0,
+      "depth_queries": 8,
+      "release_actions": 1,
+      "settle_actions": 3,
+      "final_gripper_ratio": [
+        0.008036,
+        0.008364
+      ],
+      "close_actions": 6,
+      "surface_lift_m": [
+        0.0886,
+        0.107
+      ],
+      "stable_steps": 48,
+      "required_steps": 30
+    },
+    {
+      "task": "regression/changed_grasp_dimensions",
+      "seed": 0,
+      "state": 1,
+      "config_sha256": "2b56fa86728aca4a04e36c7e97c34a499ff9304568d8bd86038392f8d698fc34",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "actions": 39,
+      "rejected": 0,
+      "depth_queries": 8,
+      "release_actions": 1,
+      "settle_actions": 3,
+      "final_gripper_ratio": [
+        0.007768,
+        0.007613
+      ],
+      "close_actions": 3,
+      "surface_lift_m": [
+        0.1109,
+        0.0958
+      ],
+      "stable_steps": 40,
+      "required_steps": 30
+    },
+    {
+      "task": "t701_pack_parcels",
+      "seed": 0,
+      "state": 2,
+      "config_sha256": "1ab9406d0f099aed4f75f3376a66ff3cc61799c0cdd34dafaf2ca79ea0eafdf4",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "actions": 36,
+      "rejected": 0,
+      "depth_queries": 8,
+      "release_actions": 1,
+      "settle_actions": 3,
+      "final_gripper_ratio": [
+        0.008032,
+        0.008489
+      ],
+      "close_actions": 7,
+      "surface_lift_m": [
+        0.0867,
+        0.107
+      ],
+      "stable_steps": 35,
+      "required_steps": 30
+    },
+    {
+      "task": "regression/changed_grasp_dimensions",
+      "seed": 0,
+      "state": 2,
+      "config_sha256": "3e80599e17ce3ffcc6be43734901d87fbca5666db476faf9603e0629266fb4cc",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "actions": 37,
+      "rejected": 0,
+      "depth_queries": 8,
+      "release_actions": 1,
+      "settle_actions": 4,
+      "final_gripper_ratio": [
+        0,
+        0
+      ],
+      "close_actions": 8,
+      "surface_lift_m": [
+        0.0924,
+        0.0778
+      ],
+      "stable_steps": 48,
+      "required_steps": 30
+    }
+  ]
+}

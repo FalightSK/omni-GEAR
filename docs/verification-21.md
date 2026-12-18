@@ -1,5 +1,7 @@
 # Step 21 | Can the two-arm controller transfer unequal parcels?
 
+**Historical baseline.** [Step 22](verification-22.md) resolved the three recorded failures. Unequal boxes remain an offline regression for sorting. [Box on Box](testing.md#step-23-box-on-box-protocol) tests the distinct skill of building an ordered stack.
+
 **0/3 parcel transfers completed.** The original matching cubes passed 3/3 in the same offline suite. All 13 existing T701-HT checks passed. These are scripted image selections in MuJoCo. No model calls were made.
 
 ![Both parcels lifted before the wrist check stopped the transfer](evidence/21/lift.gif)

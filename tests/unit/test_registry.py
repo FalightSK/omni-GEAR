@@ -137,3 +137,22 @@ def test_parcel_geometry_uses_full_dimensions_and_state_yaw():
     for invalid in ({"parcel_dimensions_m": [[0, 1, 1]]*2}, {"parcel_yaw_deg": []}):
         with pytest.raises(ConfigError):
             _parcel_geometry(invalid, 0)
+
+
+def test_stack_layout_crosses_sides_goal_and_requested_order(monkeypatch):
+    from environments.t701 import backend
+    from environments.t701.stack import StackLayout
+
+    monkeypatch.setattr(backend, "T701Backend", lambda **kwargs: kwargs)
+    task = load_episode("t701", "t701_box_on_box", seed=0).task_cfg
+    cases = [StackLayout.load(task["stack"], i) for i in range(8)]
+    assert len({(s.names[0], s.base, tuple(s.target)) for s in cases}) == 8
+    for a, b in ((0, 2), (1, 3), (4, 6), (5, 7)):
+        assert cases[a].names == cases[b].names and cases[a].base != cases[b].base
+        assert (cases[a].target == cases[b].target).all()
+    stack = task["stack"]
+    for invalid in (None, {}, dict(stack, layouts=[]),
+                    dict(stack, layouts=[["orange", "red", "right"]]),
+                    dict(stack, targets={"right": [0, 0, 0], "left": [0, 0, 0]})):
+        with pytest.raises(ConfigError):
+            StackLayout.load(invalid, 0)

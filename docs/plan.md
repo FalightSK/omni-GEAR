@@ -2,7 +2,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 18 December 2026.** All 54 authorized episodes are recorded in the [campaign ledger](evidence/paid-episodes.csv). The next offline priorities are reducing unnecessary depth requests and testing when a supported object can be released safely. Use the [handoff](handoff.md) for replay instructions and limitations.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 54 completed episodes. The [Box on Box protocol](evidence/23/protocol.json) allows three more Luna episodes on the installed T701-HT simulator, with 50 actions and 180 seconds per episode and 225,000 tokens in total. Stop on the first failure. All other tasks retain their existing limits.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -79,6 +79,9 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **20.4** | [Preserve repeated views and replay all 15 replies](testing.md#offline-sorting-replay) | offline passed | Two same-step recaptures had replaced seven PNGs. [Replay](evidence/20/replay.json) identified the missing originals and matched all 110 actions and five contacts. Exact replay after D-080 reproduced all three episodes with valid camera digests. Ruff clean and 298 fast tests passed. |
 | **20.5** | [Publish the campaign report](rollout-report.md) and [sorting recordings](verification-20.md) | verified | All 54 ledger entries reconcile with 29 reports. The clean checkout passed 298 fast and 13 T701-HT tests. All 2,576 retained camera files matched their final logged digests. [Earlier runs](testing.md#local-run-archives) remain recoverable. |
 | **21** | [Test generalization to unequal parcels](verification-21.md) | 0/3 offline | Two genuine lifts failed wrist verification. One grip changed during lift. Replay matched 51/51 commands. Ruff clean, 299 fast and 13 existing T701 checks passed. Three known parcel failures reproduced. No paid episodes used. |
+| **22** | [Verify moving grasps and changing jaw width](verification-22.md) | 6/6 offline | The three Step 21 failures now complete in 33, 35 and 36 actions. Changed dimensions passed in 37, 39 and 37. Both sets are sorting regressions. No paid parcel episodes. |
+| **23.1** | [Box on Box and distinct task coverage](testing.md#capability-coverage) | [24/24 scripted stacks](evidence/23/offline.json) | Ruff clean, 325 fast and 44 T701 checks passed. The [controlled trials](evidence/23/offline-controls.gif) change start colors, order and destination. All 24 stacks took 44–48 actions and settled within 8.66 mm. |
+| **23.2** | Verify [Box on Box](testing.md#step-23-box-on-box-protocol) with Luna | ready for evaluation | Freeze the [protocol](evidence/23/protocol.json) and [source hashes](evidence/23/fingerprints.json) before the three paid states. Report the scripted checks separately. |
 
 ## Scope & Design Direction
 
@@ -252,7 +255,7 @@ Before any paid call, test the actual first and second request shapes offline wi
 
 Luna runs first with 75,000 tokens per episode. Run SOL once with 150,000 tokens on the first failed Luna state, or on holdout state 0 after a clean streak. Infrastructure failures interrupt the campaign. SOL cannot rescue a Luna streak. Both use 512 front and 256 overhead and wrist images. The one diagnostic tests whether SOL can complete that state under its own budget.
 
-The [completed LIBERO gate](verification-19i.md) brought the campaign to 51 paid episodes and 1,912,133 reported tokens. [T701-HT sorting](verification-20.md) used all three additional slots and 60,351 of the 225,000-token limit. Episodes 28–54 together used 185,109 of the 1,275,000-token allowance. The episode ceiling is exhausted. No further paid run is scheduled.
+The [completed LIBERO gate](verification-19i.md) brought the campaign to 51 paid episodes and 1,912,133 reported tokens. [T701-HT sorting](verification-20.md) used all three additional slots and 60,351 of the 225,000-token limit. Episodes 28–54 together used 185,109 of the 1,275,000-token allowance. The [Box on Box gate](testing.md#step-23-box-on-box-protocol) has a separate approval.
 
 #### Frozen acceptance protocol
 

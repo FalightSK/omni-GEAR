@@ -487,3 +487,15 @@ Impact. After the hands open, the driver can hold still for up to four bounded a
 Decision. Keep the original filename for each step and camera. A changed render at that same step gets a digest suffix. Consumers read the logged path.
 Why. An additional observation without motion replaced seven original images in two sorting runs. The physics and the later checksums were intact.
 Impact. For old recordings, mark the first image unavailable only when the same camera path, same step and later logged size and digest prove replacement before motion. Other mismatches remain errors. Never report a pixel comparison against a replacement.
+
+## D-081 - Verify a grasp by observing a moving surface
+
+Decision. Require stable gripper readings and measure a near-hand patch of the assigned color before and after lifting. Check its displacement against the hand in three dimensions.
+Why. Shading and partial visibility caused false stops with a fixed central crop. Matching color alone also accepts a stationary pad.
+Impact. The two-arm driver reserves four additional depth reads. A missing, stale, stationary or slipping measurement prevents transport. The simulator retains responsibility for scoring.
+
+## D-082 - Separate ordered stacking from parallel placement
+
+Decision. The model chooses the arrangement, the ordered source letters and their destination. A stack uses one marked support, followed by a fresh measurement of the moved base. All motion remains bounded MCP act calls.
+Why. Two simultaneous paths to one location collide. The released base can settle away from the marker center.
+Impact. The independent evaluator remembers whether the base was lifted, released and stable before interaction with the top. Count paired trials as one skill in the coverage table. Preserve v1.5 and existing tasks.

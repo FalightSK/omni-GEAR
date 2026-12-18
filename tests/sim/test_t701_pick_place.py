@@ -211,7 +211,9 @@ def test_t701_driver_through_stdio(tmp_path, monkeypatch):
     assert result["model_actions_used"] == 1 and result["turns"] == 2
 
 
-@pytest.mark.parametrize("task", ["t701_pick_place", "t701_sort_pads", "t701_pack_parcels"])
+@pytest.mark.parametrize("task", [
+    "t701_pick_place", "t701_sort_pads", "t701_pack_parcels", "regression/changed_grasp_dimensions",
+])
 @pytest.mark.parametrize("state", [0, 1, 2])
 def test_assisted_wrist_pick_place(tmp_path, monkeypatch, task, state):
     """Exercise the full assisted path without passing any task geometry to the driver."""
@@ -263,13 +265,13 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, task, state):
     _check_assisted_transfer(monkeypatch, out, task, state, chat, 1)
 
 
-def _check_assisted_transfer(monkeypatch, out, task, state, chat, max_turns):
+def _check_assisted_transfer(monkeypatch, out, task, state, chat, max_turns, *, seed=0, actions=40):
     from driver import llm_agent
 
     monkeypatch.setattr(llm_agent, "_chat", chat)
     server = [
         sys.executable, "-m", "cli.main", "mcp", "--env", "t701", "--task", task,
-        "--seed", "0", "--init-state-index", str(state), "--max-model-actions", "40",
+        "--seed", str(seed), "--init-state-index", str(state), "--max-model-actions", str(actions),
         "--max-wall-seconds", "180",
         "--transport", "stdio", "--out-dir", str(out),
     ]
@@ -279,23 +281,13 @@ def _check_assisted_transfer(monkeypatch, out, task, state, chat, max_turns):
     ))
     events = json.loads((out / "transcript.json").read_text())
     native = json.loads((out / "result.json").read_text())
-    assert native["identity"]["init_state_index"] == state and native["identity"]["seed"] == 0
-    assert result["model_actions_used"] <= 40
-    if task == "t701_pack_parcels" and not result["success"]:
-        # Keep the original failures visible. Unrelated failures must still fail CI.
-        assert not native["success"] and not result["rejected_actions"]
-        assert not result["phase_actions"].get("transport") and not result["selection"]["release_actions"]
-        (attempt,) = result["selection"]["attempts"]
-        if state in (0, 1):
-            assert native["scene_gt"]["cubes_lifted"] == 2
-            assert attempt["stage"] == "lift unconfirmed"
-            assert not attempt["lift"]["robot0"]["wrist_match"]
-        else:
-            assert attempt["stage"] == "lift: unstable grip"
-        pytest.xfail(f"Step 21 parcel transfer incomplete: {attempt['stage']}")
+    assert native["identity"]["init_state_index"] == state and native["identity"]["seed"] == seed
+    assert result["model_actions_used"] <= actions
     assert result["success"], [(e["type"], e.get("stage"), e.get("checks")) for e in events[-4:]]
     assert result["selection"]["release_actions"] >= 1
-    assert all(c["wrist_match"] for c in result["selection"]["attempts"][0]["lift"].values())
+    checks = result["selection"]["attempts"][0]["lift"]
+    assert len(checks) == 2
+    assert all(c["wrist_match"] and c["surface_lift_m"] >= 0.025 for c in checks.values())
     assert not result["rejected_actions"]
     if task != "t701_pick_place":
         gt = native["scene_gt"]
@@ -303,6 +295,72 @@ def _check_assisted_transfer(monkeypatch, out, task, state, chat, max_turns):
         assert gt["supported_steps"] >= gt["required_steps"] > 0
         assert result["phase_actions"]["settle"] >= 1
     return result, events
+
+
+@pytest.mark.parametrize("state,seed", [
+    # Exercise all label combinations once, then each physical path under
+    # four more position samples. Recoloring every path again would duplicate it.
+    (i, seed) for seed, count in ((0, 8), (17, 4), (29, 4), (41, 4), (53, 4)) for i in range(count)
+])
+def test_box_on_box(tmp_path, monkeypatch, state, seed):
+    """Substitute only image-label choices. All poses must come from fresh MCP observations."""
+    from driver import coordinated
+
+    mj = pytest.importorskip("mujoco")
+    if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
+        pytest.skip("T701 simulator or assets unavailable")
+    out = tmp_path / "paired"
+
+    async def chat(client, url, model, key, messages, tools, **kwargs):
+        assert "coordinated_transfer" in {tool["function"]["name"] for tool in tools}
+        assert not any(k in json.dumps(messages) for k in (
+            "scene_gt", "base_ready_at", "wrong_order", "stack_target", "right_color", "cube_left",
+        ))
+        text = messages[0]["content"]
+        color = text.split("First move the ")[1].split()[0]
+        hues = {"orange": 20, "purple": 195, "green": 90}
+        index = next(e for e in json.loads((out / "transcript.json").read_text())
+                     if e["type"] == "paired_view")
+        arms = ("robot0", "robot1")
+        images = {
+            cam: base64.b64encode(
+                (out / "observations" / f"step_{index['step']:06d}_{cam}.png").read_bytes()
+            ).decode()
+            for cam in ("birdview", "robot0_eye_in_hand", "robot1_eye_in_hand")
+        }
+        regions, _ = coordinated.index_views(images, arms)
+
+        def select(camera, name):
+            matches = [tag for tag, r in regions.items() if r.camera == camera and
+                       coordinated._hue_gap(r.hue, hues[name]) <= 18]
+            assert len(matches) == 1, regions
+            return matches[0]
+
+        goal = select("birdview", "green")
+        moves = []
+        for name in (color, "purple" if color == "orange" else "orange"):
+            src, = [r for r in regions.values() if r.camera.endswith("_eye_in_hand")
+                    and coordinated._hue_gap(r.hue, hues[name]) <= 18]
+            moves.append(dict(arm=src.camera.removesuffix("_eye_in_hand"),
+                              source=select(src.camera, name), destination=goal))
+        args = {"arrangement": "stack", "moves": moves}
+        fn = {"name": "coordinated_transfer", "arguments": json.dumps(args)}
+        return {"usage": {"total_tokens": 1500}, "choices": [{"message": {"tool_calls": [
+            {"id": "stack", "type": "function", "function": fn},
+        ]}}]}
+
+    result, _ = _check_assisted_transfer(
+        monkeypatch, out, "t701_box_on_box", state, chat, 1, seed=seed, actions=50
+    )
+    gt = json.loads((out / "result.json").read_text())["scene_gt"]
+    assert gt["base_ready_at"] < gt["top_lifted_at"] and not gt["wrong_order"]
+    assert gt["base_required_steps"] == 30 and gt["required_steps"] == 60
+    assert result["selection"]["release_actions"] >= 2
+    attempt, = result["selection"]["attempts"]
+    assert attempt["arrangement"] == "stack"
+    first = "robot0" if gt["right_color"] == gt["base_color"] else "robot1"
+    assert attempt["moves"][0]["arm"] == first
+    assert attempt["lift"][attempt["moves"][1]["arm"]]["measured_offset_m"] is not None
 
 
 @pytest.mark.parametrize("state", [0, 1, 2])
@@ -357,6 +415,65 @@ def test_replay_t701_model_choices(tmp_path, monkeypatch, state):
         actions = [e["payload"]["action"] for e in decisions if e["type"] == "act_accepted"]
         encoded = json.dumps(actions, sort_keys=True, separators=(",", ":")).encode()
         assert hashlib.sha256(encoded).hexdigest() == case["actions_sha256"]
+
+
+def test_stack_evaluator_requires_order_support_and_release():
+    """A correct final picture is insufficient if the top moved before the base."""
+    mj = pytest.importorskip("mujoco")
+    if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
+        pytest.skip("T701 simulator or assets unavailable")
+    sim = load_episode("t701", "t701_box_on_box", seed=0).backend
+    try:
+        m, d = sim._model, sim._data
+        base, top = sim._cube_r_qadr, sim._cube_l_qadr
+        d.qpos[top+2] += 0.04
+        mj.mj_forward(m, d)
+        sim._judge.tick(d, True, 1)
+        assert sim._judge.wrong_order and not sim.ended()
+        sim._reset_state()
+        judge = sim._judge
+        target = sim._stack.target
+
+        def move(adr, z):
+            d.qpos[adr:adr+3] = target + [0, 0, z]
+            d.qpos[adr+3:adr+7] = [1, 0, 0, 0]
+            d.qvel[:] = 0
+            mj.mj_forward(m, d)
+
+        move(base, 0.01999)
+        judge.tick(d, True, 1)
+        assert judge.base_steps == 0  # Pushed in without lifting.
+        move(base, 0.08)
+        judge.tick(d, False, 2)
+        move(base, 0.01999)
+        judge.tick(d, False, 3)
+        assert judge.base_steps == 0
+        for t in range(judge.base_required):
+            judge.tick(d, True, 4+t)
+        assert judge.base_ready_at == 3 + judge.base_required
+        move(top, 0.080)
+        judge.tick(d, True, 100)
+        assert judge.top_lifted_at == 100 and judge.stack_steps == 0  # Hover.
+        move(top, 0.05998)
+        for t in range(judge.stack_required - 1):
+            judge.tick(d, True, 101+t)
+        assert not sim.ended() and not sim.status()["success"]
+        assert judge.stack_steps == judge.stack_required - 1
+        judge.tick(d, True, 100+judge.stack_required)
+        assert sim.ended()
+        d.qpos[top] += 0.014
+        assert not sim.ended()  # Edge-balanced stack.
+        move(top, 0.05998)
+        d.qvel[judge.dofs[judge.top]] = 0.1
+        assert not sim.ended()  # Sliding.
+        d.qvel[:] = 0
+        arm = sim._arms["robot0"]
+        d.qpos[arm.grip_a_adr] = d.qpos[arm.grip_b_adr] = 0
+        assert not sim.ended()
+        judge.tick(d, False, 300)
+        assert judge.stack_steps == 0
+    finally:
+        sim.close()
 
 
 def test_pad_evaluator_requires_lift_contact_containment_and_release():

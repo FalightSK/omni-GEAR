@@ -18,7 +18,9 @@ The driver verifies lift through wrist appearance or paired depth readings. The 
 
 The LIBERO adapter converts the wrist orientation into the contract's tool frame and normalizes finger separation using the robot's own joint limits. Its [calibration test](testing.md#libero-orientation-calibration) compares commanded world rotations with the physical wrist camera. Reaching the requested wrist pose alone does not end an explicit close command.
 
-For two compatible arms, the model pairs each wrist's source letter with an overhead destination. A shared support gets two distinct drop points. Separate supports use their measured centers. The driver checks depth and path separation, then verifies both lifts with grip feedback and wrist images. It sends only bounded MCP actions and uses a sliding image window. The local transcript preserves observations, actions and per-request usage.
+For two compatible arms, the model pairs each wrist's source letter with an overhead destination and chooses an arrangement. Independent placements use two measured supports or two separated points on a common support. The [driver](../src/driver/coordinated.py) checks path separation and waits for grip readings to settle. A wrist depth patch must rise with the hand. A stationary pad of the same color fails this check. The driver sends bounded MCP actions and uses a sliding image window. The transcript preserves observations, actions and per-request usage.
+
+For an [ordered stack](testing.md#step-23-box-on-box-protocol), the model names the base first. The [stacking driver](../src/driver/stacking.py) withdraws the first hand and measures the released base again before closing the second hand. To place the upper object, it estimates the grip offset along the fingers and projects the bottom edge into the planned wrist orientation. A small tilt changes both the lateral aim and the clearance needed to avoid pushing the base. These estimates assume a visible, box-like load and a top-down approach. See [D-081](decisions.md#d-081---verify-a-grasp-by-observing-a-moving-surface) and [D-082](decisions.md#d-082---separate-ordered-stacking-from-parallel-placement).
 
 The [T701-HT sorting evaluator](testing.md#step-20-sorting-protocol) scores both lifts, gripper opening and sustained support on matching pads. During settling, each hold consumes one action. The evaluator keeps object identities, target geometry and contacts private. The driver receives the normal terminal signal. See [D-079](decisions.md#d-079---check-support-after-two-arm-release).
 
@@ -138,7 +140,7 @@ Each adapter must provide, without the Session knowing environment specifics:
 - `observe()` / `execute()` / `status()` / `ended()` / `result()` — native calls and result conversion
 - optional `after_policy_action()` — budget callbacks (e.g., model-action limits)
 
-The longer-term design calls for a custom MuJoCo adapter with configurable robot, scene and success predicate, originally proposed for a Franka Panda. The installed [T701-HT backend](../src/environments/t701/backend.py) loads the robot assets, camera settings and control limits from [configuration](../configs/environments/t701.yaml). Its task YAML specifies the scene parameters. The backend builds the geometry and runs the native evaluation for the shared tray or matching pads.
+The installed [T701-HT backend](../src/environments/t701/backend.py) loads the robot assets, camera settings and control limits from [configuration](../configs/environments/t701.yaml). Its task YAML specifies the scene parameters. The backend builds the geometry and evaluates tray placement, matching pads or ordered stacking. The [stack evaluator](../src/environments/t701/stack.py) keeps contact identities and timing private. Early interference with the upper box invalidates the episode even if the final image looks correct.
 
 ## Capability handshake
 
