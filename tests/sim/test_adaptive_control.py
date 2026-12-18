@@ -25,6 +25,7 @@ def run_offline(monkeypatch, out, env, task, state, script, *, limit=40, turns=6
         assert not any(k in json.dumps(messages) for k in (
             "scene_gt", "center_geom", "closest_geom", "target_center", "cube_right", "task_name",
             "init_state_index", "base_ready_at", "matching_pad_colors_rgb", "native_success",
+            "pad_motion", "first_step", "offsets_xy_m", "shifted_pads",
         ))
         available = {t["function"]["name"] for t in tools}
         assert available.isdisjoint({"coordinated_transfer", "transfer", "prepare_transfer"})
@@ -98,6 +99,12 @@ def test_t701_plan(tmp_path, monkeypatch, task, state):
     assert run["native_success"] and native["success"], events[-2:]
     assert next(e for e in events if e["type"] == "program")["dependency"] == stack
     assert native["scene_gt"]["supported_steps"] >= native["scene_gt"]["required_steps"]
+    evidence = [e for e in events if e["type"] == "adaptive_event"][-1]["effects"]
+    assert len(evidence) == 2
+    for arm in evidence.values():
+        assert arm["lift"]["state"] == arm["release"]["state"] == "confirmed"
+        if not stack:
+            assert arm["persistence"]["state"] == "confirmed"
 
 
 @pytest.mark.parametrize("task", ["libero_spatial/0", "libero_object/1", "libero_90/27", "libero_object/7"])
@@ -126,3 +133,33 @@ def test_libero_plan(tmp_path, monkeypatch, task, state):
     assert run["native_success"] and native["success"], events[-2:]
     assert any(e["type"] == "program" for e in events)
     assert any(e["type"] == "grasp_choice" and e["selected"] == old["grasp"] for e in events)
+    effects = [e for e in events if e["type"] == "adaptive_event"][-1]["effects"]["robot0"]
+    assert effects["lift"]["state"] == "confirmed"
+    if task == "libero_90/27":
+        assert effects["release"]["state"] == effects["persistence"]["state"] == "uncertain"
+
+
+def sorting_program(messages, state):
+    a, b = "BA" if state == 1 else "AB"
+    return "manipulate", {"frame": _frame(messages), "steps": [
+        _step("pick", "C"), _step("pick", "D", "robot1"),
+        _step("place", a), _step("place", b, "robot1"),
+    ]}
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_t701_moved_destination_interrupts_before_transport(tmp_path, monkeypatch, state):
+    def script(i, messages, tools):
+        assert i == 0
+        return sorting_program(messages, state)
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "shift", "t701",
+                                      "regression/shifted_pads", state, script, turns=1)
+    assert not run["native_success"]
+    assert native["scene_gt"]["pad_motion"]["finished"]
+    assert all(e["phase"] != "transport" for e in events if e["type"] == "act_result")
+    stop, = [e for e in events if e["type"] == "safety_stop"]
+    assert 320 <= stop["step"] and stop["reason"] == "destination moved"
+    changed = {e["arm"] for e in events if e["type"] == "effect_observation"
+               and e["effect"] == "destination" and e["state"] == "contradicted"}
+    assert changed == [{"robot0"}, {"robot1"}, {"robot0", "robot1"}][state]

@@ -244,22 +244,13 @@ async def wrist_survey(ctx, sample, camera_name, start, end, floor):
     image = ground.images.get(camera_name)
     if not pose or not image or not xyz(pose.get("pos")):
         return Survey(None, 0, "missing wrist calibration")
-    if not pose.get("quat_wxyz"):
-        right, up = xyz(pose.get("image_right_world")), xyz(pose.get("image_up_world"))
-        if not right or not up or abs(np.dot(right, up)) > 0.002:
-            return Survey(None, 0, "missing wrist axes")
-        frame = np.column_stack((right, up, np.cross(right, up)))
-        pose = {**pose, "quat_wxyz": quat_from_rotmat(frame).tolist()}
-    with Image.open(io.BytesIO(base64.b64decode(image))) as im:
-        size = im.size
     # A wrist-camera ray gives a local height sample. Check that its
     # measured surface is actually near the intended segment.
     point = [*(np.add(start[:2], end[:2])*0.5), floor]
-    center = front_projections(size, pose, {0: point}).get(0)
-    if not center or any(c < 15 or c+15 >= n for c, n in zip(center, size, strict=True)):
+    patch = projected(ground, camera_name, point, 15)
+    if not patch:
         return Survey(None, 0, "gap outside wrist view")
-    u, v = center
-    hit = await sample(ctx, camera_name, dict(x0=u-15, x1=u+15, y0=v-15, y1=v+15))
+    hit = await sample(ctx, camera_name, patch)
     if (not hit or hit.get("outcome") != "completed" or hit.get("step") != ground.step
             or hit.get("center_on_robot") or hit.get("closest_on_robot")):
         return Survey(None, 1, "obscured pickup gap")
@@ -267,3 +258,24 @@ async def wrist_survey(ctx, sample, camera_name, start, end, floor):
     if not all(values) or values[1][2] < floor-0.012:
         return Survey(None, 1, "uncertain pickup gap")
     return Survey(max(p[2] for p in values), 1)
+
+
+def projected(ground, name, point, radius):
+    """Return a bounded patch for a world point in the current calibrated view."""
+    pose = camera(ground, name)
+    image = ground.images.get(name)
+    if not pose or not image or not xyz(pose.get("pos")):
+        return None
+    if not pose.get("quat_wxyz"):
+        right, up = xyz(pose.get("image_right_world")), xyz(pose.get("image_up_world"))
+        if not right or not up or abs(np.dot(right, up)) > 0.002:
+            return None
+        frame = np.column_stack((right, up, np.cross(right, up)))
+        pose = {**pose, "quat_wxyz": quat_from_rotmat(frame).tolist()}
+    with Image.open(io.BytesIO(base64.b64decode(image))) as im:
+        size = im.size
+    center = front_projections(size, pose, {0: point}).get(0)
+    if not center or any(c < radius or c+radius >= n for c, n in zip(center, size, strict=True)):
+        return None
+    u, v = center
+    return dict(x0=u-radius, x1=u+radius, y0=v-radius, y1=v+radius)

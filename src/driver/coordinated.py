@@ -326,7 +326,8 @@ def stalled_approach(pos, target, previous, tolerance):
             and math.dist(pos, previous) < tolerance / 2)
 
 
-async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None, path_heights=None):
+async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None, path_heights=None,
+                  confirm=None):
     """Stop both hands together on rejection, loss of grip, stall or termination."""
     arms = tuple(pairs)
     if path_heights:
@@ -443,9 +444,11 @@ async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None, pa
 
     async def settle(group):
         nonlocal done
-        for _ in range(4):
+        for index in range(4):
             if done:
                 break
+            if confirm and index < 2:
+                await confirm(group)
             result, done = await act({"arms": {arm: {} for arm in group}}, "settle")
             if result["outcome"] == "rejected":
                 raise Halt("settling interrupted")

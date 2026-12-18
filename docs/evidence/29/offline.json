@@ -1,0 +1,2864 @@
+{
+  "scripted": true,
+  "runs": [
+    {
+      "task": "t701_box_on_box",
+      "state": 0,
+      "success": true,
+      "actions": 45,
+      "digest": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+      "images": 184,
+      "depth": 18,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 1,
+          "frame": 1,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "pick",
+              [
+                "robot1"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot1"
+              ]
+            ]
+          ],
+          "dependency": true,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "B"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "A"
+            },
+            {
+              "op": "pick",
+              "arm": "robot1",
+              "region": "C"
+            },
+            {
+              "op": "place",
+              "arm": "robot1",
+              "region": "B"
+            }
+          ]
+        }
+      ],
+      "releases": 2,
+      "checks": [
+        {
+          "type": "path_choice",
+          "arm": "robot0",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.07192,
+          "score": -0.339,
+          "rejected": {}
+        },
+        {
+          "type": "path_choice",
+          "arm": "robot1",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 4,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.07192,
+          "score": -0.394822,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 6,
+          "step": 100,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.569379
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 8,
+          "step": 140,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0282,
+          "surface_lift_m": 0.0281,
+          "wrist_match": true,
+          "close_actions": 2,
+          "closure": 0.563741
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 8,
+          "step": 140,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.563741
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "destination",
+          "generation": 8,
+          "step": 140,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 19,
+          "step": 360,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.067495
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "closure",
+          "generation": 25,
+          "step": 480,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.569703
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "lift",
+          "generation": 28,
+          "step": 540,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0553,
+          "surface_lift_m": 0.0575,
+          "wrist_match": true,
+          "close_actions": 2,
+          "closure": 0.56384,
+          "measured_offset_m": -0.010495345655880128
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "grip",
+          "generation": 28,
+          "step": 540,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.56384
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "destination",
+          "generation": 28,
+          "step": 540,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "release",
+          "generation": 41,
+          "step": 800,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.076698
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 46,
+          "step": 900,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "persistence",
+          "generation": 46,
+          "step": 900,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "t701_sort_pads",
+      "state": 0,
+      "success": true,
+      "actions": 37,
+      "digest": "317292cc4ca74445605e89269676a252deef446b937c71765861e4a834f1a00c",
+      "images": 152,
+      "depth": 20,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 1,
+          "frame": 1,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0",
+                "robot1"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0",
+                "robot1"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "C"
+            },
+            {
+              "op": "pick",
+              "arm": "robot1",
+              "region": "D"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "A"
+            },
+            {
+              "op": "place",
+              "arm": "robot1",
+              "region": "B"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "arm": "robot0",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 2,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.10881,
+          "score": -0.320163,
+          "rejected": {}
+        },
+        {
+          "type": "path_choice",
+          "arm": "robot1",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 2,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.10881,
+          "score": -0.303674,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 13,
+          "step": 240,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.571711
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "closure",
+          "generation": 13,
+          "step": 240,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.569457
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 22,
+          "step": 420,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0875,
+          "surface_lift_m": 0.094,
+          "wrist_match": true,
+          "closure": 0.566919,
+          "close_actions": 3
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 22,
+          "step": 420,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.566919
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "lift",
+          "generation": 22,
+          "step": 420,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0748,
+          "surface_lift_m": 0.0815,
+          "wrist_match": true,
+          "closure": 0.566079,
+          "close_actions": 3
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "grip",
+          "generation": 22,
+          "step": 420,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.566079
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "destination",
+          "generation": 22,
+          "step": 420,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "destination",
+          "generation": 22,
+          "step": 420,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.077309
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "release",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.079513
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "support",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "observed": [
+            0.224662,
+            -0.103568,
+            0.043525
+          ],
+          "expected_z": 0.0429
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 35,
+          "step": 680,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "support",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "observed": [
+            0.273298,
+            0.105107,
+            0.04458
+          ],
+          "expected_z": 0.0429
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "persistence",
+          "generation": 35,
+          "step": 680,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 36,
+          "step": 700,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "persistence",
+          "generation": 36,
+          "step": 700,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1
+        }
+      ]
+    },
+    {
+      "task": "t701_box_on_box",
+      "state": 1,
+      "success": true,
+      "actions": 47,
+      "digest": "e7dabd4f53e0ae5c0382e466dae82ef83316fc2c437af7cc7028d92b19bfa64b",
+      "images": 192,
+      "depth": 18,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 1,
+          "frame": 1,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot1"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot1"
+              ]
+            ],
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": true,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot1",
+              "region": "C"
+            },
+            {
+              "op": "place",
+              "arm": "robot1",
+              "region": "A"
+            },
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "B"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "C"
+            }
+          ]
+        }
+      ],
+      "releases": 2,
+      "checks": [
+        {
+          "type": "path_choice",
+          "arm": "robot1",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.07192,
+          "score": -0.322922,
+          "rejected": {}
+        },
+        {
+          "type": "path_choice",
+          "arm": "robot0",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 4,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.07192,
+          "score": -0.405111,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "closure",
+          "generation": 6,
+          "step": 100,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.5672
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "lift",
+          "generation": 8,
+          "step": 140,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0288,
+          "surface_lift_m": 0.0288,
+          "wrist_match": true,
+          "close_actions": 2,
+          "closure": 0.563963
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "grip",
+          "generation": 8,
+          "step": 140,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.563963
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "destination",
+          "generation": 8,
+          "step": 140,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "release",
+          "generation": 19,
+          "step": 360,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.073701
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 25,
+          "step": 480,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.575164
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 29,
+          "step": 560,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0581,
+          "surface_lift_m": 0.059,
+          "wrist_match": true,
+          "close_actions": 3,
+          "closure": 0.566812,
+          "measured_offset_m": -0.008803655549616922
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 29,
+          "step": 560,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.566812
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "destination",
+          "generation": 29,
+          "step": 560,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 42,
+          "step": 820,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.076489
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 48,
+          "step": 940,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "persistence",
+          "generation": 48,
+          "step": 940,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "t701_sort_pads",
+      "state": 1,
+      "success": true,
+      "actions": 37,
+      "digest": "39eadb866bf0ebf324bfb055dbf4be548362ea90e9e53a7c484d34ceb2e222dd",
+      "images": 152,
+      "depth": 20,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 1,
+          "frame": 1,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0",
+                "robot1"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0",
+                "robot1"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "C"
+            },
+            {
+              "op": "pick",
+              "arm": "robot1",
+              "region": "D"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "B"
+            },
+            {
+              "op": "place",
+              "arm": "robot1",
+              "region": "A"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "arm": "robot0",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 2,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.10881,
+          "score": -0.312606,
+          "rejected": {}
+        },
+        {
+          "type": "path_choice",
+          "arm": "robot1",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 2,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.10881,
+          "score": -0.319363,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 13,
+          "step": 240,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.573197
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "closure",
+          "generation": 13,
+          "step": 240,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.570956
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0788,
+          "surface_lift_m": 0.0845,
+          "wrist_match": true,
+          "closure": 0.56689,
+          "close_actions": 3
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.56689
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "lift",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0819,
+          "surface_lift_m": 0.0881,
+          "wrist_match": true,
+          "closure": 0.566086,
+          "close_actions": 3
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "grip",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.566086
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "destination",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "destination",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.078309
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "release",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.078251
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "support",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "observed": [
+            0.230738,
+            -0.106421,
+            0.046617
+          ],
+          "expected_z": 0.0429
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 35,
+          "step": 680,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "support",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "observed": [
+            0.268327,
+            0.105163,
+            0.043052
+          ],
+          "expected_z": 0.0429
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "persistence",
+          "generation": 35,
+          "step": 680,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 36,
+          "step": 700,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "persistence",
+          "generation": 36,
+          "step": 700,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1
+        }
+      ]
+    },
+    {
+      "task": "t701_box_on_box",
+      "state": 2,
+      "success": true,
+      "actions": 46,
+      "digest": "6b91cd111598958a4060a46d6a92bb89ff9d629b55b078571627cc5a364d1b5f",
+      "images": 188,
+      "depth": 18,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 1,
+          "frame": 1,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot1"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot1"
+              ]
+            ],
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": true,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot1",
+              "region": "C"
+            },
+            {
+              "op": "place",
+              "arm": "robot1",
+              "region": "A"
+            },
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "B"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "C"
+            }
+          ]
+        }
+      ],
+      "releases": 2,
+      "checks": [
+        {
+          "type": "path_choice",
+          "arm": "robot1",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 4,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.07192,
+          "score": -0.394822,
+          "rejected": {}
+        },
+        {
+          "type": "path_choice",
+          "arm": "robot0",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.07192,
+          "score": -0.339,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "closure",
+          "generation": 6,
+          "step": 100,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.567502
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "lift",
+          "generation": 8,
+          "step": 140,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0294,
+          "surface_lift_m": 0.0299,
+          "wrist_match": true,
+          "close_actions": 2,
+          "closure": 0.563367
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "grip",
+          "generation": 8,
+          "step": 140,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.563367
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "destination",
+          "generation": 8,
+          "step": 140,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "release",
+          "generation": 20,
+          "step": 380,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.067521
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 27,
+          "step": 520,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.569933
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 30,
+          "step": 580,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0572,
+          "surface_lift_m": 0.0587,
+          "wrist_match": true,
+          "close_actions": 2,
+          "closure": 0.565761,
+          "measured_offset_m": -0.00727958890080576
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 30,
+          "step": 580,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.565761
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "destination",
+          "generation": 30,
+          "step": 580,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 42,
+          "step": 820,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.077703
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 47,
+          "step": 920,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "persistence",
+          "generation": 47,
+          "step": 920,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "t701_sort_pads",
+      "state": 2,
+      "success": true,
+      "actions": 36,
+      "digest": "45c136cb5f20825a9b3217657aa30151e1a5b517b5b939ed0468c5ae91ba6c8e",
+      "images": 148,
+      "depth": 20,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 1,
+          "frame": 1,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0",
+                "robot1"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0",
+                "robot1"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "C"
+            },
+            {
+              "op": "pick",
+              "arm": "robot1",
+              "region": "D"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "A"
+            },
+            {
+              "op": "place",
+              "arm": "robot1",
+              "region": "B"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "arm": "robot0",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 2,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.10881,
+          "score": -0.314876,
+          "rejected": {}
+        },
+        {
+          "type": "path_choice",
+          "arm": "robot1",
+          "turn": 1,
+          "peak": 0.003,
+          "windows": 2,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.10881,
+          "score": -0.304044,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 13,
+          "step": 240,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.571561
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "closure",
+          "generation": 13,
+          "step": 240,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.56906
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0818,
+          "surface_lift_m": 0.0865,
+          "wrist_match": true,
+          "closure": 0.566904,
+          "close_actions": 3
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.566904
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "lift",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "lift_m": 0.0758,
+          "surface_lift_m": 0.0827,
+          "wrist_match": true,
+          "closure": 0.56693,
+          "close_actions": 3
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "grip",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.56693
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "destination",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "destination",
+          "generation": 21,
+          "step": 400,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "shift_widths": 0.0
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.079808
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "release",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.079784
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "support",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "observed": [
+            0.223086,
+            -0.103505,
+            0.042063
+          ],
+          "expected_z": 0.0429
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 35,
+          "step": 680,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "support",
+          "generation": 35,
+          "step": 680,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "observed": [
+            0.270792,
+            0.105098,
+            0.042457
+          ],
+          "expected_z": 0.0429
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "persistence",
+          "generation": 35,
+          "step": 680,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 36,
+          "step": 700,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot1",
+          "effect": "persistence",
+          "generation": 36,
+          "step": 700,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1
+        }
+      ]
+    },
+    {
+      "task": "libero_90/27",
+      "state": 0,
+      "success": true,
+      "actions": 37,
+      "digest": "915270def06a29049a1fc1c3eb8134afc8dbd882688fd4542e7a85c9c729fef8",
+      "images": 152,
+      "depth": 12,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "G"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "H"
+            }
+          ]
+        }
+      ],
+      "releases": 0,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 1.158358,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 1.37692,
+          "score": -1.026019,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 17,
+          "step": 169,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.744787
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 20,
+          "step": 199,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 20,
+          "step": 199,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.791359
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 38,
+          "step": 379,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "ended before opening verified"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 38,
+          "step": 379,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_object/1",
+      "state": 0,
+      "success": true,
+      "actions": 35,
+      "digest": "5ce9cd9c205a6cb05a09ac6d89bdd625bbaa3ec49929453b4d3a550bc97d587e",
+      "images": 144,
+      "depth": 22,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 3,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "G"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "F"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 0.139239,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.29245,
+          "score": -1.036638,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 16,
+          "step": 160,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.474458
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 18,
+          "step": 180,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 18,
+          "step": 180,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.472265
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 36,
+          "step": 360,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.094656
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 36,
+          "step": 360,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_object/7",
+      "state": 0,
+      "success": true,
+      "actions": 35,
+      "digest": "c0a5508083ce0170c09544795c204f812496b7f577d6447fb322f16146e58b7a",
+      "images": 144,
+      "depth": 21,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "E"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "F"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 0.140066,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.34,
+          "score": -1.259547,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 16,
+          "step": 160,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.336821
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 18,
+          "step": 180,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 18,
+          "step": 180,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.336936
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 36,
+          "step": 360,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.085995
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 36,
+          "step": 360,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_spatial/0",
+      "state": 0,
+      "success": true,
+      "actions": 21,
+      "digest": "9e13b1cdd775cbdb93852b57eea32be719bbc59cf998caf583dae4935714159e",
+      "images": 88,
+      "depth": 12,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "E"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "H"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 0.950897,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 1.0204,
+          "score": -0.401871,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 11,
+          "step": 109,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.831619
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 13,
+          "step": 129,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 13,
+          "step": 129,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.852001
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 22,
+          "step": 219,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.104167
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 22,
+          "step": 219,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_90/27",
+      "state": 1,
+      "success": true,
+      "actions": 36,
+      "digest": "6382f047c574d469963f6725465c32a238594102df4d210253c3119d2aeb4f62",
+      "images": 148,
+      "depth": 12,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "G"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "H"
+            }
+          ]
+        }
+      ],
+      "releases": 0,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 1.158358,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 1.37692,
+          "score": -1.007447,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 18,
+          "step": 179,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.782767
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 20,
+          "step": 199,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 20,
+          "step": 199,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.7905
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 37,
+          "step": 369,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "ended before opening verified"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 37,
+          "step": 369,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_object/1",
+      "state": 1,
+      "success": true,
+      "actions": 35,
+      "digest": "a4e4f0695c6c77986b722c4cdaaa22daadf51356dc5edc4727a3e9062a16b233",
+      "images": 144,
+      "depth": 22,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 3,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "F"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "E"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 0.140112,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.29236,
+          "score": -1.035204,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 16,
+          "step": 160,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.474303
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 18,
+          "step": 180,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 18,
+          "step": 180,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.472273
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 36,
+          "step": 360,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.094656
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 36,
+          "step": 360,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_object/7",
+      "state": 1,
+      "success": true,
+      "actions": 36,
+      "digest": "0d99580853b3de604bc784e5e8630e0574d25a2b61bfec30d1cb54c86c0e5341",
+      "images": 148,
+      "depth": 21,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "D"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "F"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 0.140112,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.34,
+          "score": -1.255914,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 17,
+          "step": 170,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.336997
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 19,
+          "step": 190,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 19,
+          "step": 190,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.336999
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 37,
+          "step": 370,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.086142
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 37,
+          "step": 370,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_spatial/0",
+      "state": 1,
+      "success": true,
+      "actions": 21,
+      "digest": "4dd4954f76779340b8ef989f19c5d656678886a2a4fb56effe25471def512318",
+      "images": 88,
+      "depth": 12,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "E"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "H"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 0.950496,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 1.0202,
+          "score": -0.411075,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 11,
+          "step": 110,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.842138
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 13,
+          "step": 130,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 13,
+          "step": 130,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.861993
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 22,
+          "step": 220,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.104201
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 22,
+          "step": 220,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_90/27",
+      "state": 2,
+      "success": true,
+      "actions": 37,
+      "digest": "458566d4103035a5563e9d7ec82981487accb49d4fbf513c7f24e1c7200ab474",
+      "images": 152,
+      "depth": 13,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "G"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "H"
+            }
+          ]
+        }
+      ],
+      "releases": 0,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 1.158358,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 1.37692,
+          "score": -0.989453,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 18,
+          "step": 179,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.75657
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 22,
+          "step": 219,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 22,
+          "step": 219,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.79166
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 38,
+          "step": 379,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "ended before opening verified"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 38,
+          "step": 379,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_object/1",
+      "state": 2,
+      "success": true,
+      "actions": 35,
+      "digest": "09c5b5b81021febfcbc6f9bf0e7e86ac48baa425b516ec9ac7444d8c3771330e",
+      "images": 144,
+      "depth": 22,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 3,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "F"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "E"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 0.137122,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.29199,
+          "score": -1.025595,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 16,
+          "step": 160,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.474385
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 18,
+          "step": 180,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 18,
+          "step": 180,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.472254
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 36,
+          "step": 360,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.094655
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 36,
+          "step": 360,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_object/7",
+      "state": 2,
+      "success": true,
+      "actions": 37,
+      "digest": "0f9ea4afd067a7dc8f19d22a0e0377e48a0b9327e1645ac41d1282d4c4d9585f",
+      "images": 152,
+      "depth": 20,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "F"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "G"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 0.139147,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 0.34,
+          "score": -1.230615,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 18,
+          "step": 180,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.336136
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 20,
+          "step": 200,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 20,
+          "step": 200,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.336781
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 38,
+          "step": 380,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.086132
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 38,
+          "step": 380,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    },
+    {
+      "task": "libero_spatial/0",
+      "state": 2,
+      "success": true,
+      "actions": 23,
+      "digest": "fdee5520f8c02029575aab9044d0ca75b6c526038d9aedf01f9db11ddd2c354a",
+      "images": 96,
+      "depth": 12,
+      "programs": [
+        {
+          "type": "program",
+          "turn": 2,
+          "frame": 2,
+          "schedule": [
+            [
+              "pick",
+              [
+                "robot0"
+              ]
+            ],
+            [
+              "place",
+              [
+                "robot0"
+              ]
+            ]
+          ],
+          "dependency": false,
+          "steps": [
+            {
+              "op": "pick",
+              "arm": "robot0",
+              "region": "D"
+            },
+            {
+              "op": "place",
+              "arm": "robot0",
+              "region": "G"
+            }
+          ]
+        }
+      ],
+      "releases": 1,
+      "checks": [
+        {
+          "type": "path_choice",
+          "turn": 2,
+          "peak": 0.951793,
+          "windows": 3,
+          "reason": "",
+          "selected": "nominal",
+          "height_m": 1.0207,
+          "score": -0.428134,
+          "rejected": {}
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "closure",
+          "generation": 11,
+          "step": 109,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.856115
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 13,
+          "step": 129,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "grip",
+          "generation": 13,
+          "step": 129,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.871499
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 24,
+          "step": 239,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "ratio": 0.104566
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "persistence",
+          "generation": 24,
+          "step": 239,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "insufficient observations"
+        }
+      ]
+    }
+  ]
+}

@@ -34,6 +34,7 @@ from environments.backend import (
     Observation,
     ObservationProfile,
 )
+from environments.t701.disturbance import PadMotion
 from environments.t701.stack import StackJudge, StackLayout
 from recording.frames import depth_to_rgb
 
@@ -295,6 +296,13 @@ class T701Backend(EpisodeBackend):
             if np.max(np.abs(self._target_r[:2] - self._target_l[:2])) < 2 * _PAD_HALF_SIZE_M:
                 raise ConfigError("Matching pads must be separate")
 
+        self._disturbance = None
+        if "pad_motion" in task_cfg:
+            if self._pad_colors is None:
+                raise ConfigError("Moving supports need two separate pads")
+            self._disturbance = PadMotion.load(
+                task_cfg["pad_motion"], index, [self._target_r, self._target_l], _PAD_HALF_SIZE_M,
+            )
         self.identity = {
             "benchmark": "t701",
             "task": self._task_name,
@@ -340,8 +348,12 @@ class T701Backend(EpisodeBackend):
         self._cube_r_qadr = int(self._model.jnt_qposadr[self._model.joint("cube_right_free").id])
         self._cube_l_qadr = int(self._model.jnt_qposadr[self._model.joint("cube_left_free").id])
         self._pad_pairs = []
+        self._carriers = []
         if self._pad_colors is not None:
             for side in ("right", "left"):
+                if self._disturbance:
+                    body = self._model.body(f"support_{side}").id
+                    self._carriers.append(int(self._model.body_mocapid[body]))
                 self._pad_pairs.append((
                     self._model.geom(f"cube_{side}_geom").id,
                     self._model.geom(f"pad_{side}").id,
@@ -353,7 +365,7 @@ class T701Backend(EpisodeBackend):
             i
             for i in range(self._model.nbody)
             if (mujoco.mj_id2name(self._model, mujoco.mjtObj.mjOBJ_BODY, i) or "")
-            not in ("world", "cube_right", "cube_left", "target_tray")
+            not in ("world", "cube_right", "cube_left", "target_tray", "support_right", "support_left")
         }
         self._robot_geom_ids = {
             g for g in range(self._model.ngeom) if int(self._model.geom_bodyid[g]) in robot_bodies
@@ -582,11 +594,18 @@ class T701Backend(EpisodeBackend):
             # Static world geometry stays outside the robot's depth mask.
             for side, xyz, color in zip(("right", "left"), (self._target_r, self._target_l), colors,
                                         strict=True):
-                pad = wb.add_geom()
+                if self._disturbance:
+                    support = wb.add_body()
+                    support.name = f"support_{side}"
+                    support.mocap = True
+                    support.pos = [*xyz[:2], 0]
+                    pad = support.add_geom()
+                else:
+                    pad = wb.add_geom()
                 pad.name = f"pad_{side}"
                 pad.type = mj.mjtGeom.mjGEOM_BOX
                 pad.size = [_PAD_HALF_SIZE_M, _PAD_HALF_SIZE_M, xyz[2] / 2]
-                pad.pos = [xyz[0], xyz[1], xyz[2] / 2]
+                pad.pos = [0, 0, xyz[2] / 2] if self._disturbance else [xyz[0], xyz[1], xyz[2] / 2]
                 pad.rgba = [*color, 1.0]
                 pad.friction = [1.2, 0.02, 0.002]
 
@@ -1028,6 +1047,10 @@ class T701Backend(EpisodeBackend):
                 for aid in self._arms
             }
             self._apply_ctrl_and_bias(q_refs, grip_opens)
+            if self._disturbance:
+                positions = self._disturbance.xy(self._native_steps+1)
+                self._data.mocap_pos[self._carriers, :2] = positions
+                self._target_r[:2], self._target_l[:2] = positions
             self._mj.mj_step(self._model, self._data)
             if self._judge:
                 self._judge.tick(self._data, self._hands_open(), self._native_steps + 1)
@@ -1108,6 +1131,8 @@ class T701Backend(EpisodeBackend):
             return (self._judge.stack_steps >= self._judge.stack_required
                     and self._judge.stable(self._data, self._hands_open()))
         if self._pad_pairs:
+            if self._disturbance and self._native_steps < self._disturbance.end:
+                return False
             return self._supported_steps >= self._rest_steps and self._resting_on_pads()
         cr = np.asarray(self._data.xpos[self._cube_r_body], dtype=float)
         cl = np.asarray(self._data.xpos[self._cube_l_body], dtype=float)
@@ -1136,6 +1161,8 @@ class T701Backend(EpisodeBackend):
             "cube_right_pos": [round(float(v), 4) for v in cr],
             "cube_left_pos": [round(float(v), 4) for v in cl],
         }
+        if self._disturbance:
+            out["scene_gt"]["pad_motion"] = self._disturbance.report(self._native_steps)
         if self._judge:
             out["scene_gt"].update(self._judge.result())
         elif self._pad_pairs:

@@ -1265,6 +1265,8 @@ async def _step_mcp_act(
         commands = args.get("arms")
         if not isinstance(commands, dict) or not all(isinstance(c, dict) for c in commands.values()):
             raise adaptive.Interrupted("Malformed arm command")
+        if reason := ctx.adaptive.monitor.before(ctx, phase, commands):
+            raise adaptive.Interrupted(reason)
         if issue := planning.conflict(ctx.grounding, commands):
             ctx.log({"type": "path_rejected", "phase": phase, "reason": issue})
             raise adaptive.Interrupted(issue)
@@ -1311,6 +1313,8 @@ async def _step_mcp_act(
         ctx.effect.motion(args.get("arms") or {}, ctx.grounding.positions, feedback)
         obs = ctx.last_act_observation
         ctx.grounding.snapshot(obs, obs.get("cameras_b64"), moved=True)
+        if ctx.adaptive:
+            ctx.adaptive.monitor.motion(ctx, phase, args["arms"], done)
     obs_proprio = ctx.last_act_observation.get("proprio") or {}
     obs_arms = obs_proprio.get("arms") or {}
     if ctx.direct_control or ctx.effect.intent in ("push", "pull"):
@@ -3639,7 +3643,10 @@ async def _execute_program(ctx, call_id, args):
     waypoints, error = await motion.plan(pairs, ctx.observed_arms, read)
     if error:
         raise adaptive.Interrupted(error)
+    views = adaptive.support_estimates(ctx, pairs, waypoints) if not plan.dependency else {}
     path_heights = await adaptive.transit(ctx, pairs, waypoints, plan.dependency, _depth_sample)
+    monitor = ctx.adaptive.monitor
+    monitor.pending = dict(pairs)
     ended = False
 
     async def act(command, phase):
@@ -3651,9 +3658,20 @@ async def _execute_program(ctx, call_id, args):
 
     def checked(checks):
         ctx.log({"type": "paired_lift", "turn": ctx.turns, "checks": checks})
+        monitor.lifted(ctx, pairs, waypoints, checks, plan.dependency)
+        if monitor.blocked:
+            raise adaptive.Interrupted(monitor.blocked)
 
+    async def confirm(group):
+        if ended or (ctx.recovery.depth_left or 0) < len(group):
+            return
+        for arm in group:
+            point = await adaptive.check_top(ctx, pairs[arm][0], views[arm], _depth_sample)
+            monitor.settled(ctx, arm, point, *views[arm])
+
+    opts = {} if plan.dependency else {"confirm": confirm}
     stage = await motion.execute(pairs, waypoints, ctx.grounding, act, checked, read,
-                                 schedule=plan.schedule(), path_heights=path_heights)
+                                 schedule=plan.schedule(), path_heights=path_heights, **opts)
     ctx.log({"type": "transfer_result", "turn": ctx.turns, "stage": stage})
     ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": stage})
     return ended
@@ -3707,7 +3725,8 @@ async def _adaptive_call(ctx, name, call_id, args):
         policy.stop_at = None
     report = {"type": "adaptive_event", "turn": ctx.turns, "frame": frame,
               "skill": name, "stage": stage, "actions": ctx.actions-start,
-              "remaining": ctx.recovery.remaining, "positions": ctx.grounding.positions}
+              "remaining": ctx.recovery.remaining, "positions": ctx.grounding.positions,
+              "effects": policy.monitor.snapshot(ctx.grounding.generation)}
     ctx.log(report)
     if not any(m["role"] == "tool" for m in ctx.messages[prior:]):
         ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(report)})

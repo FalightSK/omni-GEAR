@@ -33,3 +33,10 @@ The [planner tests](../tests/unit/test_planning.py) cover left and right bypasse
 [Moving pads](../configs/tasks/regression/shifted_pads.yaml) uses the ordinary Sort Pads instruction and starting geometry. In states 0, 1 and 2 a controlled external motion shifts the right pad by +40 mm along world X, the left by ?40 mm, and both respectively. Motion begins at native step 241 and ends at 320 independently of the robot's actions. Seed 0, 40 actions, 180 seconds, 24 depth reads, 75,000 tokens and one observation window. The time and offsets are confined to the simulation and evaluator.
 
 Require a sensor-based interruption, a new model decision from the updated image, and the original native stability, contact and containment criteria at the shifted locations. Reuse the original sequence as a negative control. A stop alone demonstrates detection. Count each state once in order on the final frozen model revision. This condition tests recovery and does not count as another unseen task.
+
+
+## Physical evidence and negative controls
+
+The [18 scripted programs](evidence/29/offline.json) retained their native results. Neither the first closure nor a color patch alone establishes a lift. A top surface sampled from the calibrated wrist image confirmed the expected elevation in two different observations for each of the six cube placements. This is visual consistency. Full containment and contact remain independent evaluator checks. On all three wine episodes the monitor recorded an uncertain release and uncertain persistence.
+
+The [fixed commands](evidence/29/nominal-commands.json) passed the original three scenes and failed all three moving-pad scenes. The [monitor](evidence/29/controls.json) correctly identified which destinations changed and interrupted each plan before transport. Those three safety stops are failures under the native predicate. A policy must still reobserve, revise its goal and complete the task to claim recovery.

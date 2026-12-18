@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 from driver import coordinated, planning
 from driver.grounding import between_candidates, visual_index, xyz
+from driver.monitor import Monitor
 
 
 class Interrupted(Exception):
@@ -87,6 +88,7 @@ class State:
     stop_at: int | None = None
     cancelled: bool = False
     history: list = field(default_factory=list)
+    monitor: Monitor = field(default_factory=Monitor)
 
     def refresh(self, ground):
         self.frame += 1
@@ -281,3 +283,53 @@ async def transit(ctx, pairs, waypoints, dependent, sample):
         if result["selected"] != "nominal":
             heights[arm] = z
     return heights
+
+
+def support_estimates(ctx, pairs, waypoints):
+    """Approximate available footprint from the calibrated support and wrist extents."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    ground = ctx.grounding
+
+    def span(region, height):
+        pose = planning.camera(ground, region.camera)
+        if not pose or not ground.images.get(region.camera):
+            return None
+        with Image.open(io.BytesIO(base64.b64decode(ground.images[region.camera]))) as im:
+            scale = 2*(pose["pos"][2]-height)*math.tan(math.radians(pose["fovy_deg"])*0.5)/im.height
+        return min(region.box[2:])*scale
+
+    observations = {}
+    for arm, (source, support) in pairs.items():
+        floor = ground.heights[arm]["floor_z_world_m"]
+        pick = waypoints["descend"][arm]
+        goal = waypoints["lower"][arm]
+        height = (pick[2]-floor)/0.55
+        target = [*goal[:2], goal[2]-height*0.55-0.009]
+        load_width, area = span(source, floor+height), span(support, target[2])
+        tolerance = (area-load_width)*0.5 if area and load_width else None
+        observations[arm] = (target, height, [tolerance, tolerance])
+    return observations
+
+
+async def check_top(ctx, source, expectation, sample):
+    """A colored side wall does not measure top elevation. Reproject the support center."""
+    ground = ctx.grounding
+    patch = coordinated.wrist_patch(ground.images.get(source.camera), source)
+    if not patch:
+        return None
+    await sample(ctx, source.camera, patch.patch())
+    target, height, _ = expectation
+    aim = [*target[:2], target[2]+height]
+    center = planning.projected(ground, source.camera, aim, 5)
+    if center and (ctx.recovery.depth_left or 0) > 0:
+        hit = await sample(ctx, source.camera, center)
+        point = coordinated.measured_point(hit, ground.step)
+        if point:
+            z = [p["xyz"][2] for p in hit["points"] if isinstance(p, dict) and xyz(p.get("xyz"))]
+            if z and max(z)-min(z) <= 0.003:
+                return point
+    return None

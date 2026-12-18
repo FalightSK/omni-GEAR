@@ -607,3 +607,37 @@ def test_pad_evaluator_requires_lift_contact_containment_and_release():
         assert not sim.ended()
     finally:
         sim.close()
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+@pytest.mark.parametrize("shift", [False, True], ids=["fixed", "disturbed"])
+def test_fixed_sort_controls(tmp_path, state, shift):
+    """An open-loop replay must fail after the same preregistered disturbance."""
+    mj = pytest.importorskip("mujoco")
+    if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
+        pytest.skip("T701 simulator or assets unavailable")
+    from driver.receipts import digest, read
+
+    evidence = Path(__file__).resolve().parents[2] / "docs/evidence"
+    commands = read(evidence / "29/nominal-commands.json")[state]
+    expected = next(row for row in read(evidence / "28/offline.json")["runs"]
+                    if row["task"] == "t701_sort_pads" and row["state"] == state)
+    assert digest(commands) == expected["digest"]
+    task = "regression/shifted_pads" if shift else "t701_sort_pads"
+    bundle = load_episode("t701", task, seed=0, init_state_index=state)
+    try:
+        limits = Budgets(model_actions=40, native_steps=bundle.budgets["native_steps"], wall_seconds=180)
+        session = Session(bundle.backend, limits, EventEmitter())
+        session.observe()
+        for arms in commands:
+            assert session.act({"arms": arms})["outcome"] in ("completed", "partial")
+        verdict = bundle.backend.result()
+        scene = verdict["scene_gt"]
+        assert session.model_actions_used == len(commands)
+        assert verdict["success"] == (not shift), verdict
+        assert scene["cubes_lifted"] == 2
+        if shift:
+            assert scene["pad_motion"]["finished"]
+        (tmp_path / "verdict.json").write_text(json.dumps(verdict, indent=2), encoding="utf-8")
+    finally:
+        bundle.backend.close()

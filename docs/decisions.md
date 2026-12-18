@@ -525,3 +525,10 @@ Impact. Reuse measured grasp and support skills with per-action feedback. Keep t
 Decision. Before adaptive transport, measure the corridor from camera calibration and measured contacts. Rank transit heights by distance, clearance and time. For relative position goals compare straight, lateral and upward proposals at the current pose.
 Why. A destination within the nominal workspace can have an occluded or blocked approach. The overhead camera may see the gripper instead of the space near the grasp.
 Impact. Recheck Cartesian and orientation bounds, floor and arm separation before each MCP action. Use wrist samples for pickup gaps. Unmeasured routes return to the model. Honor the inclusive final pixel on both backends.
+
+
+## D-087 - Distinguish observed effects from evaluator outcomes
+
+Decision. Track lift, grip, progress, support location, opening and persistence by arm and observation generation. A changed destination, expired grip, stall or lost wrist evidence interrupts the pending action.
+Why. An open gripper does not prove placement. A side-wall depth reading can look too low, and a simulator can end a task before release.
+Impact. Reproject the expected top into a live wrist view. Require separate observations for persistence. Keep support schedules and native checks outside the driver. Treat a detection without a corrected outcome as an incomplete recovery.
