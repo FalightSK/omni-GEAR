@@ -1,12 +1,12 @@
 # omni-GEAR handoff | 18 December 2026
 
-Start with the [progress tracker](plan.md#progress-tracker), [verification report](verification-19h.md) and [test protocol](testing.md#step-19h-preregistration). Contract v1.5 remains in force. The [original 22-episode ledger](evidence/luna/episodes.csv) covers Luna only. Full local transcripts and replay inputs stay under ignored `outputs/`.
+Start with the [progress tracker](plan.md#progress-tracker), [verification report](verification-19i.md) and [test protocol](testing.md#step-19i-preregistration). Contract v1.5 remains in force. The [paid ledger](evidence/paid-episodes.csv) covers Luna and SOL. Full local transcripts and replay inputs stay under ignored `outputs/`.
 
 ## Resume point
 
-The [latest paid check](verification-19h.md) used `libero_spatial/5`. Both models failed on state 0 and all 16 actions replayed. This task, [butter](verification-19g.md), [the drawer](verification-19f.md), [the bowl on a package](verification-19e.md) and [the center bowl](verification-19d.md) are exposed. Check the [tracker](plan.md#progress-tracker) for the next reservation and episode allowance.
+Keep `outputs/gate19i_01` intact. The [ten successes](verification-19i.md) on policy `40086a8` paused at the budget ceiling. The next Luna episode is `libero_90/27` state 1. Preserve the earlier successes only with unchanged policy, runtime and receipts. Milk, the [ramekin task](verification-19h.md) and all earlier holdouts are exposed for future revisions.
 
-The [Step 19I protocol](testing.md#step-19i-preregistration) reserves one of the 11 remaining slots for the conditional SOL check. If the gate reaches its ceiling after ten Luna successes, retain its output directory. A [capped resume](testing.md#episode-ceiling) requires a larger approved allowance.
+There is one remaining authorized slot at 48/49, reserved for SOL. After explicit approval for at least 51 total, use the [Step 19I command](testing.md#step-19i-preregistration) with `--resume-capped` and replace `--max-episodes 11` with `--max-episodes 13`. This [capped resume](testing.md#episode-ceiling) needs worst-case headroom of 300,000 tokens. Exit on any receipt mismatch. Never start a new directory to bypass the pause.
 
 ## Invariants
 

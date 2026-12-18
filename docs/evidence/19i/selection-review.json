@@ -1,0 +1,72 @@
+{
+  "gate19i_01/libero_object_7_leg_01": {
+    "pair": [
+      "E",
+      "F"
+    ],
+    "assessment": "correct"
+  },
+  "gate19i_01/libero_object_7_leg_02": {
+    "pair": [
+      "D",
+      "F"
+    ],
+    "assessment": "correct"
+  },
+  "gate19i_01/libero_object_7_leg_03": {
+    "pair": [
+      "F",
+      "G"
+    ],
+    "assessment": "correct"
+  },
+  "gate19i_01/libero_spatial_0_leg_01": {
+    "pair": [
+      "E",
+      "H"
+    ],
+    "assessment": "correct"
+  },
+  "gate19i_01/libero_spatial_0_leg_02": {
+    "pair": [
+      "E",
+      "H"
+    ],
+    "assessment": "correct"
+  },
+  "gate19i_01/libero_spatial_0_leg_03": {
+    "pair": [
+      "D",
+      "G"
+    ],
+    "assessment": "correct"
+  },
+  "gate19i_01/libero_object_1_leg_01": {
+    "pair": [
+      "G",
+      "F"
+    ],
+    "assessment": "correct"
+  },
+  "gate19i_01/libero_object_1_leg_02": {
+    "pair": [
+      "F",
+      "E"
+    ],
+    "assessment": "correct"
+  },
+  "gate19i_01/libero_object_1_leg_03": {
+    "pair": [
+      "F",
+      "E"
+    ],
+    "assessment": "correct"
+  },
+  "gate19i_01/libero_90_27_leg_01": {
+    "pair": [
+      "G",
+      "H"
+    ],
+    "assessment": "correct"
+  }
+}

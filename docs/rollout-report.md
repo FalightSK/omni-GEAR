@@ -2,7 +2,7 @@
 
 ## Verification since the original campaign
 
-**Through Step 19H, 38 paid episodes used 1,878,995 reported tokens.** On the [latest holdout](verification-19h.md) Luna chose the wrong support and SOL lost its view of the correct bowl. Both stopped before closing. The [nine scripted sample transfers](evidence/19h/scripted-samples.json) passed on this revision. The three wine episodes ended while gripping. See the [progress tracker](plan.md#progress-tracker) for remaining work.
+**Through the Step 19I pause, 48 paid episodes used 1,904,760 reported tokens.** [Luna passed ten consecutive episodes](verification-19i.md) on `40086a8`. Milk, bowl and cream cheese passed 3/3 each. Wine passed state 0 while gripping. Wine states 1 and 2 remain untested online. The [progress tracker](plan.md#progress-tracker) records the remaining allowance.
 
 | Episodes | Report | Luna | SOL | Tokens across both models | Decisive observation |
 |---|---|---:|---:|---:|---|
@@ -15,6 +15,7 @@
 | 32–33 | [19F · Drawer bowl](verification-19f.md) | 0/1 | 0/1 | 10,788 | Luna chose correctly but depth blocked motion |
 | 34–36 | [19G · Butter](verification-19g.md) | 1/2 | 1/1 | 22,922 | Luna succeeded on state 0 and approached a pudding box on state 1 |
 | 37–38 | [19H · Bowl on a ramekin](verification-19h.md) | 0/1 | 0/1 | 22,058 | The hand obscured one of two bowls during inspection |
+| 39–48 | [19I · Milk and three samples](verification-19i.md) | 10/10 | — | 25,765 | Paused after wine state 0. All ten reached native success and nine opened the gripper. |
 
 [Full paid episode ledger (CSV)](evidence/paid-episodes.csv) · [T701-HT scripted baseline and recording](testing.md#two-arm-sensor-baseline)
 

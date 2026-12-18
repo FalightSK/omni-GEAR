@@ -305,6 +305,12 @@ export PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1 PAI_LLM_MAX_TOKENS=40
   --depth-images --out-root outputs/gate19i_01
 ```
 
+### Checking the published results
+
+Run `python -m pytest tests/unit/test_rollout_evidence.py -q` in the `pai` conda environment. It reads only versioned evidence and checks that each benchmark leg appears once in the [paid ledger](evidence/paid-episodes.csv). Include the standalone SOL report once. The embedded diagnostic is a copy. Check native success, release commands, token totals, timing, ordered sensor rows and reviewed image pairs separately. A budget pause must keep the gate incomplete.
+
+With the ignored local recordings present, `pai summarize outputs/gate19i_01/libero_object_7_leg_01 --review docs/evidence/19i/selection-review.json` applies the offline review to a recorded episode. The review file remains outside the driver. Reproduce the physics with `pai replay` in the LIBERO conda environment. Keep the original output root for a budget pause and write replay reports to fresh filenames.
+
 ## Operating surface calibration
 
 `test_libero_multitask_zero_shot_readiness` checks the tabletop, floor and kitchen configurations. Compare the world Z of the pinch center minus `ee_z_above_floor_m` to an independent depth reading on a bare patch before and after motion. Tolerance is 2 mm. The initial floor test failed at a world Z of 0.270843 m. Feedback reported 0.3058 m of height but depth measured the surface at −0.000001 m. The fixed floor plane replaces the object placement offset. All three scenes then passed.

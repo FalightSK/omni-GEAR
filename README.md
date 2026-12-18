@@ -6,19 +6,19 @@ The model selects objects from camera observations. The driver checks depth and 
 
 | Bowl to plate | Cream cheese to basket | Wine to rack |
 |---|---|---|
-| ![Bowl placement](docs/evidence/luna/bowl.gif) | ![Cream cheese placement](docs/evidence/luna/cream-cheese.gif) | ![Wine rack contact](docs/evidence/luna/wine.gif) |
+| ![Bowl placement](docs/evidence/19i/bowl.gif) | ![Cream cheese placement](docs/evidence/19i/cheese.gif) | ![Wine rack contact](docs/evidence/19i/wine.gif) |
 
-These three native successes come from different revisions. The wine episode ended before release.
+All three clips come from GPT-6 Luna on revision `40086a8`. The wine episode ended before release. The [fourth clip and state-by-state report](docs/verification-19i.md) show the previously unseen milk task.
 
 ## Verification status | 18 December 2026
 
-[Step 19H verification](docs/verification-19h.md) stopped on a new bowl-on-ramekin task. Luna chose the wrong bowl. SOL chose correctly but the arm obstructed the new view. All 16 actions replayed. The separate [nine scripted sample tests](docs/evidence/19h/scripted-samples.json) passed, with six releases.
+[Step 19I verification](docs/verification-19i.md) paused after **10 consecutive native successes**. Milk, bowl and cream cheese passed 3/3 each. Wine passed state 0 and has two untested states. Nine episodes recorded a release. The run used 25,765 tokens and all 315 actions matched in offline replay.
 
 **[Read the campaign results, costs and selected recordings](docs/rollout-report.md)**
 
 | Evaluation | Result |
 |---|---|
-| GPT-6 Luna sample tasks | Bowl, cream cheese and wine each reached 3/3 on different revisions |
+| Original GPT-6 Luna sample tasks | Bowl, cream cheese and wine each reached 3/3 on different revisions |
 | Step 19 first exposure to new tasks | 1/4 episodes passed across three tasks |
 | [Step 19A](docs/verification-19a.md) | Tomato sauce to basket failed for both Luna and SOL before grasping |
 | Step 19B | [Step 19B offline checks](docs/testing.md#step-19b-offline-transfer-checks) passed all 21 scripted placements across seven tasks, plus two additional tests on the original failed state. [Step 19B live check](docs/verification-19a.md#step-19b-live-check) on exposed tomato sauce state 0 scored Luna 0/1 and SOL 1/1. |
@@ -26,7 +26,9 @@ These three native successes come from different revisions. The wine episode end
 | [Step 19E](docs/verification-19e.md) | On the cookie box task Luna chose the wrong bowl and stopped before motion. SOL placed the correct bowl in 27 actions. |
 | [Step 19F](docs/verification-19f.md) | Both stopped before motion. The revised controller subsequently moved the correct drawer bowl in three scripted tests. All ended before release. |
 | [Step 19G](docs/verification-19g.md) | Luna 1/2 and SOL 1/1 on butter. The close-up and basket correction passed on three scripted selections. |
-| Remaining work | One frozen revision must pass all four streaks before a new T701 task |
+| [Step 19H](docs/verification-19h.md) | The gripper obscured one bowl in the ramekin task. Both models stopped before closing. |
+| [Step 19I](docs/verification-19i.md) | 10/10 attempted on one revision. The 12-episode requirement is still open. |
+| [T701-HT baseline](docs/testing.md#two-arm-sensor-baseline) | Both arms released their cubes in 3/3 scripted checks. A new autonomous simulation follows LIBERO acceptance. |
 
 GPT-6.1 SOL passed [one exposed BBQ sauce case](docs/evidence/sol/bbq-state-0.gif) with the 512-pixel front view. The earlier Luna runs used 256 pixels. See the [improvement plan](docs/plan.md#step-19a-unseen-task-failure-analysis) for the comparison limits and next tests. The original wine runs reached native success before release. See the [active plan](docs/plan.md) for acceptance criteria and [handoff](docs/handoff.md) for the next evaluation.
 

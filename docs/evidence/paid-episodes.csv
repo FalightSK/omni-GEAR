@@ -37,3 +37,13 @@ episode,step,model,task,init_state_index,native_success,release_actions,model_ac
 36,19G,gpt-6.1-sol,libero_object/6,1,true,1,38,378,environment_ended,25.962,3563.85,420.14,2585,1856937,19g/sol/bench_summary.json,1
 37,19H,gpt-6-luna,libero_spatial/5,0,false,0,12,120,token_budget_exhausted,49.664,9072.08,971.2,15211,1872148,19h/luna-and-check.json,1
 38,19H,gpt-6.1-sol,libero_spatial/5,0,false,0,4,39,finished_by_client,29.991,6008.22,1158.48,6847,1878995,19h/sol/bench_summary.json,1
+39,19I,gpt-6-luna,libero_object/7,0,true,1,35,350,environment_ended,21.783,2281.72,413.88,2710,1881705,19i/luna-and-check.json,1
+40,19I,gpt-6-luna,libero_object/7,1,true,1,36,360,environment_ended,22.101,1878.87,431.7,2717,1884422,19i/luna-and-check.json,2
+41,19I,gpt-6-luna,libero_object/7,2,true,1,37,370,environment_ended,23.552,2380.36,431.33,2698,1887120,19i/luna-and-check.json,3
+42,19I,gpt-6-luna,libero_spatial/0,0,true,1,21,209,environment_ended,26.781,1922.05,1011.07,2498,1889618,19i/luna-and-check.json,4
+43,19I,gpt-6-luna,libero_spatial/0,1,true,1,21,210,environment_ended,26.057,2047.05,966.97,2484,1892102,19i/luna-and-check.json,5
+44,19I,gpt-6-luna,libero_spatial/0,2,true,1,23,229,environment_ended,28.895,2252.51,983.55,2483,1894585,19i/luna-and-check.json,6
+45,19I,gpt-6-luna,libero_object/1,0,true,1,35,350,environment_ended,23.221,2428.16,436.64,2587,1897172,19i/luna-and-check.json,7
+46,19I,gpt-6-luna,libero_object/1,1,true,1,35,350,environment_ended,21.904,1696.05,441.96,2588,1899760,19i/luna-and-check.json,8
+47,19I,gpt-6-luna,libero_object/1,2,true,1,35,350,environment_ended,22.2,2331.62,414.76,2592,1902352,19i/luna-and-check.json,9
+48,19I,gpt-6-luna,libero_90/27,0,true,0,37,369,environment_ended,25.063,1879.72,510.15,2408,1904760,19i/luna-and-check.json,10

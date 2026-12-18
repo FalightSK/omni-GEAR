@@ -1,6 +1,6 @@
 # Project Objective
 
-**Milestone 1 achieved.** The [Luna report](rollout-report.md) records native bowl placement success. The [current gate](plan.md#frozen-acceptance-protocol) requires one frozen policy to pass three consecutive states on each of three distinct sample scenes and a fresh task. The next target is a new dual-arm task on the installed reBot T701-HT simulator.
+**Milestone 1 achieved.** The [Luna report](rollout-report.md) records native bowl placement success. The [current gate](plan.md#frozen-acceptance-protocol) requires one frozen policy to pass three consecutive states on each of three distinct sample scenes and a fresh task. [Step 19I](verification-19i.md) reached ten consecutive successes before a budget pause. The next target after acceptance is a new dual-arm task on the installed reBot T701-HT simulator.
 
 ## Goal statement
 
