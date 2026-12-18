@@ -1,0 +1,60 @@
+{
+  "revision": "db1f0bfb8758589617c46ef53faf9cc867fcafac",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_goal/4",
+      "state": 0,
+      "actions_sha256": "3ef2c355fa2be0edb322fadd86f78c5bef0017ca00d07e2f938ac7e41ac20ef1",
+      "verified_images": 20,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "unresolved_selection",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 818,
+            "completion_tokens": 32,
+            "total_tokens": 850
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"I\",\"alternative\":\"G\",\"destination\":\"K\",\"cue\":\"shallow metal bowl with a mottled silver interior and dark outer rim, just left of the blue rectangular item\",\"contrast\":\"the nearby darker bowl has a smoother, almost black interior rather than the chosen bowl's speckled silver inside\",\"under_source\":\"bare wooden tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1970,
+            "completion_tokens": 87,
+            "total_tokens": 2057
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"H\",\"alternative\":\"G\",\"destination\":\"K\",\"cue\":\"the mottled silver bowl resting on the tabletop beside the green bottle and above the red-rimmed plate\",\"contrast\":\"the nearby darker bowl at G has a mostly dark interior, unlike this bowl's bright speckled interior\",\"under_source\":\"bare wooden tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2886,
+            "completion_tokens": 85,
+            "total_tokens": 2971
+          }
+        }
+      ]
+    }
+  ]
+}

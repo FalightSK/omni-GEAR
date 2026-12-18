@@ -139,3 +139,15 @@ All 12 strict replays matched. The [decision replays](evidence/31e/reproduction.
 [The revised dialogue](decisions.md#d-090---separate-pickup-geometry-from-final-placement) asks how the robot should grip the source and where the object must end up. A description of what lies below the source is separate. Rephrasing that description cannot override conflicting measurements. A low, narrow destination that resembles a second thin object requires another decision before placement. A wider tray can have the same height without triggering that check.
 
 The [three scripted checks](evidence/31e/role-regressions.json) supplied the failed physical choices again. In each case four actions cleared the view, then the driver refused the conflicting proposal without moving. For Cream Cheese the test ended with both packages untouched and a native failure. Scripted corrections for Wine and the cabinet reached native success in 37 and 35 total actions. The three tests passed their respective assertions. None supplies evidence of live model recognition.
+
+
+## Live results with separate pickup and placement decisions
+
+[Revision db1f0bf](evidence/31f/protocol.json) passed the primary tests 15/15 with 24 Luna calls, 528 bounded actions and 32,951 tokens. Each LIBERO episode took two calls. Each unperturbed two-arm episode took one. The Wine runs ended with the hand closed. Moving supports passed 3/3 with 10,245 tokens. Both hands verified persistence on each run. The [changed target](evidence/31f/order-control.json) passed separately at 1,319 tokens.
+
+The [exposed cabinet regression](evidence/31f/regression31f_a_cabinet/choices.json) stopped after the survey at 5,878 tokens. In the refreshed image, patch I was entirely inside H. Their measured heights agreed within 0.2 mm. Luna initially chose I, then H, the verified bowl rim. Both selections named G as the rival. That point was on the robot. The tool offered G even though the evidence check rejected it. No contact followed.
+
+All 20 strict replays matched. The 20 episodes together used 50,393 tokens. The independent LIBERO candidate and authored T701 challenge remained sealed while correcting the discrepancy between offered and admissible comparisons.
+
+
+The [decision replays](evidence/31f/reproduction.json) reproduced all 686 commands from 34 recorded replies and all 20 outcomes.

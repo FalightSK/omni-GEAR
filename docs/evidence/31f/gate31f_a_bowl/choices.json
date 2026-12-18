@@ -1,0 +1,128 @@
+{
+  "revision": "db1f0bfb8758589617c46ef53faf9cc867fcafac",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 0,
+      "actions_sha256": "9e13b1cdd775cbdb93852b57eea32be719bbc59cf998caf583dae4935714159e",
+      "verified_images": 88,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 829,
+            "completion_tokens": 32,
+            "total_tokens": 861
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"E between A and H\",\"alternative\":\"D\",\"destination\":\"H\",\"cue\":\"dark speckled ceramic bowl, between the small silver ramekin A and red-rimmed plate H\",\"contrast\":\"D is the other dark speckled bowl near B; target is positioned directly between A and H\",\"under_source\":\"tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1809,
+            "completion_tokens": 87,
+            "total_tokens": 1896
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 1,
+      "actions_sha256": "4dd4954f76779340b8ef989f19c5d656678886a2a4fb56effe25471def512318",
+      "verified_images": 88,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 826,
+            "completion_tokens": 32,
+            "total_tokens": 858
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"E between B and H\",\"alternative\":\"C\",\"destination\":\"H\",\"cue\":\"dark gray speckled small akita bowl\",\"contrast\":\"C is the similar dark speckled bowl on the far upper right; E is immediately right of the book and below B, while C is above-right\",\"under_source\":\"wood tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1808,
+            "completion_tokens": 86,
+            "total_tokens": 1894
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 2,
+      "actions_sha256": "fdee5520f8c02029575aab9044d0ca75b6c526038d9aedf01f9db11ddd2c354a",
+      "verified_images": 96,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 828,
+            "completion_tokens": 32,
+            "total_tokens": 860
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"D between B and G\",\"destination\":\"G\",\"alternative\":\"C\",\"cue\":\"Dark speckled black Akita bowl, below the small silver ramekin and above the red-ringed plate; letter D.\",\"contrast\":\"C is also dark and speckled, but it is the rightmost bowl; D is the lower bowl directly between the ramekin B and plate G.\",\"under_source\":\"tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1777,
+            "completion_tokens": 102,
+            "total_tokens": 1879
+          }
+        }
+      ]
+    }
+  ]
+}

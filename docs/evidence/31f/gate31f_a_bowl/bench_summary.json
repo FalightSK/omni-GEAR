@@ -1,0 +1,630 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_spatial/0",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "depth_images": true,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 3,
+  "success_rate": 1.0,
+  "successes": 3,
+  "mean_model_actions": 21.7,
+  "mean_tokens": 2749.3,
+  "mean_vlm_ms": 2013.9,
+  "mean_sim_ms": 1130.68,
+  "total_wall_seconds": 91.6,
+  "stop_reasons": {
+    "environment_ended": 3
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_spatial/0",
+      "dir": "outputs/gate31f_a_bowl/leg_01",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 21,
+      "native_steps": 209,
+      "wall_seconds": 31.382,
+      "total_tokens": 2757,
+      "mean_vlm_ms": 2006.38,
+      "mean_sim_ms": 1200.19,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 12,
+      "requests": 2,
+      "prompt_sha256": "97c039475184917f98f823a644a906bf03b432888e88ba8238f8615ab5e4fc62",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 10,
+            "source": "E",
+            "destination": "H",
+            "cue": "dark speckled ceramic bowl, between the small silver ramekin A and red-rimmed plate H",
+            "alternative": "D",
+            "support_cue": null,
+            "contrast": "D is the other dark speckled bowl near B; target is positioned directly between A and H",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "raised ring",
+                "height_m": 0.0426,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2317
+              },
+              "B": {
+                "shape": "raised ring",
+                "height_m": 0.0509,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2234
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 0.0253,
+                "window_px": 9
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0505,
+                "window_px": 7,
+                "ee_z_above_top_m": 0.2238
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.0509,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2234
+              },
+              "F": {
+                "shape": "structure",
+                "height_m": 0.2267,
+                "window_px": 31
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.0194,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2549
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2554
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "E"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.0509,
+              "width_m": 0.10627,
+              "jaw_travel_m": 0.041085
+            },
+            "stage": "release attempted"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "1db39ab8b571d7614390318d0c729309bf29494b8eb413bdb3296a3c09c0452c",
+            "schemas_sha256": "3c70550ae210d512ba6bda4a3bafde949c16335ff699dfbc3e83171bf1787a56",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19924,
+            "turn": 1,
+            "total_tokens": 861
+          },
+          {
+            "prompt_sha256": "d4a62342a6df1a5c9c093f8f7357a92fd9453a0f3725ae09916b26e8436619d2",
+            "schemas_sha256": "8985bbebc6f5e8dbf7cd85a2762d7a48297828eb0a1f9ee0e4eed14a6fc211a9",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38680,
+            "turn": 2,
+            "total_tokens": 1896
+          }
+        ],
+        "tokens_through_request": 2757,
+        "tokens_after_request": 0,
+        "actions_before_request": 0,
+        "actions_from_request": 21,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 9,
+        "close": 2,
+        "transport": 9,
+        "release": 1
+      },
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "localize": 861,
+        "transfer": 1896
+      }
+    },
+    {
+      "leg": 2,
+      "init_state_index": 1,
+      "task": "libero_spatial/0",
+      "dir": "outputs/gate31f_a_bowl/leg_02",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 21,
+      "native_steps": 210,
+      "wall_seconds": 31.692,
+      "total_tokens": 2752,
+      "mean_vlm_ms": 2049.78,
+      "mean_sim_ms": 1207.97,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 12,
+      "requests": 2,
+      "prompt_sha256": "97c039475184917f98f823a644a906bf03b432888e88ba8238f8615ab5e4fc62",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 10,
+            "source": "E",
+            "destination": "H",
+            "cue": "dark gray speckled small akita bowl",
+            "alternative": "C",
+            "support_cue": null,
+            "contrast": "C is the similar dark speckled bowl on the far upper right; E is immediately right of the book and below B, while C is above-right",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.8357,
+                "window_px": 21
+              },
+              "B": {
+                "shape": "raised ring",
+                "height_m": 0.0424,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2316
+              },
+              "C": {
+                "shape": "raised ring",
+                "height_m": 0.051,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2231
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 0.0243,
+                "window_px": 9
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.0505,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2235
+              },
+              "F": {
+                "shape": "structure",
+                "height_m": 0.2267,
+                "window_px": 31
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.0194,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2546
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.0189,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2551
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "E"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.0505,
+              "width_m": 0.10653,
+              "jaw_travel_m": 0.041069
+            },
+            "stage": "release attempted"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "1db39ab8b571d7614390318d0c729309bf29494b8eb413bdb3296a3c09c0452c",
+            "schemas_sha256": "3c70550ae210d512ba6bda4a3bafde949c16335ff699dfbc3e83171bf1787a56",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19919,
+            "turn": 1,
+            "total_tokens": 858
+          },
+          {
+            "prompt_sha256": "bc6e0a5ace5c528ea722a20f6da366e178491859a21926b2b8ac645f2a012545",
+            "schemas_sha256": "b3d0115e9f4c914eddca08a0717924f220be5f0ea4969d41417bd879ff907a96",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38696,
+            "turn": 2,
+            "total_tokens": 1894
+          }
+        ],
+        "tokens_through_request": 2752,
+        "tokens_after_request": 0,
+        "actions_before_request": 0,
+        "actions_from_request": 21,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 9,
+        "close": 2,
+        "transport": 9,
+        "release": 1
+      },
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "localize": 858,
+        "transfer": 1894
+      }
+    },
+    {
+      "leg": 3,
+      "init_state_index": 2,
+      "task": "libero_spatial/0",
+      "dir": "outputs/gate31f_a_bowl/leg_03",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 23,
+      "native_steps": 229,
+      "wall_seconds": 28.55,
+      "total_tokens": 2739,
+      "mean_vlm_ms": 1985.54,
+      "mean_sim_ms": 983.89,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 12,
+      "requests": 2,
+      "prompt_sha256": "97c039475184917f98f823a644a906bf03b432888e88ba8238f8615ab5e4fc62",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 10,
+            "source": "D",
+            "destination": "G",
+            "cue": "Dark speckled black Akita bowl, below the small silver ramekin and above the red-ringed plate; letter D.",
+            "alternative": "C",
+            "support_cue": null,
+            "contrast": "C is also dark and speckled, but it is the rightmost bowl; D is the lower bowl directly between the ramekin B and plate G.",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.5721,
+                "window_px": 19
+              },
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.5076,
+                "window_px": 17
+              },
+              "C": {
+                "shape": "raised ring",
+                "height_m": 0.0509,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2363
+              },
+              "D": {
+                "shape": "raised ring",
+                "height_m": 0.0518,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2354
+              },
+              "E": {
+                "shape": "structure",
+                "height_m": 0.2267,
+                "window_px": 31
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.0194,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2678
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.0188,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2685
+              },
+              "H": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 21
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "D"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "G"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.0518,
+              "width_m": 0.1066,
+              "jaw_travel_m": 0.041086
+            },
+            "stage": "release attempted"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "1db39ab8b571d7614390318d0c729309bf29494b8eb413bdb3296a3c09c0452c",
+            "schemas_sha256": "3c70550ae210d512ba6bda4a3bafde949c16335ff699dfbc3e83171bf1787a56",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19921,
+            "turn": 1,
+            "total_tokens": 860
+          },
+          {
+            "prompt_sha256": "4c154066c93a712a6e7ea4d5509a33c4d4eaeb6b8beff73d9529420bb5a26aa5",
+            "schemas_sha256": "1b13b8c857fc57e3f309d5a8686281c6fa26d9dad527049309e4edf84b595eef",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38615,
+            "turn": 2,
+            "total_tokens": 1879
+          }
+        ],
+        "tokens_through_request": 2739,
+        "tokens_after_request": 0,
+        "actions_before_request": 0,
+        "actions_from_request": 23,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 9,
+        "close": 2,
+        "transport": 11,
+        "release": 1
+      },
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "localize": 860,
+        "transfer": 1879
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 27,
+    "close": 6,
+    "transport": 29,
+    "release": 3
+  },
+  "phase_turns": {
+    "localize": 3,
+    "transfer": 3
+  },
+  "phase_tokens": {
+    "localize": 2579,
+    "transfer": 5669
+  },
+  "required_per_task": 3,
+  "streak_passed": true
+}
