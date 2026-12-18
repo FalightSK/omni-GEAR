@@ -1,6 +1,6 @@
 # omni-GEAR | LIBERO rollout report
 
-**Historical ledger.** The 22 runs below document the initial Luna campaign. See [the center-bowl verification](verification-19d.md) for the later zero-action failure and sensor corrections. The [progress tracker](plan.md#progress-tracker) records the current status.
+**Historical ledger.** The 22 runs below document the initial Luna campaign. The [center-bowl verification](verification-19d.md) and [bowl on a cookie box](verification-19e.md) cover subsequent holdouts and sensor corrections. The [progress tracker](plan.md#progress-tracker) records the current status.
 
 [Step 19B live check](verification-19a.md#step-19b-live-check) on exposed tomato sauce state 0 scored Luna 0/1 and SOL 1/1.
 

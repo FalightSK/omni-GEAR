@@ -1,10 +1,10 @@
 # omni-GEAR handoff | 18 December 2026
 
-Start with the [progress tracker](plan.md#progress-tracker), [verification report](verification-19d.md) and [test protocol](testing.md#step-19e-preregistration). Contract v1.5 remains in force. The [original 22-episode ledger](evidence/luna/episodes.csv) covers Luna only. Full local transcripts and replay inputs stay under ignored `outputs/`.
+Start with the [progress tracker](plan.md#progress-tracker), [verification report](verification-19e.md) and [test protocol](testing.md#step-19e-preregistration). Contract v1.5 remains in force. The [original 22-episode ledger](evidence/luna/episodes.csv) covers Luna only. Full local transcripts and replay inputs stay under ignored `outputs/`.
 
 ## Resume point
 
-The most recent paid check used `libero_spatial/2`. Both models identified the correct source and failed before motion because the overhead index merged two candidates. The [report](verification-19d.md) contains the original and revised views. Treat this holdout as exposed. Commit `d41e21f` reserves the next one.
+The [latest paid check](verification-19e.md) used `libero_spatial/3`. Luna chose the wrong bowl and stopped before motion. SOL passed. Both this task and [the center-bowl task](verification-19d.md) are exposed. Check the progress tracker for the next reservation.
 
 ## Invariants
 

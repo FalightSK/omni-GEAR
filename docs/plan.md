@@ -1,6 +1,6 @@
 # Active Execution Plan — GPT-GEAR Reset, Zero-Shot Core, and Real-Time Simulation
 
-[Step 19D](verification-19d.md) exposed an ambiguous overhead index. Luna and SOL both stopped before motion. [Step 19E](testing.md#step-19e-preregistration) separates those targets and corrects orientation and jaw feedback. The [frozen acceptance protocol](#frozen-acceptance-protocol) requires 12 consecutive native successes with the same revision, followed by a separate reBot T701-HT simulation.
+[Step 19E](verification-19e.md) stopped on the bowl-on-package holdout. Luna chose the bowl on a cabinet and stopped before motion. SOL placed the correct bowl. The [frozen acceptance protocol](#frozen-acceptance-protocol) requires 12 consecutive native successes with the same revision, followed by a separate reBot T701-HT simulation.
 
 Status: **Approved plan (2026-12-13)** — supersedes the `guided_close` / `guided_release` trajectory (D-040..D-045).  
 This file is the **active progress tracker**; `docs/roadmap.md` is kept as a frozen historical archive.
@@ -41,11 +41,12 @@ This file is the **active progress tracker**; `docs/roadmap.md` is kept as a fro
 | **19D.3** | Refresh evidence and reserve actions | offline passed | A single visible front crop was being dropped. Keep it and remeasure up to five regions after wrist motion. Allow a 45 mm step within the advertised bounds for stable, centered top grasps. Cream cheese passed 3/3 scripted selections in 36 actions each and 19–20 depth reads. State 0 previously needed all 40 actions. Ruff clean and 196 fast checks passed. |
 | **19D.4** | Make recovery available with the right tools | targeted checks passed | A blocked view previously suggested an unavailable survey. One budgeted refresh followed by a new scripted selection completed wine state 0 in 36 actions. Short motion probes retain direct tools. All 12 stationary controls passed again, Ruff clean, 198 fast and 6 T701 baseline checks passed. |
 | **19D.5** | [Freeze the four-task policy](testing.md#step-19d-preregistration) | offline passed | On the frozen code, Ruff passed, 198 unit/mock tests passed, all 53 LIBERO tests passed in four disjoint groups and all 6 T701 baseline tests passed. The 28 indexed LIBERO checks use scripted selections. No paid calls during development. |
-| **Step 19E** | Separate adjacent targets and verify the whole transfer | preregistered | Reserve the next unused index `libero_spatial/3` before inspecting its instruction or images. No matches in tracked files or local results. The scene family is familiar. Resolve the four reproductions and repeat the full offline gate before paying for verification. |
+| **Step 19E** | [Bowl on a cookie box](verification-19e.md) | failed before motion | Reserved in `d41e21f`, run on `f42d938`. Luna 0/1, SOL 1/1. The cabinet and its bowl were mistaken for a box and bowl. One failed state, one conditional check and 23,832 tokens. Retire `libero_spatial/3`. |
 | **19E.1** | Replay an abstention | offline passed | [Sensor replay](evidence/19d/sensors.json) reproduced all eight initial frames and 16 depth queries with zero drift on both failed 19D episodes. Ruff clean, 200 fast and 6 T701 tests passed. |
 | **19E.2** | Check sensor frames and jaw motion (D-072) | offline passed | The independent wrist camera failed 3/3 rotation checks before the correction and passed 3/3 afterward. The bounded servo now waits for explicit gripper goals and measures both slides. Ruff clean and 219 fast tests passed. |
 | **19E.3** | Separate targets, verify route and recheck grasp (D-073) | targeted checks passed | [Revised index](verification-19d.md#step-19e-offline-follow-up). The formerly merged target is independently selectable. Three exposed states reached native success in scripted checks. Two grip changes were recovered with a vertical check. Three cream cheese states took 35 actions each. Ruff clean, 232 fast tests and 6 T701 baseline tests passed. |
 | **19E.4** | [Freeze and verify the registered policy](testing.md#step-19e-preregistration) | offline passed | Ruff clean, 232 unit/mock, 60 distinct LIBERO checks in four groups (13, 20, 12 and 15) and 6 T701-HT checks passed. The 32 scripted indexed transfers include all four previous reproductions. The [file and prompt hashes](evidence/19e/fingerprints.json) matched before exposure. |
+| **Step 19F** | Support relationships and bounded reconsideration | preregistered | Reserve unused `libero_spatial/4` by index before inspecting its instruction, geometry or images. No matches in tracked files, Git history or local results. This is a new task within a familiar family. |
 | **T701 baseline extension** | Two-arm RGB-D selection and transfer (D-070) | offline | Existing task only. Three distinct simulated states passed with scripted view assignments in 32, 29 and 31 actions. Ruff clean, 191 fast and 6 T701 tests passed. The new task remains separate. |
 | **Step 20** | New reBot T701 task | pending | Begin after all four LIBERO tasks pass three consecutive states each. |
 
@@ -223,7 +224,7 @@ Luna runs first with 75,000 tokens per episode. Run SOL once with 150,000 tokens
 
 Step 19D starts at 27 paid episodes. The approved ceiling is 43 total and 1,275,000 additional tokens. Reserve 12 Luna LIBERO episodes at 75,000 each, one 150,000-token SOL check and three T701-HT episodes at 75,000 each. Stop a streak at the first failure. See the [verification command](testing.md#conditional-sol-verification).
 
-After Step 19D, 29 episodes have used 1,799,395 tokens overall. The revised ceiling is 49 paid episodes and the additional token limit remains 1,275,000 from episode 28 onward. The 20 remaining episodes share 1,262,980 tokens. Before each new launch check both remaining allowances against the full possible spend.
+After Step 19E, 31 episodes have used 1,823,227 tokens overall. The revised ceiling is 49 paid episodes and the additional token limit remains 1,275,000 from episode 28 onward. The 18 remaining episodes share 1,239,148 tokens. Before each new launch check both remaining allowances against the full possible spend.
 
 #### Frozen acceptance protocol
 

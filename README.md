@@ -12,7 +12,7 @@ These three native successes come from different revisions. The wine episode end
 
 ## Verification status | 18 December 2026
 
-[Step 19D verification](docs/verification-19d.md) stopped before motion on the center-bowl holdout. The original view gave the plate and a second bowl one letter. Luna and the single SOL diagnostic each scored 0/1. The report preserves the original view alongside the revised one.
+[Step 19E verification](docs/verification-19e.md) stopped on the first holdout. Luna selected the bowl on the cabinet and took no actions. SOL selected the bowl on the cookie package and reached native success on release in 27 actions. The report includes both views, a GIF and offline replays.
 
 **[Read the rollout report with six GIFs and all 22 results](docs/rollout-report.md)**
 
@@ -22,6 +22,7 @@ These three native successes come from different revisions. The wine episode end
 | Step 19 first exposure to new tasks | 1/4 episodes passed across three tasks |
 | [Step 19A](docs/verification-19a.md) | Tomato sauce to basket failed for both Luna and SOL before grasping |
 | Step 19B | [Step 19B offline checks](docs/testing.md#step-19b-offline-transfer-checks) passed all 21 scripted placements across seven tasks, plus two additional tests on the original failed state. [Step 19B live check](docs/verification-19a.md#step-19b-live-check) on exposed tomato sauce state 0 scored Luna 0/1 and SOL 1/1. |
+| [Step 19D](docs/verification-19d.md) | A plate and bowl shared one letter. Both models stopped before motion. The report shows the revised index. |
 | Remaining work | One frozen revision must pass all four streaks before a new T701 task |
 
 GPT-6.1 SOL passed [one exposed BBQ sauce case](docs/evidence/sol/bbq-state-0.gif) with the 512-pixel front view. The earlier Luna runs used 256 pixels. See the [improvement plan](docs/plan.md#step-19a-unseen-task-failure-analysis) for the comparison limits and next tests. The original wine runs reached native success before release. See the [active plan](docs/plan.md) for acceptance criteria and [handoff](docs/handoff.md) for the next evaluation.
