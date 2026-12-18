@@ -1,0 +1,170 @@
+{
+  "revision": "e8db5e6be8115a92d0ca8a97f68bd786dc442cbb",
+  "records": [
+    {
+      "env": "t701",
+      "task": "t701_sort_pads",
+      "state": 0,
+      "actions_sha256": "3a1482a88b782203efccade6ab6ff3659b57c034a926cc785116aed70cb16d0c",
+      "verified_images": 180,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1947,
+            "completion_tokens": 12,
+            "total_tokens": 1959
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1976,
+            "completion_tokens": 12,
+            "total_tokens": 1988
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\": \"birdview\", \"region\": {\"x0\": 80, \"y0\": 105, \"x1\": 112, \"y1\": 138}}"
+            },
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\": \"birdview\", \"region\": {\"x0\": 145, \"y0\": 128, \"x1\": 177, \"y1\": 160}}"
+            },
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\": \"birdview\", \"region\": {\"x0\": 285, \"y0\": 402, \"x1\": 320, \"y1\": 437}}"
+            },
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\": \"birdview\", \"region\": {\"x0\": 320, \"y0\": 402, \"x1\": 352, \"y1\": 438}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2005,
+            "completion_tokens": 168,
+            "total_tokens": 2173
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2223,
+            "completion_tokens": 12,
+            "total_tokens": 2235
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":4,\"steps\":[{\"op\":\"pick\",\"arm\":\"robot0\",\"region\":\"C\"},{\"op\":\"place\",\"arm\":\"robot0\",\"region\":\"A\"},{\"op\":\"pick\",\"arm\":\"robot1\",\"region\":\"D\"},{\"op\":\"place\",\"arm\":\"robot1\",\"region\":\"B\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2223,
+            "completion_tokens": 74,
+            "total_tokens": 2297
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":4,\"steps\":[{\"op\":\"pick\",\"arm\":\"robot0\",\"region\":\"C\"},{\"op\":\"place\",\"arm\":\"robot0\",\"region\":\"A\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2404,
+            "completion_tokens": 48,
+            "total_tokens": 2452
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2245,
+            "completion_tokens": 12,
+            "total_tokens": 2257
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":6,\"steps\":[{\"op\":\"pick\",\"arm\":\"robot0\",\"region\":\"B\"},{\"op\":\"place\",\"arm\":\"robot0\",\"region\":\"A\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2251,
+            "completion_tokens": 48,
+            "total_tokens": 2299
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2198,
+            "completion_tokens": 12,
+            "total_tokens": 2210
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":7,\"steps\":[{\"op\":\"pick\",\"arm\":\"robot1\",\"region\":\"C\"},{\"op\":\"place\",\"arm\":\"robot1\",\"region\":\"A\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2164,
+            "completion_tokens": 48,
+            "total_tokens": 2212
+          }
+        }
+      ]
+    }
+  ]
+}

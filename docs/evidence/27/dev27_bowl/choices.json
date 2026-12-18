@@ -1,0 +1,116 @@
+{
+  "revision": "e8db5e6be8115a92d0ca8a97f68bd786dc442cbb",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 0,
+      "actions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "verified_images": 4,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1603,
+            "completion_tokens": 12,
+            "total_tokens": 1615
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":2,\"grasp\":\"top\",\"support\":\"surface\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2013,
+            "completion_tokens": 30,
+            "total_tokens": 2043
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2442,
+            "completion_tokens": 12,
+            "total_tokens": 2454
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":4,\"steps\":[{\"op\":\"pick\",\"arm\":\"robot0\",\"region\":\"D\"},{\"op\":\"place\",\"arm\":\"robot0\",\"region\":\"H\"}],\"grasp\":\"top\",\"cue\":\"the dark speckled black bowl at D, between the gray ramekin E and the red-rimmed plate H\",\"alternative\":\"E\",\"contrast\":\"D is the deep dark speckled bowl, unlike the small bright silver cylindrical ramekin at E\",\"support_cue\":\"place the bowl centered on the flat surface of the red-rimmed plate H\",\"between\":[\"E\",\"H\"]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2471,
+            "completion_tokens": 135,
+            "total_tokens": 2606
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":4,\"grasp\":\"top\",\"support\":\"surface\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2685,
+            "completion_tokens": 30,
+            "total_tokens": 2715
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2411,
+            "completion_tokens": 12,
+            "total_tokens": 2423
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":5,\"steps\":[{\"op\":\"pick\",\"arm\":\"robot0\",\"region\":\"D\"},{\"op\":\"place\",\"arm\":\"robot0\",\"region\":\"H\"}],\"grasp\":\"top\",\"cue\":\"the dark speckled bowl at D, the middle bowl between ramekin E and red-rimmed plate H\",\"alternative\":\"B\",\"contrast\":\"D is the lower-middle dark bowl, unlike the bright silver ramekin E or the separate upper-right bowl B\",\"support_cue\":\"set the bowl centered on the open interior of red-rimmed plate H\",\"between\":[\"E\",\"H\"]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2411,
+            "completion_tokens": 135,
+            "total_tokens": 2546
+          }
+        }
+      ]
+    }
+  ]
+}

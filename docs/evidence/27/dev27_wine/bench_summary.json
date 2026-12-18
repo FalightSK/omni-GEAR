@@ -1,0 +1,394 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_90/27",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 4.0,
+  "mean_tokens": 33869.0,
+  "mean_vlm_ms": 1427.76,
+  "mean_sim_ms": 480.0,
+  "total_wall_seconds": 25.7,
+  "stop_reasons": {
+    "token_budget_exhausted": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_90/27",
+      "dir": "outputs/dev27_wine/leg_01",
+      "success": false,
+      "stop_reason": "token_budget_exhausted",
+      "model_actions": 4,
+      "native_steps": 39,
+      "wall_seconds": 25.699,
+      "total_tokens": 33869,
+      "mean_vlm_ms": 1427.76,
+      "mean_sim_ms": 480.0,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [],
+        "requests": [
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 24564,
+            "turn": 1,
+            "total_tokens": 1603
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 41377,
+            "turn": 2,
+            "total_tokens": 2027
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42723,
+            "turn": 3,
+            "total_tokens": 2391
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 43361,
+            "turn": 4,
+            "total_tokens": 2508
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 43647,
+            "turn": 5,
+            "total_tokens": 2582
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42653,
+            "turn": 6,
+            "total_tokens": 2261
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42653,
+            "turn": 7,
+            "total_tokens": 2261
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42653,
+            "turn": 8,
+            "total_tokens": 2261
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42939,
+            "turn": 9,
+            "total_tokens": 2335
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42653,
+            "turn": 10,
+            "total_tokens": 2261
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42656,
+            "turn": 11,
+            "total_tokens": 2261
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42657,
+            "turn": 12,
+            "total_tokens": 2261
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42944,
+            "turn": 13,
+            "total_tokens": 2335
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42655,
+            "turn": 14,
+            "total_tokens": 2261
+          },
+          {
+            "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 42657,
+            "turn": 15,
+            "total_tokens": 2261
+          }
+        ],
+        "tokens_through_request": 33869,
+        "tokens_after_request": 0,
+        "actions_before_request": 4,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 4
+      },
+      "phase_turns": {
+        "observe": 4,
+        "localize": 11
+      },
+      "phase_tokens": {
+        "observe": 8855,
+        "localize": 25014
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 4
+  },
+  "phase_turns": {
+    "observe": 4,
+    "localize": 11
+  },
+  "phase_tokens": {
+    "observe": 8855,
+    "localize": 25014
+  },
+  "required_per_task": 1,
+  "streak_passed": false
+}

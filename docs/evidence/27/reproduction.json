@@ -1,0 +1,62 @@
+[
+  {
+    "source": "docs/evidence/27/dev27_bowl",
+    "task": "libero_spatial/0",
+    "state": 0,
+    "actions": 0,
+    "exact_actions": true,
+    "turns": 7,
+    "exhausted": false,
+    "stop": null,
+    "success": false,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/27/dev27_wine",
+    "task": "libero_90/27",
+    "state": 0,
+    "actions": 4,
+    "exact_actions": true,
+    "turns": 15,
+    "exhausted": false,
+    "stop": "token_budget_exhausted",
+    "success": false,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/27/dev27_cheese",
+    "task": "libero_object/1",
+    "state": 0,
+    "actions": 35,
+    "exact_actions": true,
+    "turns": 8,
+    "exhausted": false,
+    "stop": null,
+    "success": true,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/27/dev27_box",
+    "task": "t701_box_on_box",
+    "state": 0,
+    "actions": 30,
+    "exact_actions": true,
+    "turns": 7,
+    "exhausted": false,
+    "stop": "token_budget_exhausted",
+    "success": false,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/27/dev27_sort",
+    "task": "t701_sort_pads",
+    "state": 0,
+    "actions": 40,
+    "exact_actions": true,
+    "turns": 10,
+    "exhausted": false,
+    "stop": null,
+    "success": false,
+    "matched": true
+  }
+]

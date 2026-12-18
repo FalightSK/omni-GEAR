@@ -57,3 +57,8 @@ episode,step,model,task,init_state_index,native_success,release_actions,model_ac
 56,23,gpt-6-luna,t701_box_on_box,1,false,0,0,0,token_budget_exhausted,15.141,2016.21,,31774,2024875,23/bench_summary.json,2
 57,25,gpt-6-luna,t701_box_on_box,0,false,0,0,0,token_budget_exhausted,23.632,3753.31,,17850,2042725,25/bench_summary.json,1
 58,25,gpt-6.1-sol,t701_box_on_box,0,true,2,45,900,environment_ended,9.96,4824.13,5.48,1312,2044037,25/sol/bench_summary.json,1
+59,27,gpt-6-luna,t701_box_on_box,0,false,0,30,600,token_budget_exhausted,19.178,1999.84,5.61,16174,2060211,27/dev27_box/bench_summary.json,1
+60,27,gpt-6-luna,libero_spatial/0,0,false,0,0,0,finished_by_client,12.435,1548.22,,16402,2076613,27/dev27_bowl/bench_summary.json,1
+61,27,gpt-6-luna,t701_sort_pads,0,false,1,40,800,finished_by_client,24.922,1870.23,2.8,22082,2098695,27/dev27_sort/bench_summary.json,1
+62,27,gpt-6-luna,libero_90/27,0,false,0,4,39,token_budget_exhausted,25.699,1427.76,480.0,33869,2132564,27/dev27_wine/bench_summary.json,1
+63,27,gpt-6-luna,libero_object/1,0,true,1,35,350,environment_ended,33.241,1669.65,450.42,17921,2150485,27/dev27_cheese/bench_summary.json,1
