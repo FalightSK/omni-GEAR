@@ -31,6 +31,8 @@ The three LIBERO samples use separate table, floor and kitchen scenes. Milk was 
 
 The robot must move the requested base to the green square, release it and measure its new position before moving the second box. The [controlled comparisons](docs/verification-23.md#controlled-comparisons) independently swap the colors, goal and order. The [coverage table](docs/testing.md#capability-coverage) explains which tasks test distinct abilities.
 
+Repeating the successful 45 commands failed all three changes. With scripted choices and fresh measurements, the controller also passed [three trials with different box heights](docs/verification-23.md#changing-the-box-heights). These checks cover motion after selection.
+
 ### Two-arm sorting
 
 ![Luna lifts both cubes and releases each onto a matching pad while the wrist cameras track the grasps](docs/evidence/20/sort-1.gif)

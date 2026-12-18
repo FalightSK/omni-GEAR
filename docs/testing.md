@@ -377,6 +377,8 @@ The current scripted tests check the first request under a 57,000-token budget o
 
 Run `test_fixed_stack_controls` in the T701 simulator to check that replaying [the same 45 bounded actions](evidence/24/state-0-actions.json) only solves the original layout. The action digest must match Luna’s state 0 recording. The three [negative controls](verification-23.md#controlled-comparisons) vary instruction, target and starting colors individually. Each should fail its native placement check without any action rejection.
 
+Run `test_stack_height_transfer` for [the height control](verification-23.md#changing-the-box-heights). The [fixture](../configs/tasks/regression/changed_stack_heights.yaml) changes the right and left box heights from 40 mm to 32 and 48 mm. A registry test checks that the rest of the configuration matches Box on Box. This is one physical variation of the stacking task. It uses the same 50-action limit and no model calls.
+
 ## Local run archives
 
 Git tracks the [campaign ledger](evidence/paid-episodes.csv), compact reports, selected recordings and replay fixtures. Full working directories, credentials, rendered review videos and local archives stay outside Git.

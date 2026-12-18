@@ -1,6 +1,6 @@
 # Box on Box | reBot T701-HT
 
-**19 December 2026 · Step 23 · Simulated robot**
+**19 December 2026 · Steps 23–24 · Simulated robot**
 
 The first GPT-6 Luna evaluation on `a6c0f18` stopped after **one success in two attempts**. The controller passed 24/24 scripted trials. Luna reached the controller on state 0. It spent state 1 inspecting the scene and stopped before commanding either arm. The required streak was incomplete.
 
@@ -26,7 +26,7 @@ The full two-arm prompt asked for a depth measurement before transport alongside
 
 ## Reproduction
 
-A [physics replay](evidence/23/replay.json) matched the 45 accepted actions and two contact checks in state 0 with zero pose or grip drift. State 1 had zero actions. Its two completed depth probes and two contact checks matched, but strict image replay failed. The largest mean absolute channel difference across initial cameras was 0.00518 on a 0–255 scale. The replay retains its failed flag. All 194 saved camera files matched their logged digests.
+A [physics replay](evidence/23/replay.json) matched the 45 accepted actions and two contact checks in state 0 with zero pose or grip drift. State 1 had zero actions. Its two completed depth probes and two contact checks matched, but strict image replay failed. The largest mean absolute channel difference across initial cameras was 0.00518 on a 0–255 scale. The replay retains its failed flag. All 196 camera references matched the digests of 194 distinct files. One unchanged wrist image was reused in each episode.
 
 A separate [recorded-choice test](../tests/sim/test_t701_pick_place.py) passed both cases using the original prompt mode and all 12 saved replies. It regenerated the state 0 command hash and the state 1 token stop without inference. Reproducing a stop does not turn that attempt into a success.
 
@@ -37,6 +37,8 @@ The first request now keeps the front image, labeled overhead and wrist views an
 The [offline comparison](evidence/24/paired-replay.json) matched **1,527 of 1,527 commands** in 36 paired transfers. These were the 24 stacks, three sorting trials, six grasp regressions and three shared-tray trials. The first-request reserve for each stack fell from 30,082 to 24,073 tokens. This estimates the space the guard sets aside. The scripted replies cannot establish billed savings or whether Luna follows the shorter prompt.
 
 The full-interface replay still reproduces the original failed inspection. The revised first request accepts the correct scripted choice in the same scene. Those results answer different questions. The former tests the failure diagnosis and the latter checks execution after the correct selection.
+
+The [offline test record](evidence/24/offline.json) covers 335 unit and mock tests, 54 T701-HT simulator tests and 92 LIBERO simulator tests. Ruff passed. One LIBERO fixture initially submitted a depth request when only transfer preparation was available. We configured it for inspection, verified the advertised tools and checked both depth results. Its passing rerun counts once. Test totals include negative controls and reproduced failures.
 
 ## What the task measures
 
@@ -62,6 +64,20 @@ As a negative control, we replayed the [same 45 commands](evidence/24/state-0-ac
 | Swap the starting colors | Fail | The robot touched orange first when purple had to be the base. |
 
 The fixed sequence still produced a stack in the wrong place or order. A picture of one box on another would have missed these errors. The controls check the evaluator and the need to adapt. They do not show whether Luna can select every order.
+
+### Changing the box heights
+
+We froze the [test settings and source hashes](evidence/24/height-protocol.json) on `e78ea3d` before changing the two 40 mm cubes to boxes 32 and 48 mm tall. The footprints, horizontal starts, targets and instructions stayed the same. The first run passed **3/3** using scripted selections from camera images. No controller parameters changed between conditions.
+
+![Scripted state 1 with a 48 mm purple base followed by a 32 mm orange upper box](evidence/24/height-transfer.gif)
+
+| State | Base / upper height | Measured support above floor | Actions | Center gap | Stable after release |
+|---|---|---:|---:|---:|---:|
+| 0 | 32 / 48 mm | 34.81 mm | 46 | 4.06 mm | 124 ms |
+| 1 | 48 / 32 mm | 50.81 mm | 49 | 2.37 mm | 132 ms |
+| 2 | 48 / 32 mm | 50.81 mm | 46 | 3.70 mm | 122 ms |
+
+The [paired measurements](evidence/24/height-transfer.json) include the original runs, which measured the top of the released base at 42.81 mm above the floor. The marker itself is 3 mm tall. When the base height changed by 8 mm, the observed support height changed by the same amount. The controller generated different motions on every trial. State 1 left one action to spare. This checks adaptation to height on two known footprints and three layouts. Language selection, occlusion and different shapes remain separate questions.
 
 ### Failures found during development
 

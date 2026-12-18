@@ -7,6 +7,7 @@ Start with the [progress tracker](plan.md#progress-tracker) and [campaign report
 - [LIBERO](verification-19i.md) on `40086a8` passed 12/12 with GPT-6 Luna. Nine releases were observed. The native predicate ended all three wine runs while the bottle was held. GPT-6.1 SOL passed the single separate milk diagnostic.
 - [reBot T701-HT](verification-20.md) on `d5907fe` passed 3/3 with Luna. Both cubes landed on the correct pads. The hands opened every time. The setting uses two visually distinct cubes on separate, same-side paths in MuJoCo.
 - [Box on Box](verification-23.md) on `a6c0f18` passed 24/24 scripted stacks. Luna passed state 0 and hit the token guard during inspection on state 1. State 2 was skipped. The [shorter first decision](testing.md#paired-visual-selection) keeps inspection available. All 1,527 scripted commands matched across 36 transfers.
+- On `e78ea3d`, the [height control](verification-23.md#changing-the-box-heights) passed all three trials with scripted choices. The 49-action run has little margin. A fixed replay of state 0 failed when the instruction, marker or starting colors changed independently.
 - [Recording and replay](testing.md#offline-sorting-replay) on `dd0c42b` preserves repeated renders at one native step. Seven original camera files had been replaced across the first two reBot runs. The later images and all motion records are intact.
 
 ## Local replay

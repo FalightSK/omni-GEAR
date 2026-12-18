@@ -4,6 +4,8 @@
 
 **Box on Box.** The [first Luna gate](verification-23.md) stopped at 1/2. State 0 placed the requested base first and produced a stable stack. Repeated inspection in state 1 reached the token guard before either arm moved. State 2 was skipped. All 24 scripted placements passed. The shorter first prompt has been checked offline.
 
+**Controller adaptation.** Replaying the same 45 commands [passed only the reference layout](verification-23.md#controlled-comparisons). The three individual changes each defeated the fixed sequence. With camera feedback and scripted choices, the frozen controller passed [3/3 changed-height stacks](verification-23.md#changing-the-box-heights) in 46, 49 and 46 actions. These trials test stacking under changed conditions and count as one ability.
+
 **Sorting regressions.** The [mixed parcel test](verification-21.md) initially scored 0/3. The [revised grasp checks](verification-22.md) passed those three cases and three changed dimensions. These trials and the scripted stacks are excluded from the paid ledger. The [capability table](testing.md#capability-coverage) counts a change in geometry as another trial of the same skill.
 
 ## Verification since the original campaign

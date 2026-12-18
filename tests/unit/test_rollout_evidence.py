@@ -286,3 +286,30 @@ def test_compact_selection_rechecks_the_full_stack_grid():
         assert row["reserve_after"] == 24073 < row["reserve_before"] == 30082
         assert len(bytes.fromhex(row["actions_sha256"])) == 32
     assert not stacks
+
+
+def test_stack_height_trials_match_the_original_layouts():
+    folder = EVIDENCE / "24"
+    protocol = json.loads((folder / "height-protocol.json").read_bytes())
+    checks = json.loads((folder / "height-transfer.json").read_bytes())
+    paired = json.loads((folder / "paired-replay.json").read_bytes())
+    baseline = {r["state"]: r for r in paired["results"]
+                if r["task"] == protocol["comparison"] and r["seed"] == protocol["seed"]}
+    heights = [row[2] for row in protocol["dimensions_mm"]]
+    assert checks["seed"] == protocol["seed"] and heights == [32, 48]
+    for state, trial in zip(protocol["init_state_indices"], checks["results"], strict=True):
+        original, changed = trial["original"], trial["changed"]
+        assert state == trial["state"]
+        assert original["actions_sha256"] == baseline[state]["actions_sha256"]
+        assert changed["actions_sha256"] != original["actions_sha256"]
+        assert changed["first_arm"] == original["first_arm"]
+        base = checks["arm_order"].index(changed["first_arm"])
+        assert changed["measured_top_z_mm"] == pytest.approx(heights, abs=0.3)
+        assert changed["measured_moved_support_z_mm"] == pytest.approx(
+            changed["measured_marker_z_mm"] + heights[base], abs=0.3
+        )
+        for row in (original, changed):
+            assert row["native_success"] and row["releases"] == 2
+            assert 0 < row["base_ready_at"] < row["top_lifted_at"]
+            assert row["stable_ms"] >= 120 and row["center_gap_mm_approx"] <= 10
+            assert 0 < row["actions"] <= protocol["limits"]["model_actions"]
