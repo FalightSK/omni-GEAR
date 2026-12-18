@@ -21,13 +21,14 @@ def episode(monkeypatch):
     terminal = {}
     wall = {"limit": 600, "elapsed": 0}
     arms = {"robot0": {}, "robot1": {}}
+    capabilities = ["act", "finish"]
 
     class Session:
         async def initialize(self):
             pass
 
         async def list_tools(self):
-            return SimpleNamespace(tools=[SimpleNamespace(name=n, description=n) for n in ("act", "finish")])
+            return SimpleNamespace(tools=[SimpleNamespace(name=n, description=n) for n in capabilities])
 
         async def call_tool(self, name, args):
             calls.append((name, args))
@@ -61,7 +62,8 @@ def episode(monkeypatch):
     monkeypatch.setattr(driver, "json_text", lambda data: data)
     monkeypatch.setenv("PAI_LLM_MAX_TOKENS", "4096")
 
-    def run(chat, limit=500000, single=False, policy="assisted", seconds=600, ended=False):
+    def run(chat, limit=500000, single=False, policy="assisted", seconds=600, ended=False, extra=()):
+        capabilities.extend(extra)
         terminal["episode_ended"] = ended
         wall["limit"] = seconds
         if single:
@@ -92,6 +94,27 @@ def test_dual_arm_driver_dispatch(episode):
 
     assert run(chat)["total_tokens"] == 30
     assert [args for name, args in calls if name == "act"] == [{"arms": arms}]
+
+
+def test_registered_but_unoffered_tool_cannot_bypass_selection(episode, monkeypatch):
+    run, calls = episode
+
+    def selection(ctx, task, history, tools):
+        return history, [tool for tool in tools if tool["function"]["name"] == "finish"]
+
+    monkeypatch.setattr(driver, "_selection_context", selection)
+    steps = iter(["act", "finish"])
+
+    async def chat(client, url, model, key, messages, tools, **kwargs):
+        name = next(steps)
+        if name == "finish":
+            assert "unknown tool" in messages[-1]["content"]
+            assert "Available tools: finish." in messages[-1]["content"]
+        call = {"id": name, "function": {"name": name, "arguments": "{}"}}
+        return {"usage": {"total_tokens": 10}, "choices": [{"message": {"tool_calls": [call]}}]}
+
+    run(chat)
+    assert not any(name == "act" for name, _ in calls)
 
 
 @pytest.mark.parametrize(
@@ -168,7 +191,7 @@ def test_observation_images_follow_all_batched_replies(episode):
         ]
         return {"usage": {"total_tokens": 10}, "choices": [{"message": {"tool_calls": calls}}]}
 
-    run(chat)
+    run(chat, extra=("observe", "read_depth"))
     replies = seen[1][-3:]
     assert [m["role"] for m in replies] == ["tool", "tool", "user"]
     assert [m["tool_call_id"] for m in replies[:2]] == ["a", "b"]
@@ -262,6 +285,46 @@ def test_short_selection_prompt_is_temporary_and_keeps_latest_view():
     assert "Survey complete" in refreshed[0]["content"]
     ctx.visual_regions.clear()
     assert driver._selection_context(ctx,"move item",messages,[])[0] == messages
+
+
+def test_two_arm_initial_decision_preserves_the_live_views_and_allows_inspection():
+    names = ("observe", "finish", "act", "read_depth", "coordinated_transfer", "get_briefing")
+    tools = [{"function": {"name": n}} for n in names]
+    ctx = driver._DriverContext(None, [], lambda _: None, tool_names=names, direct_control=True)
+    ctx.paired_regions = {"A": object()}
+    ctx.grounding.images = {"agentview": "live"}
+    system = {"role": "system", "content": "full controls"}
+    initial = {"role": "user", "content": [
+        {"type": "text", "text": "camera: birdview"}, {"type": "image_url", "data": "initial"},
+    ]}
+    messages = [system, initial]
+    choice, allowed = driver._selection_context(ctx, "put these together", messages, tools)
+    assert [s["function"]["name"] for s in allowed] == ["observe", "finish", "coordinated_transfer"]
+    assert "put these together" in choice[0]["content"] and choice[1] == initial
+    assert system["content"] == "full controls" and len(tools) == 6
+    ctx.turns = 1
+    reply = [{"role": "assistant", "tool_calls": [{"id": "1"}]},
+             {"role": "tool", "tool_call_id": "1", "content": "new observation"}]
+    fresh = {"role": "user", "content": [{"type": "text", "text": "camera: birdview"}]}
+    full, allowed = driver._selection_context(ctx, "inspect", [*messages, *reply, fresh], tools)
+    assert full[1:] == [*reply, fresh] and allowed == tools
+    assert "full controls" in full[0]["content"] and "1024" in full[0]["content"]
+    assert system["content"] == "full controls"
+
+
+@pytest.mark.parametrize("reason", ["minimal", "unlabeled", "moved", "reference", "no_front"])
+def test_two_arm_selection_keeps_existing_controls_when_not_applicable(reason):
+    names = ("observe", "finish", "act", "read_depth", "coordinated_transfer")
+    if reason == "reference":
+        names += ("read_reference",)
+    tools = [{"function": {"name": n}} for n in names]
+    ctx = driver._DriverContext(None, [], lambda _: None, tool_names=names, direct_control=True)
+    ctx.paired_regions = {} if reason == "unlabeled" else {"A": object()}
+    ctx.grounding.images = {} if reason == "no_front" else {"agentview": "live"}
+    ctx.actions = int(reason == "moved")
+    ctx.assisted = reason != "minimal"
+    messages = [{"role": "system", "content": "controls"}, {"role": "user", "content": []}]
+    assert driver._selection_context(ctx, "place", messages, tools) == (messages, tools)
 
 
 async def test_preparation_checks_identity_across_shapes_before_actuation():

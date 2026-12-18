@@ -3604,8 +3604,47 @@ def _selection_views(brief, front, *, preparing):
     return [m for m in brief if m["role"] != "user"] + [{"role": "user", "content": blocks}]
 
 
+def _paired_selection(ctx, instruction, messages, schemas):
+    """Offer a visual decision before asking the model to localize by hand."""
+    if (not ctx.assisted or not ctx.paired_regions or ctx.actions
+            or "read_reference" in ctx.tool_names):
+        return messages, schemas
+    if ctx.turns:
+        # An inspection or a declined proposal needs the original controls.
+        # Preserve tool replies but remove superseded sheets of local letters.
+        last = max((i for i, msg in enumerate(messages) if msg["role"] == "user"
+                    and isinstance(msg.get("content"), list) and any(
+                        b.get("text") == "camera: birdview" for b in msg["content"]
+                    )), default=0)
+        history = [msg for i, msg in enumerate(messages) if i >= last or msg["role"] != "user"]
+        hint = (
+            "\nUse the latest image letters only. coordinated_transfer measures depth automatically. "
+            "For manual read_depth use a small patch, e.g. 7 by 7 pixels. Both endpoints count "
+            "toward the 1024 pixel area limit. The labeled panels are resized previews."
+        )
+        return [dict(history[0], content=history[0]["content"] + hint), *history[1:]], schemas
+    if len(messages) != 2 or not ctx.grounding.images.get("agentview"):
+        return messages, schemas
+    allowed = {"coordinated_transfer", "observe", "finish"}
+    if not allowed.issubset(ctx.tool_names):
+        return messages, schemas
+    prompt = (
+        f"Task: {instruction}\n"
+        "Choose one tool. For two visible tabletop objects, use coordinated_transfer now. "
+        "Match each object in the front view to a letter in its arm's wrist view and choose "
+        "the destination letter from birdview. The driver measures depth, checks both grasps "
+        "and executes the moves. For stacking, list the base first and the upper object second. "
+        "If the images are ambiguous or you need other motions, call observe to inspect with "
+        "the full controls, or finish if you cannot proceed."
+    )
+    return ([{"role": "system", "content": prompt}, messages[1]],
+            [tool for tool in schemas if tool["function"]["name"] in allowed])
+
+
 def _selection_context(ctx, instruction, messages, schemas):
     """Use current images and a short decision prompt before any contact motion."""
+    if "coordinated_transfer" in ctx.tool_names:
+        return _paired_selection(ctx, instruction, messages, schemas)
     if (
         ctx.direct_control
         or not ctx.visual_regions
@@ -3967,6 +4006,7 @@ async def run_llm_episode(
                         if direct else _assisted_history(messages, ctx, image_window)
                     )
                     pruned, request_tools = _selection_context(ctx, instruction, pruned, tool_schemas)
+                    offered = tuple(t["function"]["name"] for t in request_tools)
                     reserve = _prompt_reserve(pruned, request_tools, model)
                     _log({"type": "request_budget", "turn": turns + 1, "step": ctx.grounding.step,
                           "reserve": reserve, "remaining": token_limit - total_tokens_total})
@@ -4035,7 +4075,7 @@ async def run_llm_episode(
                         messages.append(
                             {
                                 "role": "user",
-                                "content": "You did not call a tool. Call observe/act/status/finish.",
+                                "content": "Choose one of the available tools: " + ", ".join(offered),
                             }
                         )
                         continue
@@ -4069,8 +4109,10 @@ async def run_llm_episode(
                                 driver_stop = "unresolved_selection"
                                 stop = True
                                 break
-                        handler = TOOL_HANDLERS.get(name)
-                        if handler is None and name in tool_names:
+                        # A reply to the visual choice must never execute a stale
+                        # motion just because the server supports that tool.
+                        handler = TOOL_HANDLERS.get(name) if name in offered else None
+                        if handler is None and name in offered:
                             handler = DRIVER_MACRO_HANDLERS.get(name)
                         if handler is None:
                             # v1.2 (D-021): strict dispatch — unknown tool names
@@ -4082,7 +4124,7 @@ async def run_llm_episode(
                                 {
                                     "role": "tool",
                                     "tool_call_id": call_id,
-                                    "content": unknown_tool_message(name, ctx.tool_names),
+                                    "content": unknown_tool_message(name, offered),
                                 }
                             )
                             continue

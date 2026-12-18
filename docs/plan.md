@@ -82,6 +82,8 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **22** | [Verify moving grasps and changing jaw width](verification-22.md) | 6/6 offline | The three Step 21 failures now complete in 33, 35 and 36 actions. Changed dimensions passed in 37, 39 and 37. Both sets are sorting regressions. No paid parcel episodes. |
 | **23.1** | [Box on Box and distinct task coverage](testing.md#capability-coverage) | [24/24 scripted stacks](evidence/23/offline.json) | Ruff clean, 325 fast and 44 T701 checks passed. The [controlled trials](evidence/23/offline-controls.gif) change start colors, order and destination. All 24 stacks took 44–48 actions and settled within 8.66 mm. |
 | **23.2** | [Verify Box on Box with Luna](verification-23.md) | 1/2 attempted | State 0 passed with a 130 ms stack. State 1 stopped on the token guard before motion. State 2 skipped. Offline replay regenerated 45 commands and reproduced the token stop. The no-motion replay detected small initial camera differences. |
+| **24.1** | [Ask for a paired visual decision first](verification-23.md#step-24--shorter-first-decision) | offline passed | Ruff clean, 334 fast and 51 T701 checks passed. [36 paired trials](evidence/24/paired-replay.json) matched all 1,527 commands. The guard reserved 6,009 fewer tokens per initial request. A [fixed sequence](evidence/24/fixed-controls.json) passed the reference and failed all three single-factor controls. |
+| **24.2** | [Box height transfer](evidence/24/height-protocol.json) | frozen for offline verification | Change the right and left box heights to 32 and 48 mm. Keep the original footprints, target, order, starting positions and native checks for states 0–2. Report this as a variation of Box on Box. |
 
 ## Scope & Design Direction
 

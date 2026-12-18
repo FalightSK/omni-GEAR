@@ -322,7 +322,7 @@ export PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1 PAI_LLM_MAX_TOKENS=40
 
 ### Offline sorting replay
 
-The [recorded calls](evidence/20/recorded-choices.json) include the requests for extra images, oversized depth patches and the final paired transfers. The simulator test substitutes only the model replies. It checks the fresh camera files against their recorded digests, the wrist evidence at lift, the release and the independent support verdict. Exact mode also compares the system prompt, tool names, camera roles, action phases and a SHA-256 digest of the ordered commands.
+The [sorting calls](evidence/20/recorded-choices.json) and [first stacking calls](evidence/23/recorded-choices.json) include extra images, oversized depth patches and the final paired choices, where made. These historical tests bypass the newer first-request shortcut and substitute the saved model replies. They use the original full prompt, sensor readings from a fresh simulation, the real driver and native evaluator. Exact mode compares the system prompt, tool names, camera roles, action phases and a SHA-256 digest of the ordered commands. The failed stacking case must reproduce the budget stop before motion. Count it as a failed live episode even when replay passes.
 
 ```bash
 export PYTHONPATH=src MUJOCO_GL=egl MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12
@@ -367,17 +367,25 @@ PAI_EXACT_REPLAY=1 "$HOME/miniconda3/envs/mujoco_t701/bin/python" -m pytest \
   tests/sim/test_t701_pick_place.py -q
 ```
 
-The approved Luna gate is limited to seed 0, states 0–2, stopping on the first failure. Box on Box alone has a 50-action ceiling. Each episode has 180 seconds and 75,000 tokens including replies, with one observation in context and a 4,096-token reply cap. The three episodes together are limited to 225,000 tokens. The [sorting protocol](#step-20-sorting-protocol) retains 40 actions.
+The [first Luna gate](verification-23.md#first-gate) was limited to seed 0, states 0–2, stopping on the first failure. Box on Box alone has a 50-action ceiling. Each episode had 180 seconds and 75,000 tokens including replies, with a one-observation window and a 4,096-token reply cap. The three episodes together were limited to 225,000 tokens. The [sorting protocol](#step-20-sorting-protocol) retains 40 actions.
+
+### Paired visual selection
+
+The [initial decision](decisions.md#d-083---ask-for-a-paired-visual-decision-before-manual-localization) offers `coordinated_transfer`, `observe` and `finish` when the front, overhead and two wrist views are available and labeled as needed. After `observe`, manual depth and bounded movement are available. A 32 × 32 patch uses inclusive endpoints, so its upper bounds are 31 pixels above its lower bounds. Larger patches can exceed the 1,024-pixel area cap.
+
+The current scripted tests check the first request under a 57,000-token budget on Box on Box. They verify the four camera roles, all paired motions and the ability to inspect before using direct controls. Another test sends a stale actuator call during selection and requires rejection before any motion. Simulated usage figures exercise accounting only. Compare real costs using the [paid ledger](evidence/paid-episodes.csv).
+
+Run `test_fixed_stack_controls` in the T701 simulator to check that replaying [the same 45 bounded actions](evidence/24/state-0-actions.json) only solves the original layout. The action digest must match Luna’s state 0 recording. The three [negative controls](verification-23.md#controlled-comparisons) vary instruction, target and starting colors individually. Each should fail its native placement check without any action rejection.
 
 ## Local run archives
 
 Git tracks the [campaign ledger](evidence/paid-episodes.csv), compact reports, selected recordings and replay fixtures. Full working directories, credentials, rendered review videos and local archives stay outside Git.
 
-On the evaluation machine, start with `outputs/gate19i_01`, `outputs/gate20_01` or `outputs/t701_baseline_19i`. The older paths in historical reports identify the original runs. Their contents are available under `artifacts/local-archive/outputs/<original-folder>`. The compact archives under `outputs/history/` preserve episode metadata, original movies and other records, excluding per-step PNGs and pytest's temporary links.
+On the evaluation machine, start with `outputs/gate19i_01`, `outputs/gate20_01`, `outputs/gate23_01` or `outputs/t701_baseline_19i`. The older paths in historical reports identify the original runs. Their contents are available under `artifacts/local-archive/outputs/<original-folder>`. The compact archives under `outputs/history/` preserve episode metadata, original movies and other records, excluding per-step PNGs and pytest's temporary links.
 
 | Local archive | Contents |
 |---|---|
 | `model-runs.zip` | 55 earlier result files and 55 movies, plus logs and summaries |
 | `simulator-checks.zip` | 216 offline result files and 198 movies, plus logs and summaries |
 
-Archive counts include exploratory and scripted work. For campaign costs use the 54 uniquely identified ledger entries. To inspect an older run, open its archived directory directly or extract a ZIP into a new empty directory. Verify the local checksum manifest before restoring. Never extract over a current gate.
+Archive counts include exploratory and scripted work. For campaign costs use the uniquely identified ledger entries. To inspect an older run, open its archived directory directly or extract a ZIP into a new empty directory. Verify the local checksum manifest before restoring. Never extract over a current gate.

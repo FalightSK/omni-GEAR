@@ -660,7 +660,9 @@ async def test_driver_batched_observe_depth(tmp_path, monkeypatch):
 
     args = _server_args(tmp_path / "mixed")
     args[args.index("libero_spatial/0")] = "libero_spatial/1"
-    args.append("--depth-images")
+    # This diagnostic needs the ordinary observation/depth tools. A full
+    # transfer budget would offer only prepare_transfer on the first turn.
+    args.extend(["--depth-images", "--max-model-actions", "4"])
     monkeypatch.setenv("PAI_LLM_EPISODE_TOKENS", "200000")
     seen = []
 
@@ -668,6 +670,7 @@ async def test_driver_batched_observe_depth(tmp_path, monkeypatch):
         seen.append(messages)
         batch = [("finish", {})]
         if len(seen) == 1:
+            assert {"observe", "read_depth"} <= {t["function"]["name"] for t in tools}
             batch = [("observe", {})]
             for x, y, size in [(150, 112, 20), (145, 157, 26)]:
                 region = {"x0": x, "y0": y, "x1": x + size, "y1": y + min(size, 24)}
@@ -683,6 +686,7 @@ async def test_driver_batched_observe_depth(tmp_path, monkeypatch):
     replies = seen[1][-4:]
     assert [m["role"] for m in replies] == ["tool", "tool", "tool", "user"]
     assert [m["tool_call_id"] for m in replies[:3]] == ["0", "1", "2"]
+    assert all(json.loads(m["content"])["outcome"] == "completed" for m in replies[1:3])
     assert any(part["type"] == "image_url" for part in replies[-1]["content"])
 
 

@@ -1,0 +1,133 @@
+{
+  "reference": "Step 23, Luna state 0",
+  "method": "Unchanged accepted commands through Session. No inference or new label choices. Check the native predicate after the last command.",
+  "seed": 0,
+  "actions": 45,
+  "actions_sha256": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+  "results": [
+    {
+      "state": 0,
+      "change": "reference",
+      "native_success": true,
+      "cube_right_pos": [
+        0.2241,
+        -0.036,
+        0.0227
+      ],
+      "cube_left_pos": [
+        0.222,
+        -0.0379,
+        0.0626
+      ],
+      "target_center": [
+        0.21,
+        -0.03,
+        0.003
+      ],
+      "right_color": "purple",
+      "left_color": "orange",
+      "base_color": "purple",
+      "wrong_order": false,
+      "base_lifted": true,
+      "base_ready_at": 408,
+      "cubes_lifted": 2,
+      "top_lifted_at": 520,
+      "base_required_steps": 30,
+      "supported_steps": 65,
+      "required_steps": 60
+    },
+    {
+      "state": 2,
+      "change": "reversed instruction",
+      "native_success": false,
+      "cube_right_pos": [
+        0.2241,
+        -0.036,
+        0.0227
+      ],
+      "cube_left_pos": [
+        0.222,
+        -0.0379,
+        0.0626
+      ],
+      "target_center": [
+        0.21,
+        -0.03,
+        0.003
+      ],
+      "right_color": "purple",
+      "left_color": "orange",
+      "base_color": "orange",
+      "wrong_order": true,
+      "base_lifted": false,
+      "base_ready_at": null,
+      "cubes_lifted": 0,
+      "top_lifted_at": null,
+      "base_required_steps": 30,
+      "supported_steps": 0,
+      "required_steps": 60
+    },
+    {
+      "state": 4,
+      "change": "shifted target",
+      "native_success": false,
+      "cube_right_pos": [
+        0.2237,
+        -0.0389,
+        0.021
+      ],
+      "cube_left_pos": [
+        0.2209,
+        -0.0414,
+        0.0609
+      ],
+      "target_center": [
+        0.21,
+        0.03,
+        0.003
+      ],
+      "right_color": "purple",
+      "left_color": "orange",
+      "base_color": "purple",
+      "wrong_order": true,
+      "base_lifted": true,
+      "base_ready_at": null,
+      "cubes_lifted": 1,
+      "top_lifted_at": null,
+      "base_required_steps": 30,
+      "supported_steps": 0,
+      "required_steps": 60
+    },
+    {
+      "state": 5,
+      "change": "swapped starting colors",
+      "native_success": false,
+      "cube_right_pos": [
+        0.2241,
+        -0.036,
+        0.0227
+      ],
+      "cube_left_pos": [
+        0.222,
+        -0.0379,
+        0.0626
+      ],
+      "target_center": [
+        0.21,
+        -0.03,
+        0.003
+      ],
+      "right_color": "orange",
+      "left_color": "purple",
+      "base_color": "purple",
+      "wrong_order": true,
+      "base_lifted": false,
+      "base_ready_at": null,
+      "cubes_lifted": 0,
+      "top_lifted_at": null,
+      "base_required_steps": 30,
+      "supported_steps": 0,
+      "required_steps": 60
+    }
+  ]
+}

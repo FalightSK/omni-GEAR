@@ -10,19 +10,26 @@ The model selects objects from camera observations. The driver checks depth and 
 
 All three clips come from GPT-6 Luna on revision `40086a8`. The wine episode ended before release. The [fourth clip and state-by-state report](docs/verification-19i.md) show the previously unseen milk task.
 
-## Verification status | 18 December 2026
+## Verification status | 19 December 2026
 
-**GPT-6 Luna passed all 12 LIBERO episodes and all three reBot T701-HT simulations.** GPT-6.1 SOL passed the separate milk diagnostic. The harness ran without demonstrations and used the simulator's native verdict for each trial.
+**Box on Box passed 24/24 scripted trials and 1/2 live Luna attempts.** The first live gate stopped on a token guard before the second attempt moved. The table separates earlier task results from this new test. Every live trial used the simulator's native verdict and no demonstrations.
 
 | Evaluation | Result | Reported tokens | What the recordings show |
 |---|---:|---:|---|
 | [LIBERO · Luna](docs/verification-19i.md) | 12/12 | 30,583 | Three consecutive states on each of four tasks. Nine releases. Wine ended with the bottle held in all three. |
 | [LIBERO · SOL](docs/verification-19i.md#independent-sol-check) | 1/1 | 2,555 | Milk state 0, released. This was the single follow-up after Luna passed. |
-| [reBot T701-HT · Luna](docs/verification-20.md) | 3/3 | 60,351 | Each hand released one cube. Both cubes stayed on their matching pads for 80, 64 and 60 ms. |
+| [T701-HT sorting · Luna](docs/verification-20.md) | 3/3 | 60,351 | Each hand released one cube. Both cubes stayed on their matching pads for 80, 64 and 60 ms. |
+| [T701-HT Box on Box · Luna](docs/verification-23.md) | 1/2 | 52,391 | State 0 held a released stack for 130 ms. State 1 stopped during inspection. State 2 was skipped. |
 
-[Full campaign report](docs/rollout-report.md) · [All 54 recorded episodes](docs/evidence/paid-episodes.csv) · [Offline reproduction](docs/testing.md#replaying-recorded-choices)
+[Full campaign report](docs/rollout-report.md) · [All 56 recorded episodes](docs/evidence/paid-episodes.csv) · [Offline reproduction](docs/testing.md#replaying-recorded-choices)
 
 The three LIBERO samples use separate table, floor and kitchen scenes. Milk was a reserved task in the same floor scene family as cream cheese. On the nine matched sample states, Luna used **51.4% fewer tokens** than in earlier successful runs on different revisions. The [cost analysis](docs/verification-19i.md#cost-and-timing) describes the comparison.
+
+### Box on Box
+
+![A Luna rollout placing purple on the target before stacking orange on top](docs/evidence/23/first-pass.gif)
+
+The robot must move the requested base to the green square, release it and measure its new position before moving the second box. The [controlled comparisons](docs/verification-23.md#controlled-comparisons) independently swap the colors, goal and order. The [coverage table](docs/testing.md#capability-coverage) explains which tasks test distinct abilities.
 
 ### Two-arm sorting
 

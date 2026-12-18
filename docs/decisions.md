@@ -499,3 +499,9 @@ Impact. The two-arm driver reserves four additional depth reads. A missing, stal
 Decision. The model chooses the arrangement, the ordered source letters and their destination. A stack uses one marked support, followed by a fresh measurement of the moved base. All motion remains bounded MCP act calls.
 Why. Two simultaneous paths to one location collide. The released base can settle away from the marker center.
 Impact. The independent evaluator remembers whether the base was lifted, released and stable before interaction with the top. Count paired trials as one skill in the coverage table. Preserve v1.5 and existing tasks.
+
+## D-083 - Ask for a paired visual decision before manual localization
+
+Decision. When a two-arm assisted episode starts with complete labeled views, offer coordinated transfer, inspection or finish. Inspection restores full controls. Dispatch only tools offered in the current request.
+Why. An extra briefing, repeated observations and manual depth calls consumed the next request's budget before Luna selected a pair. The transfer driver already verifies both wrists and the destination.
+Impact. Keep the full front view, annotated panels, current pinch heights, budgets and native checks. Skip this shortcut for references, missing images or minimal control. Historical tests reproduce the original full prompt separately.

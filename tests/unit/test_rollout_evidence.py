@@ -215,3 +215,74 @@ def test_dual_arm_replay_preserves_outcomes_and_camera_provenance(sensor, replay
             else:
                 assert frame["saved"] and frame["available"]
     assert superseded == ([4, 3, 0] if replay == "replay.json" else [0, 0, 0])
+
+
+def test_first_stack_gate_keeps_the_stop_and_failed_camera_check():
+    folder = EVIDENCE / "23"
+    protocol = json.loads((folder / "protocol.json").read_bytes())
+    gate = json.loads((folder / "bench_summary.json").read_bytes())
+    choices = json.loads((folder / "recorded-choices.json").read_bytes())
+    checks = json.loads((folder / "sensor-checks.json").read_bytes())
+    replays = json.loads((folder / "replay.json").read_bytes())
+    assert not gate["streak_passed"] and gate["successes"] == 1
+    assert gate["legs"] == 2 < gate["required_per_task"] == len(protocol["layouts"])
+    assert gate["episode_tokens"] == protocol["primary"]["episode_tokens"]
+    assert gate["max_model_actions"] == protocol["max_model_actions"] == 50
+    for layout, leg, case, check, replay in zip(
+        protocol["layouts"][:2], gate["legs_detail"], choices, checks["results"], replays, strict=True
+    ):
+        assert layout["state"] == leg["init_state_index"] == case["state"] == check["state"]
+        assert layout["base"] == check["scene_gt"]["base_color"]
+        assert leg["identity_ok"] and leg["model_used"] == protocol["primary"]["model"]
+        assert leg["success"] == check["native_success"] == replay["replayed_success"]
+        assert leg["model_actions"] == check["actions"] == replay["replayed_actions"]
+        assert replay["recording"] == leg["dir"] and replay["config_match"]
+        assert replay["contact_checks"] == 2 and not replay["contact_differences"]
+        requests = leg["selection"]["requests"]
+        assert len(requests) == len(case["turns"])
+        assert sum(r["total_tokens"] for r in requests) == leg["total_tokens"] <= gate["episode_tokens"]
+        assert leg["wall_seconds"] <= protocol["max_wall_seconds"]
+    first, stopped = checks["results"]
+    scene = first["scene_gt"]
+    commands = json.loads((EVIDENCE / "24/state-0-actions.json").read_bytes())
+    encoded = json.dumps(commands, sort_keys=True, separators=(",", ":")).encode()
+    assert len(commands) == first["actions"]
+    assert hashlib.sha256(encoded).hexdigest() == choices[0]["actions_sha256"]
+    controls = json.loads((EVIDENCE / "24/fixed-controls.json").read_bytes())
+    assert controls["actions_sha256"] == choices[0]["actions_sha256"]
+    assert [(r["state"], r["native_success"]) for r in controls["results"]] == [
+        (0, True), (2, False), (4, False), (5, False)
+    ]
+    assert first["attempt"]["moves"][0]["arm"] == protocol["layouts"][0]["base_arm"]
+    assert first["release"] == 2 and replays[0]["matched"]
+    assert not scene["wrong_order"] and 0 < scene["base_ready_at"] < scene["top_lifted_at"]
+    assert scene["supported_steps"] >= scene["required_steps"]
+    assert scene["required_steps"] * checks["simulator_step_ms"] == (
+        protocol["criteria"]["stack_continuous_support_ms"]
+    )
+    assert gate["legs_detail"][1]["stop_reason"] == "token_budget_exhausted"
+    assert stopped["actions"] == 0 and stopped["attempt"] is None
+    assert choices[1]["depth_rejected_too_large"] == 3
+    assert replays[1]["depth_checks"] == stopped["depth_queries"] == 2
+    assert not replays[1]["matched"] and replays[1]["first_difference"]["reason"] == "initial cameras"
+
+
+def test_compact_selection_rechecks_the_full_stack_grid():
+    matrix = json.loads((EVIDENCE / "23/offline.json").read_bytes())
+    paired = json.loads((EVIDENCE / "24/paired-replay.json").read_bytes())
+    expected = {(seed, state) for seed in (0, 17, 29, 41, 53) for state in range(8 if seed == 0 else 4)}
+    rows = paired["results"]
+    assert len({(r["task"], r["seed"], r["state"]) for r in rows}) == paired["matched_episodes"] == 36
+    assert sum(r["matched_actions"] for r in rows) == paired["matched_commands"] == 1527
+    assert paired["tools_after"] == ["observe", "finish", "coordinated_transfer"]
+    stacks = {(r["seed"], r["state"]): r for r in rows if r["task"] == "t701_box_on_box"}
+    assert set(stacks) == expected and len(matrix["runs"]) == len(expected)
+    for run in matrix["runs"]:
+        row = stacks.pop((run["seed"], run["state"]))
+        assert run["success"] and not run["early_interaction"] and not run["rejected"]
+        assert 0 < run["base_ready_step"] < run["top_lift_step"]
+        assert run["stable_steps"] >= run["required_steps"] and run["center_gap_mm_approx"] <= 10
+        assert row["matched_actions"] == run["actions"] <= 50
+        assert row["reserve_after"] == 24073 < row["reserve_before"] == 30082
+        assert len(bytes.fromhex(row["actions_sha256"])) == 32
+    assert not stacks

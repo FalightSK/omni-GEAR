@@ -1,0 +1,51 @@
+{
+  "benchmark": "t701",
+  "task": "regression/changed_stack_heights",
+  "comparison": "t701_box_on_box",
+  "seed": 0,
+  "init_state_indices": [
+    0,
+    1,
+    2
+  ],
+  "dimensions_mm": [
+    [
+      40,
+      40,
+      32
+    ],
+    [
+      40,
+      40,
+      48
+    ]
+  ],
+  "source_selection": "Scripted from camera colors and the instruction. No model calls.",
+  "limits": {
+    "model_actions": 50,
+    "wall_seconds": 180,
+    "episode_tokens": 57000
+  },
+  "reference_criteria": "../23/protocol.json",
+  "criterion": "Record all three native outcomes with the frozen controller. Any revised policy must report its rerun separately.",
+  "sha256_utf8_lf": {
+    "configs/environments/t701.yaml": "abd5151fcdb24119a9d485afb97a6298f1b884a92bb976e5544145db7386b166",
+    "configs/tasks/regression/changed_stack_heights.yaml": "7daa7b2c9a9d1ac4473de34cb539761921f023300b08f923f9990e595a0f33f0",
+    "configs/tasks/t701_box_on_box.yaml": "951e24181157bca7dbe9be176347f62b7bbc329209bfbe04163896e49a00d05f",
+    "src/cli/main.py": "c893f251ee5204551dacbf137fc47f50ecce5c853c5c4592b111499eacdbe913",
+    "src/control/controller.py": "ac42f6d0bc80d4d5159277f80687165d96073b2b87ce2804c74d3550e90d6231",
+    "src/control/pose.py": "3c39b2a4af7723863423d5688cda16ce0dc863ab21bdd21444f0ec9eacea18ed",
+    "src/driver/coordinated.py": "5663255a9836e7bc922c6d568c2c3e2ecf90f2bffe0843f6cbc00af0aa2be6c8",
+    "src/driver/effects.py": "28996b74e40f2f6dc3f966761cb2e1800651a5ef701d451bedccc6af1fbb8228",
+    "src/driver/evaluation.py": "9eac9801eb5a82ff67b48ad511d53355bf600353608745973e8d221a9d349ff3",
+    "src/driver/grounding.py": "e1578b2fa653ea9952a65b4a328e17baeb52d46cc8644222e3d04585abe69a4e",
+    "src/driver/llm_agent.py": "fb7a00bb12454ca156001fcb9fb708eef570b5a4efe114558f824e8212a09952",
+    "src/driver/recovery.py": "6a9e9cfcf73f70887d50c395948f35324e98efeab3c76f53438069eee0e6c004",
+    "src/driver/stacking.py": "3d3228edf2080fab14eba083b101b5a35035360ad0b8e3b368ee0c01e5ba7cd6",
+    "src/environments/registry.py": "ea882907c90e80eaa3bb8250e538aa87a09faf05bcfbbaca2c61af280a514f8d",
+    "src/environments/t701/backend.py": "331c79db750f622b58277b5490a38fd9bea92ec3a7b946b333d98dc8d10bb7b3",
+    "src/environments/t701/stack.py": "19a859555ea9d093b189ce51e8ba5c6589213bc09d0116fa609dd3cfbe781cd8",
+    "src/session/session.py": "03d774ce9828fb4295971baf1c617d2a06fbc9737564b8a900d95133b9e71d7c",
+    "tests/sim/test_t701_pick_place.py": "414a4cb734b6edb98baabf8216e37f28f0d0b05026f5245493f86fd7572a6306"
+  }
+}

@@ -30,6 +30,14 @@ A [physics replay](evidence/23/replay.json) matched the 45 accepted actions and 
 
 A separate [recorded-choice test](../tests/sim/test_t701_pick_place.py) passed both cases using the original prompt mode and all 12 saved replies. It regenerated the state 0 command hash and the state 1 token stop without inference. Reproducing a stop does not turn that attempt into a success.
 
+## Step 24 | Shorter first decision
+
+The first request now keeps the front image, labeled overhead and wrist views and measured arm state. It offers paired transfer, inspection or finish. A model can ask to inspect and then use the full controls. The driver rejects commands absent from the current request, including a motion returned during visual selection.
+
+The [offline comparison](evidence/24/paired-replay.json) matched **1,527 of 1,527 commands** in 36 paired transfers. These were the 24 stacks, three sorting trials, six grasp regressions and three shared-tray trials. The first-request reserve for each stack fell from 30,082 to 24,073 tokens. This estimates the space the guard sets aside. The scripted replies cannot establish billed savings or whether Luna follows the shorter prompt.
+
+The full-interface replay still reproduces the original failed inspection. The revised first request accepts the correct scripted choice in the same scene. Those results answer different questions. The former tests the failure diagnosis and the latter checks execution after the correct selection.
+
 ## What the task measures
 
 [Color sorting](verification-20.md) moves both hands at once to separate fixed pads. Box on Box has a dependency. The second destination comes into existence when the first hand releases the base. Moving the top early invalidates the episode. A controller that always moves the same hand first cannot pass states 0 and 2. Their starting boxes and green square occupy the same places, with opposite instructions.
@@ -43,6 +51,17 @@ The [native evaluator](../src/environments/t701/stack.py) requires the base to r
 ![Four scripted trials of Box on Box showing the reference layout and three independent changes](evidence/23/offline-controls.gif)
 
 The four panels share a seed. Compare the reference with state 2 for the instruction, state 4 for the marker position and state 5 for the starting colors. Each changes one factor. These views use scripted selections, so they test the controller after the choice. The model receives its own images in the separate live evaluation.
+
+As a negative control, we replayed the [same 45 commands](evidence/24/state-0-actions.json) from Luna's successful state 0 in all four layouts. [Only the reference passed](evidence/24/fixed-controls.json). The image-guided runs passed all four with the correct scripted selections.
+
+| Change from state 0 | Fixed commands | What the evaluator observed |
+|---|---|---|
+| None | Pass | Purple rested on the target before orange moved. |
+| Reverse the instruction | Fail | The robot touched purple first when orange had to be the base. |
+| Move the marker | Fail | The correct base landed 68.9 mm from the new target along the left–right axis. |
+| Swap the starting colors | Fail | The robot touched orange first when purple had to be the base. |
+
+The fixed sequence still produced a stack in the wrong place or order. A picture of one box on another would have missed these errors. The controls check the evaluator and the need to adapt. They do not show whether Luna can select every order.
 
 ### Failures found during development
 

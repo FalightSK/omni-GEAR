@@ -145,6 +145,11 @@ def test_stack_layout_crosses_sides_goal_and_requested_order(monkeypatch):
 
     monkeypatch.setattr(backend, "T701Backend", lambda **kwargs: kwargs)
     task = load_episode("t701", "t701_box_on_box", seed=0).task_cfg
+    changed = load_episode("t701", "regression/changed_stack_heights", seed=0).task_cfg
+    assert changed == {
+        **task, "task": "regression/changed_stack_heights",
+        "parcel_dimensions_m": [[0.040, 0.040, 0.032], [0.040, 0.040, 0.048]],
+    }
     cases = [StackLayout.load(task["stack"], i) for i in range(8)]
     assert len({(s.names[0], s.base, tuple(s.target)) for s in cases}) == 8
     for a, b in ((0, 2), (1, 3), (4, 6), (5, 7)):

@@ -170,7 +170,8 @@ def test_t701_scripted_pick_place_via_session(tmp_path, short_horizon):
         viewer.stop()
 
 
-def test_t701_driver_through_stdio(tmp_path, monkeypatch):
+@pytest.mark.parametrize("first", ["observe", "act"])
+def test_t701_driver_through_stdio(tmp_path, monkeypatch, first):
     from driver import llm_agent
     from driver.trajectory import replay_recording
 
@@ -178,18 +179,32 @@ def test_t701_driver_through_stdio(tmp_path, monkeypatch):
     if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
         pytest.skip("T701 simulator or assets unavailable")
 
+    turns = []
+
     async def chat(client, url, model, key, messages, tools, **kwargs):
         names = {tool["function"]["name"] for tool in tools}
         assert names.isdisjoint({"servo_to", "grasp_and_verify"})
-        if messages[-1]["role"] == "user":
-            name = "act"
-            args = {"arms": {"robot0": {}, "robot1": {"delta_pos": [0, 0, 0.01]}}}
+        motion = {"arms": {"robot0": {}, "robot1": {"delta_pos": [0, 0, 0.01]}}}
+        if not turns:
+            assert names == {"coordinated_transfer", "observe", "finish"}
+            name, args = first, {} if first == "observe" else motion
+        elif len(turns) == 1:
+            assert {"act", "status", "read_depth"} <= names
+            if first == "act":
+                assert "unknown tool" in messages[-1]["content"]
+            else:
+                assert messages[-1]["role"] == "user"
+                assert "1024" in messages[0]["content"]
+                views = llm_agent.request_profile(messages, tools, 0)["views"]
+                assert views.count("birdview") == 1
+            name, args = "act", motion
         else:
             feedback = json.loads(messages[-1]["content"])
             assert feedback["step"] == 20
             assert set(feedback["arms"]) == {"robot0", "robot1"}
             name, args = "finish", {}
-        call = {"id": name, "function": {"name": name, "arguments": json.dumps(args)}}
+        turns.append(name)
+        call = {"id": str(len(turns)), "function": {"name": name, "arguments": json.dumps(args)}}
         return {"usage": {"total_tokens": 1500}, "choices": [{"message": {"tool_calls": [call]}}]}
 
     monkeypatch.setattr(llm_agent, "_chat", chat)
@@ -200,15 +215,16 @@ def test_t701_driver_through_stdio(tmp_path, monkeypatch):
     ]
     out = tmp_path / "drive"
     result = asyncio.run(llm_agent.run_llm_episode(
-        server, "", "offline", "", max_turns=2, transcript_path=str(out / "transcript.json")
+        server, "", "gpt-6-luna", "", max_turns=3, episode_tokens=57000,
+        transcript_path=str(out / "transcript.json")
     ))
     metrics = json.loads((out / "driver_metrics.json").read_text())
-    assert metrics["model"] == "offline" and len(metrics["system_prompt_sha256"]) == 64
+    assert metrics["model"] == "gpt-6-luna" and len(metrics["system_prompt_sha256"]) == 64
     runtime = json.loads((out / "runtime.json").read_text())
     assert "mujoco" in runtime["packages"]
     replay = replay_recording(out)
     assert replay["config_match"] and replay["matched"] and replay["replayed_actions"] == 1
-    assert result["model_actions_used"] == 1 and result["turns"] == 2
+    assert result["model_actions_used"] == 1 and result["turns"] == 3
 
 
 @pytest.mark.parametrize("task", [
@@ -225,7 +241,9 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, task, state):
     out = tmp_path / "paired"
 
     async def chat(client, url, model, key, messages, tools, **kwargs):
-        assert "coordinated_transfer" in {tool["function"]["name"] for tool in tools}
+        assert {"coordinated_transfer", "observe", "finish"} == {
+            tool["function"]["name"] for tool in tools
+        }
         assert not any(k in json.dumps(messages) for k in (
             "scene_gt", "target_right", "target_left", "cube_right_init", "matching_pad_colors_rgb",
             "parcel_dimensions_m", "parcel_yaw_deg",
@@ -308,6 +326,16 @@ def _check_assisted_transfer(monkeypatch, out, task, state, chat, max_turns, **l
     (i, seed) for seed, count in ((0, 8), (17, 4), (29, 4), (41, 4), (53, 4)) for i in range(count)
 ])
 def test_box_on_box(tmp_path, monkeypatch, state, seed):
+    _stack_trial(tmp_path, monkeypatch, "t701_box_on_box", state, seed)
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_stack_height_transfer(tmp_path, monkeypatch, state):
+    """Same footprints, marker and placements as seed zero with different box heights."""
+    _stack_trial(tmp_path, monkeypatch, "regression/changed_stack_heights", state, 0)
+
+
+def _stack_trial(tmp_path, monkeypatch, task, state, seed):
     """Substitute only image-label choices. All poses must come from fresh MCP observations."""
     from driver import coordinated
 
@@ -317,9 +345,12 @@ def test_box_on_box(tmp_path, monkeypatch, state, seed):
     out = tmp_path / "paired"
 
     async def chat(client, url, model, key, messages, tools, **kwargs):
-        assert "coordinated_transfer" in {tool["function"]["name"] for tool in tools}
+        assert {"coordinated_transfer", "observe", "finish"} == {
+            tool["function"]["name"] for tool in tools
+        }
         assert not any(k in json.dumps(messages) for k in (
             "scene_gt", "base_ready_at", "wrong_order", "stack_target", "right_color", "cube_left",
+            "parcel_dimensions_m", "changed_stack_heights",
         ))
         text = messages[0]["content"]
         color = text.split("First move the ")[1].split()[0]
@@ -355,8 +386,11 @@ def test_box_on_box(tmp_path, monkeypatch, state, seed):
         ]}}]}
 
     result, _ = _check_assisted_transfer(
-        monkeypatch, out, "t701_box_on_box", state, chat, 1, seed=seed, actions=50
+        monkeypatch, out, task, state, chat, 1, seed=seed, actions=50, tokens=57000
     )
+    request, = result["selection"]["requests"]
+    assert request["views"] == ["agentview", "birdview", "robot0_eye_in_hand", "robot1_eye_in_hand"]
+    assert request["reserve"] + 4096 <= 57000
     gt = json.loads((out / "result.json").read_text())["scene_gt"]
     assert gt["base_ready_at"] < gt["top_lifted_at"] and not gt["wrong_order"]
     assert gt["base_required_steps"] == 30 and gt["required_steps"] == 60
@@ -384,6 +418,10 @@ def test_replay_t701_model_choices(tmp_path, monkeypatch, campaign, state):
     assert case["state"] == state == leg["init_state_index"]
     strict = os.environ.get("PAI_EXACT_REPLAY") == "1"
     calls = []
+    if campaign in ("20", "23"):
+        # Those recordings predate the compact first decision. Present the
+        # full direct prompt and tools they received, then check their hashes.
+        monkeypatch.setattr(llm_agent, "_paired_selection", lambda ctx, task, msgs, tools: (msgs, tools))
 
     async def recorded(client, url, model, key, messages, tools, *, max_tokens):
         turn = len(calls)
@@ -431,6 +469,34 @@ def test_replay_t701_model_choices(tmp_path, monkeypatch, campaign, state):
         actions = [e["payload"]["action"] for e in decisions if e["type"] == "act_accepted"]
         encoded = json.dumps(actions, sort_keys=True, separators=(",", ":")).encode()
         assert hashlib.sha256(encoded).hexdigest() == case["actions_sha256"]
+
+
+@pytest.mark.parametrize("state", [0, 2, 4, 5], ids=["reference", "order", "target", "colors"])
+def test_fixed_stack_controls(tmp_path, state):
+    """Replay Luna's first stack verbatim when just one aspect of the task changes."""
+    mj = pytest.importorskip("mujoco")
+    if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
+        pytest.skip("T701 simulator or assets unavailable")
+    evidence = Path(__file__).resolve().parents[2] / "docs" / "evidence"
+    actions = json.loads((evidence / "24/state-0-actions.json").read_bytes())
+    bundle = load_episode("t701", "t701_box_on_box", seed=0, init_state_index=state)
+    try:
+        limits = Budgets(model_actions=50, native_steps=bundle.budgets["native_steps"], wall_seconds=180)
+        session = Session(bundle.backend, limits, EventEmitter())
+        session.observe()
+        for arms in actions:
+            assert session.act({"arms": arms})["outcome"] in ("completed", "partial")
+        verdict = bundle.backend.result()
+        scene = verdict["scene_gt"]
+        assert session.model_actions_used == len(actions) == 45
+        assert verdict["success"] == (state == 0), verdict
+        # Only the marker change leaves the correct base in the first hand.
+        assert scene["base_lifted"] == (state in (0, 4))
+        assert scene["wrong_order"] == (state != 0)
+        assert (scene["base_ready_at"] is not None) == (state == 0)
+        (tmp_path / "verdict.json").write_text(json.dumps(verdict, indent=2), encoding="utf-8")
+    finally:
+        bundle.backend.close()
 
 
 def test_stack_evaluator_requires_order_support_and_release():

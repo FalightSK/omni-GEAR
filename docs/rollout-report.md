@@ -1,8 +1,10 @@
 # omni-GEAR | Rollout report
 
-**18 December 2026 · Current checkpoint**
+**19 December 2026 · Current checkpoint**
 
-**Offline follow-up.** The [mixed parcel test](verification-21.md) scored 0/3 with the same controller that passed all three cube states. Two lifts failed visual verification and one stopped on changing grip. These failures are separate from the paid ledger.
+**Box on Box.** The [first Luna gate](verification-23.md) stopped at 1/2. State 0 placed the requested base first and produced a stable stack. Repeated inspection in state 1 reached the token guard before either arm moved. State 2 was skipped. All 24 scripted placements passed. The shorter first prompt has been checked offline.
+
+**Sorting regressions.** The [mixed parcel test](verification-21.md) initially scored 0/3. The [revised grasp checks](verification-22.md) passed those three cases and three changed dimensions. These trials and the scripted stacks are excluded from the paid ledger. The [capability table](testing.md#capability-coverage) counts a change in geometry as another trial of the same skill.
 
 ## Verification since the original campaign
 
@@ -10,7 +12,7 @@
 
 [Luna then passed 3/3 reBot T701-HT simulations](verification-20.md) on `d5907fe`. Both cubes rested on the correct pads after both hands opened. The two simulators use different success tests. Keep these results separate.
 
-The **54 paid episodes** in this campaign used **1,972,484 tokens**. LIBERO accounted for 1,912,133 over 51 episodes. The three reBot simulations used 60,351. The final two evaluations, including SOL, used 93,489 tokens. The totals include every attempted episode in the ledger. Earlier exploratory runs and offline replays have no role in these rates.
+The **56 paid episodes** in this campaign used **2,024,875 tokens**. LIBERO accounted for 1,912,133 over 51 episodes. Five reBot simulations used 112,742. The totals include every attempted episode in the ledger. Earlier exploratory runs and offline replays have no role in these rates.
 
 | Episodes | Report | Luna | SOL | Tokens across both models | Decisive observation |
 |---|---|---:|---:|---:|---|
@@ -25,8 +27,9 @@ The **54 paid episodes** in this campaign used **1,972,484 tokens**. LIBERO acco
 | 37–38 | [19H · Bowl on a ramekin](verification-19h.md) | 0/1 | 0/1 | 22,058 | The hand obscured one of two bowls during inspection |
 | 39–51 | [19I · Milk and three samples](verification-19i.md) | 12/12 | 1/1 | 33,138 | Nine Luna releases and three native wine successes before release. SOL released milk. |
 | 52–54 | [20 · Two-arm sorting](verification-20.md) | 3/3 | — | 60,351 | Both cubes stayed supported on matching pads in all three simulations |
+| 55–56 | [23 · Box on Box](verification-23.md) | 1/2 | — | 52,391 | A released stack, then a token stop before motion |
 
-[Full paid episode ledger (CSV)](evidence/paid-episodes.csv) · [Step 19I recordings](verification-19i.md) · [Step 20 recordings](verification-20.md) · [Scripted tray baseline](testing.md#two-arm-sensor-baseline)
+[Full paid episode ledger (CSV)](evidence/paid-episodes.csv) · [LIBERO recordings](verification-19i.md) · [Sorting](verification-20.md) · [Stacking](verification-23.md) · [Scripted tray baseline](testing.md#two-arm-sensor-baseline)
 
 Each fraction counts native successes among attempted episodes. Skipped episodes have no score. The policy changed between checks. The SOL diagnostics use selected states and never count toward a Luna streak. In the ledger, `summary` and `leg` identify the source report and its one-based episode number. A release action records a gripper command. Check the measured opening and final view before inferring release. Runs without motion have no mean simulator time.
 
@@ -140,4 +143,4 @@ The first 22 episodes used 1,759,439 of the original 6,000,000 budgeted tokens. 
 
 The later protocol reserved an untouched task before viewing the scene, froze the driver and camera profile, and required states 0–2 to pass on the holdout and three samples. Each failed streak stopped for offline reproduction. [Step 19I](verification-19i.md) completed that protocol. [Step 20](verification-20.md) then tested a new reBot T701-HT task.
 
-The [tracker](plan.md) links the dated reports and their evidence. The campaign closed at 54 paid episodes.
+The [tracker](plan.md) links the dated reports and their evidence. The [new stacking evaluation](verification-23.md) is scored separately from simultaneous sorting.
