@@ -12,11 +12,11 @@ All three clips come from GPT-6 Luna on revision `40086a8`. The wine episode end
 
 ## Verification status | 18 December 2026
 
-[Step 19I verification](docs/verification-19i.md) paused after **10 consecutive native successes**. Milk, bowl and cream cheese passed 3/3 each. Wine passed state 0 and has two untested states. Nine episodes recorded a release. The run used 25,765 tokens and all 315 actions matched in offline replay.
+**[GPT-6 Luna passed 12/12 LIBERO episodes](docs/verification-19i.md)** on one policy. Bowl, cream cheese, wine and previously unseen milk passed three consecutive initial states each. The gripper opened in nine episodes. LIBERO stopped all three wine runs while the bottle was still held. [GPT-6.1 SOL](docs/verification-19i.md#independent-sol-check) released the milk carton in a separate diagnostic.
 
 **[Read the campaign results, costs and selected recordings](docs/rollout-report.md)**
 
-To verify the controller in a clean checkout, [replay the recorded Luna choices](docs/testing.md#replaying-recorded-choices) in WSL2. The driver regenerated all 315 commands from fresh simulator observations without calling a model.
+Luna used 30,583 tokens. Across the nine sample states its usage fell 51.4% compared with earlier successful runs. [Replay the recorded choices](docs/testing.md#replaying-recorded-choices) to verify how the driver generated all 388 commands from fresh simulator observations without calling a model.
 
 | Evaluation | Result |
 |---|---|
@@ -29,7 +29,7 @@ To verify the controller in a clean checkout, [replay the recorded Luna choices]
 | [Step 19F](docs/verification-19f.md) | Both stopped before motion. The revised controller subsequently moved the correct drawer bowl in three scripted tests. All ended before release. |
 | [Step 19G](docs/verification-19g.md) | Luna 1/2 and SOL 1/1 on butter. The close-up and basket correction passed on three scripted selections. |
 | [Step 19H](docs/verification-19h.md) | The gripper obscured one bowl in the ramekin task. Both models stopped before closing. |
-| [Step 19I](docs/verification-19i.md) | 10/10 attempted on one revision. The 12-episode requirement is still open. |
+| [Step 19I](docs/verification-19i.md) | 12/12 Luna on one policy, then 1/1 SOL on milk state 0. Rack stability after release remains unknown. |
 | [T701-HT baseline](docs/testing.md#two-arm-sensor-baseline) | Both arms released their cubes in 3/3 scripted checks. A new autonomous simulation follows LIBERO acceptance. |
 
 GPT-6.1 SOL passed [one exposed BBQ sauce case](docs/evidence/sol/bbq-state-0.gif) with the 512-pixel front view. The earlier Luna runs used 256 pixels. See the [improvement plan](docs/plan.md#step-19a-unseen-task-failure-analysis) for the comparison limits and next tests. The original wine runs reached native success before release. See the [active plan](docs/plan.md) for acceptance criteria and [handoff](docs/handoff.md) for the next evaluation.

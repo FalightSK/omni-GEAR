@@ -189,5 +189,43 @@
       "inclined": true
     },
     "actions_sha256": "915270def06a29049a1fc1c3eb8134afc8dbd882688fd4542e7a85c9c729fef8"
+  },
+  {
+    "leg": 11,
+    "task": "libero_90/27",
+    "state": 1,
+    "prepare_transfer": {
+      "grasp": "side",
+      "inclined": false
+    },
+    "transfer": {
+      "source": "G",
+      "destination": "H",
+      "cue": "Small dark circular cap with amber center, matching the upright green wine bottle in the front view near the middle of the counter.",
+      "alternative": "I",
+      "contrast": "I is the larger gray bowl or lid nearby, not the bottle; G is the distinct small bottle-cap candidate.",
+      "support_cue": "Slatted wooden wine-rack shelf surface, as shown on the left.",
+      "inclined": true
+    },
+    "actions_sha256": "6382f047c574d469963f6725465c32a238594102df4d210253c3119d2aeb4f62"
+  },
+  {
+    "leg": 12,
+    "task": "libero_90/27",
+    "state": 2,
+    "prepare_transfer": {
+      "grasp": "side",
+      "inclined": false
+    },
+    "transfer": {
+      "source": "G",
+      "destination": "H",
+      "cue": "Tall dark green wine bottle with small tan cap, centered on counter between bowl I and drawer; overhead crop G is the small capped circle.",
+      "alternative": "I",
+      "contrast": "I is the wide shallow gray patterned bowl, while G is the narrow capped bottle.",
+      "support_cue": "H is the wooden slatted inclined rack surface on the left counter.",
+      "inclined": true
+    },
+    "actions_sha256": "458566d4103035a5563e9d7ec82981487accb49d4fbf513c7f24e1c7200ab474"
   }
 ]

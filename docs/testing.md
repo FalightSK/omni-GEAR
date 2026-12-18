@@ -2,7 +2,7 @@
 
 ## Current verification checkpoint
 
-The [Step 19I report](verification-19i.md) covers ten consecutive Luna successes on the frozen policy. The two outstanding wine episodes require additional authorization. Only live model decisions with native simulator results count toward the [four-task gate](plan.md#frozen-acceptance-protocol). The [original sample report](rollout-report.md) and all dated results remain separate.
+The [Step 19I report](verification-19i.md) covers twelve consecutive Luna successes on one policy, followed by a separate SOL success. Only live model decisions with native simulator results count toward the [four-task gate](plan.md#frozen-acceptance-protocol). The [original sample report](rollout-report.md) and all dated results remain separate.
 
 Use conda for every tier. See [checkout verification](environment-setup.md#verify-a-checkout-in-wsl2) for the two simulator environments. A clean checkout can run the offline checks without API credentials, local transcripts or previous recordings.
 
@@ -252,6 +252,8 @@ export PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1 PAI_LLM_MAX_TOKENS=40
   --seed 0 --init-state-index 0 --max-model-actions 40 --max-wall-seconds 180 \
   --depth-images --out-root outputs/gate19i_01
 ```
+
+The first run paused after ten Luna successes. With approval to finish LIBERO, the same command used `--resume-capped --max-episodes 13` in place of `--max-episodes 11`. The [receipt](evidence/19i/resume.json) covers the ten preserved legs and their ordered digest. The directory is now complete. For a new evaluation reserve an unused task and a new output root.
 
 ### Checking the published results
 

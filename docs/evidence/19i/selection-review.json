@@ -68,5 +68,26 @@
       "H"
     ],
     "assessment": "correct"
+  },
+  "gate19i_01/libero_90_27_leg_02": {
+    "pair": [
+      "G",
+      "H"
+    ],
+    "assessment": "correct"
+  },
+  "gate19i_01/libero_90_27_leg_03": {
+    "pair": [
+      "G",
+      "H"
+    ],
+    "assessment": "correct"
+  },
+  "sol/leg_01": {
+    "pair": [
+      "E",
+      "F"
+    ],
+    "assessment": "correct"
   }
 }

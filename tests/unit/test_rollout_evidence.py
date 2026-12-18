@@ -1,6 +1,7 @@
 """Check published results without needing a simulator, API credentials or local outputs."""
 
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -47,12 +48,11 @@ def test_paid_ledger_reconciles_once_per_benchmark_episode():
 
 
 def test_selection_reviews_and_heights_match_recorded_steps():
-    paths = sorted(EVIDENCE.glob("*/sensor-checks.json"))
-    assert paths
-    for path in paths:
-        records = json.loads(path.read_bytes())["results"]
-        review = json.loads((path.parent / "selection-review.json").read_bytes())
-        report = json.loads((path.parent / "luna-and-check.json").read_bytes())
+    campaign = EVIDENCE / "19i"
+    review = json.loads((campaign / "selection-review.json").read_bytes())
+    for path in (campaign / "luna-and-check.json", campaign / "sol/bench_summary.json"):
+        records = json.loads((path.parent / "sensor-checks.json").read_bytes())["results"]
+        report = json.loads(path.read_bytes())
         legs = report["legs_detail"]
         for leg, record in zip(legs, records, strict=True):
             assert (record["leg"], record["task"], record["state"]) == (
@@ -60,9 +60,11 @@ def test_selection_reviews_and_heights_match_recorded_steps():
             )
             selection = leg["selection"]
             first = selection["attempts"][0]
-            reviewed = review[Path(leg["dir"]).relative_to("outputs").as_posix()]
+            reviewed = review["/".join(Path(leg["dir"]).parts[-2:])]
             assert reviewed["pair"] == [first["source"], first["destination"]]
             assert reviewed["assessment"] == record["review"]
+            assert record["review"] == "correct" and record["rejected"] == 0
+            assert (record["final_gripper_ratio"] < 0.12) == bool(record["release_actions"])
             assert len(selection["requests"]) == record["requests"]
             assert selection["release_actions"] == record["release_actions"]
             assert record["actions"] == leg["model_actions"]
@@ -72,10 +74,37 @@ def test_selection_reviews_and_heights_match_recorded_steps():
                 assert record[key] == pytest.approx(h["ee_z_world_m"], abs=0.0001)
                 height = record[key] - h["floor_z_world_m"]
                 assert height == pytest.approx(h["ee_z_above_floor_m"], abs=0.0002)
-        if "budget_pause" in report:
-            assert len(legs) == report["max_episodes"] - 1
-            assert report["streak_passed"] is False
-            assert "leg" not in report["sol_check"]
+
+
+def test_completed_luna_streak_keeps_the_prefix_and_sol_separate():
+    folder = EVIDENCE / "19i"
+    gate = json.loads((folder / "luna-and-check.json").read_bytes())
+    protocol = json.loads((folder / "protocol.json").read_bytes())
+    resume = json.loads((folder / "resume.json").read_bytes())
+    legs = gate["legs_detail"]
+    assert gate["streak_passed"] and "budget_pause" not in gate
+    assert gate["successes"] == len(legs) == 12
+    assert [(leg["task"], leg["init_state_index"]) for leg in legs] == [
+        (task, state) for task in protocol["tasks"] for state in protocol["init_state_indices"]
+    ]
+    assert gate["max_episodes"] == resume["resumed_max_episodes"] == len(legs) + 1
+    split = resume["preserved_legs"]
+    assert split == resume["budget_pause"]["max_episodes"] - 1 == 10
+    prefix = json.dumps(legs[:split], sort_keys=True).encode()
+    assert hashlib.sha256(prefix).hexdigest() == resume["ordered_legs_sha256"]
+    assert [leg["init_state_index"] for leg in legs[split:]] == resume["added_luna_states"]
+    sol = json.loads((folder / "sol/bench_summary.json").read_bytes())
+    (diagnostic,) = sol["legs_detail"]
+    assert gate["sol_check"]["trigger"] == resume["diagnostic_trigger"] == "luna_12_of_12"
+    assert gate["sol_check"]["leg"] == diagnostic
+    assert diagnostic["task"] == legs[0]["task"] and diagnostic["init_state_index"] == 0
+    for role, rows in [("primary", legs), ("diagnostic", [diagnostic])]:
+        for leg in rows:
+            assert leg["success"] and leg["identity_ok"]
+            assert leg["model_used"] == protocol[role]["model"]
+            assert 0 < leg["total_tokens"] <= protocol[role]["episode_tokens"]
+            assert leg["model_actions"] <= protocol["max_model_actions"]
+            assert leg["wall_seconds"] <= protocol["max_wall_seconds"]
 
 
 def test_replay_evidence_covers_the_reported_actions_and_outcomes():
@@ -83,17 +112,19 @@ def test_replay_evidence_covers_the_reported_actions_and_outcomes():
     gate = json.loads((folder / "luna-and-check.json").read_bytes())
     tray = json.loads((folder / "scripted-t701.json").read_bytes())
     expected = {
-        (leg["task"], leg["init_state_index"]): (leg["model_actions"], leg["success"])
-        for leg in gate["legs_detail"]
+        (leg["task"], leg["init_state_index"], leg["dir"]): (leg["model_actions"], leg["success"])
+        for leg in [*gate["legs_detail"], gate["sol_check"]["leg"]]
     }
     expected.update({
-        (tray["task"], row["state"]): (row["actions"], row["native_success"])
+        (tray["task"], row["state"], None): (row["actions"], row["native_success"])
         for row in tray["results"]
     })
-    for name in ("milk", "bowl", "cheese", "wine", "tray"):
-        for event in json.loads((folder / f"{name}-replay.json").read_bytes()):
+    paths = [folder / f"{name}-replay.json" for name in ("milk", "bowl", "cheese", "wine", "tray")]
+    for path in [*paths, folder / "sol/replay.json"]:
+        for event in json.loads(path.read_bytes()):
             identity = event["identity"]
-            actions, success = expected.pop((identity["task"], identity["init_state_index"]))
+            recording = event["recording"] if identity["benchmark"] == "libero" else None
+            actions, success = expected.pop((identity["task"], identity["init_state_index"], recording))
             assert event["matched"] and event["config_match"] and not event["legacy_measured_gripper"]
             assert event["contact_differences"] == 0
             assert event["recorded_actions"] == event["replayed_actions"] == actions

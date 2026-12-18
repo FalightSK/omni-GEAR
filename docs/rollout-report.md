@@ -2,7 +2,7 @@
 
 ## Verification since the original campaign
 
-**Through the Step 19I pause, 48 paid episodes used 1,904,760 reported tokens.** [Luna passed ten consecutive episodes](verification-19i.md) on `40086a8`. Milk, bowl and cream cheese passed 3/3 each. Wine passed state 0 while gripping. Wine states 1 and 2 remain untested online. The [progress tracker](plan.md#progress-tracker) records the remaining allowance.
+**Across the 51 LIBERO evaluations in the ledger, the models used 1,912,133 tokens.** [Luna passed 12/12](verification-19i.md) on `40086a8`. Milk, bowl, cream cheese and wine each passed three consecutive states. All three wine episodes ended before release. The [independent SOL check](verification-19i.md#independent-sol-check) also passed on milk state 0.
 
 | Episodes | Report | Luna | SOL | Tokens across both models | Decisive observation |
 |---|---|---:|---:|---:|---|
@@ -15,7 +15,7 @@
 | 32–33 | [19F · Drawer bowl](verification-19f.md) | 0/1 | 0/1 | 10,788 | Luna chose correctly but depth blocked motion |
 | 34–36 | [19G · Butter](verification-19g.md) | 1/2 | 1/1 | 22,922 | Luna succeeded on state 0 and approached a pudding box on state 1 |
 | 37–38 | [19H · Bowl on a ramekin](verification-19h.md) | 0/1 | 0/1 | 22,058 | The hand obscured one of two bowls during inspection |
-| 39–48 | [19I · Milk and three samples](verification-19i.md) | 10/10 | — | 25,765 | Paused after wine state 0. All ten reached native success and nine opened the gripper. |
+| 39–51 | [19I · Milk and three samples](verification-19i.md) | 12/12 | 1/1 | 33,138 | Nine Luna releases and three native wine successes before release. SOL released milk. |
 
 [Full paid episode ledger (CSV)](evidence/paid-episodes.csv) · [T701-HT scripted baseline and recording](testing.md#two-arm-sensor-baseline)
 

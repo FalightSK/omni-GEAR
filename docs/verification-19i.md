@@ -1,6 +1,8 @@
-# Step 19I | Ten consecutive Luna successes
+# Step 19I | Luna passed all 12 LIBERO episodes
 
-**The four-task gate is paused at 10 of 12 required episodes.** On 18 December 2026, GPT-6 Luna passed all three states of the unseen milk task, all three bowl states, all three cream cheese states and the first wine state. Wine states 1 and 2 have no online result. The first nine episodes ended with the fingers open. LIBERO ended the wine episode while the gripper was closed. SOL has not run on this revision.
+**18 December 2026 · GPT-6 Luna · Assisted policy `40086a8`**
+
+Luna achieved three consecutive native successes per task on states 0, 1 and 2. The post-run review found zero wrong-object closures and zero false success claims. The gripper opened in nine episodes. All three wine episodes ended with the bottle still held. **Stability on the rack after release remains unverified.** The independent GPT-6.1 SOL check also passed on milk state 0.
 
 | Bowl to plate | Cream cheese to basket |
 |---|---|
@@ -26,27 +28,36 @@ All rows have a positive native verdict, zero rejected actions and stop reason `
 | 46 | Cream cheese | 1 | F → E | 35 | 20 | 2,588 | 21.904 | Open |
 | 47 | Cream cheese | 2 | F → E | 35 | 20 | 2,592 | 22.200 | Open |
 | 48 | Wine | 0 | G → H | 37 | 9 | 2,408 | 25.063 | Closed |
+| 49 | Wine | 1 | G → H | 36 | 9 | 2,411 | 25.822 | Closed |
+| 50 | Wine | 2 | G → H | 37 | 10 | 2,407 | 27.376 | Closed |
+| 51 | Milk · SOL diagnostic | 0 | E → F | 35 | 18 | 2,555 | 28.295 | Open |
 
 ### What the cameras and sensors establish
 
-- The wrist images during lift showed the printed milk and cream cheese labels, the patterned bowl and the bottle cap. The bowl's initial overhead position lay between the ramekin and plate. The post-run review found no wrong-object closures, abstentions or false success claims. Reviewed pairs were checked with `pai summarize --review` and stayed outside the model inputs.
-- All 20 model requests carried the pinch center's world Z, calibrated work-surface Z and signed height above that surface. The reported values agreed with the corresponding robot observations to within 0.2 mm. For example, the first bowl state began at 1.174 m in world coordinates, about 0.274 m above the tabletop. The first cream cheese state began 0.271 m above the floor.
-- Final closure ratios were 0.086–0.105 after the nine releases and 0.791 in the wine episode. A native success while holding the bottle cannot show whether it would stay on the rack after opening. The harness sends no more actions once LIBERO terminates. The other episodes also lack a long post-release observation period.
+- Episodes 39–50 used Luna. The overhead and wrist images showed the printed cartons, the patterned bowl and the bottle cap. The bowl started between the ramekin and the plate. The review checked the selected pairs with `pai summarize --review` after each run. No review labels reached the model.
+- All 24 Luna requests included the pinch center’s world Z, the calibrated surface Z and the signed height above that surface. Each reading agreed with the observed robot state within 0.2 mm. At the start of bowl state 0 the pinch center was 1.174 m in world coordinates and 0.274 m above the tabletop. At the start of cream cheese state 0 it was 0.271 m above the floor.
+- Final gripper closure ratios were 0.086–0.105 on the nine open-gripper runs and 0.791–0.792 for wine. The harness stopped immediately when LIBERO terminated. None of these episodes includes a long post-placement observation period.
+
+## Independent SOL check
+
+![SOL grasps the red milk carton and releases it inside the basket](evidence/19i/sol/milk.gif)
+
+The [SOL diagnostic](evidence/19i/sol/bench_summary.json) ran once, after Luna reached 12/12. On milk state 0 both models chose E → F and released the carton after 35 actions. SOL used 2,555 tokens and 28.295 seconds. Luna used 2,710 tokens and 21.783 seconds. The [two SOL height readings](evidence/19i/sol/sensor-checks.json) matched the sensors within 0.2 mm. The single shared state cannot establish a model ranking. SOL is excluded from the Luna streak.
 
 ## Cost and timing
 
-Luna used **25,765 tokens** across 20 requests, with a median of 2,587.5 tokens per successful episode and a maximum of 2,717. Preparation used 6,497 tokens and selection used 19,268. No episode needed another model request after the first transfer choice. The largest additional model cost for recovery was zero. The driver issued 315 accepted actions and used 155 depth queries. Mean model and simulator latencies in the benchmark summary were 2,109.81 ms and 604.20 ms respectively. The ten episode timers sum to 241.557 seconds, excluding startup between episodes.
+Luna used **30,583 tokens** over 24 requests. The median was 2,542.5 tokens per successful episode and the maximum was 2,717. Preparation used 7,787 tokens and selection used 22,796. No episode required another model request after the first transfer choice, so the largest recovery cost was zero additional tokens.
 
-For the seven overlapping sample states, earlier successful runs used 35,356 tokens and the current run used 17,640, a **50.1% reduction**. The comparison pairs states 0–2 of [bowl](evidence/luna/campaign-04.json) and [cream cheese](evidence/luna/campaign-09.json), plus state 0 of [wine](evidence/luna/campaign-08.json). The earlier successes came from different revisions. This is a descriptive comparison, with no attribution to a single change. The [full ledger](evidence/paid-episodes.csv) includes failed attempts.
+The driver issued 388 accepted actions and made 174 depth queries. Mean model and simulator latencies in the benchmark summary were 2,211.35 ms and 588.96 ms. The twelve episode timers total 294.755 seconds excluding startup between episodes. The full campaign including SOL used 33,138 tokens.
 
-## Reproduction and remaining work
+For the nine sample states, earlier successes used 46,183 tokens and the current run used 22,458, a **51.4% reduction**. The comparison matches states 0–2 of [bowl](evidence/luna/campaign-04.json), [cream cheese](evidence/luna/campaign-09.json) and [wine](evidence/luna/campaign-08.json). Those earlier successes came from three revisions. The comparison describes observed costs and cannot isolate the effect of a single change. The [full ledger](evidence/paid-episodes.csv) also includes failed attempts.
 
-Commit `338c36a` reserved `libero_object/7`. Policy `40086a8` used the [registered command](testing.md#step-19i-preregistration), [configuration](evidence/19i/protocol.json) and [fingerprints](evidence/19i/fingerprints.json). The model chose from current images without demonstrations. The driver checked depth and executed bounded actions. [Ruff, 272 fast tests, 80 LIBERO checks and six T701-HT checks passed](evidence/19i/offline.json). The [nine scripted sample runs](evidence/19i/scripted-samples.json) and [three simulated tray runs](testing.md#two-arm-sensor-baseline) have no model calls and are excluded from the online streak.
+## Reproduction and limits
 
-Offline replays matched all 315 actions, all 20 contact checks and all ten native outcomes. Of 40 initial camera files, 38 matched byte for byte. The two remaining front images differed by less than 0.00004 mean absolute pixel intensity. Replays cover [milk](evidence/19i/milk-replay.json), [bowl](evidence/19i/bowl-replay.json), [cream cheese](evidence/19i/cheese-replay.json) and [wine](evidence/19i/wine-replay.json). EGL cleanup warnings followed the simulator results. Replay exercised no model decisions.
+Commit `338c36a` reserved `libero_object/7`. Policy `40086a8` used the [registered command](testing.md#step-19i-preregistration), [configuration](evidence/19i/protocol.json) and [fingerprints](evidence/19i/fingerprints.json). The model chose from current images without demonstrations. The driver checked depth and executed bounded actions. Before paid evaluation, [Ruff, 272 fast tests, 80 LIBERO checks and six T701-HT checks passed](evidence/19i/offline.json). The [scripted samples](evidence/19i/scripted-samples.json) and [scripted shared tray](testing.md#two-arm-sensor-baseline) are separate offline checks.
 
-In a second check, the [driver recomputed each motion](testing.md#replaying-recorded-choices) from fresh simulator observations and the [20 recorded model replies](evidence/19i/recorded-choices.json). The ten ordered command sequences matched all 315 original actions. The system prompts, tool lists and camera roles matched at all 20 requests. The test needed no API credentials or previous recording folders. It measures controller repeatability with fixed choices. It adds no live episodes to the streak.
+The run paused at 10/12 because the [episode ceiling](testing.md#episode-ceiling) reserved one SOL slot. Increased authorization covered two more Luna episodes and one SOL check. The [checkpoint receipt](evidence/19i/resume.json) links the unchanged first ten rows at `16ae67e` with the completed report. The runtime and policy checks passed before resuming. The three additional episodes used 7,373 tokens.
 
-The separate [T701-HT replay](evidence/19i/tray-replay.json) matched all 92 actions in the three scripted shared-tray checks. The initial camera frames had small differences. Measured arm positions, rotations and gripper ratios matched throughout. This checks the existing simulated controller only. Autonomous performance on a new dual-arm task is still unknown.
+Physics replay matched all 388 Luna actions, 24 contact checks and 12 native outcomes across [milk](evidence/19i/milk-replay.json), [bowl](evidence/19i/bowl-replay.json), [cream cheese](evidence/19i/cheese-replay.json) and [wine](evidence/19i/wine-replay.json). Of 48 initial camera files, 46 were byte-identical. The remaining two differed by less than 0.00004 mean absolute pixel intensity. [SOL replay](evidence/19i/sol/replay.json) matched all 35 actions, two contact checks and four initial camera files. EGL teardown warnings occurred after completed simulator results.
 
-The [episode ceiling](testing.md#episode-ceiling) preserved the last approved slot for SOL. The checkpoint confirms the ten recorded results, model receipts and frozen policy. At 48 of 49 episodes, finishing LIBERO needs two more authorized slots beyond the existing ceiling. Three additional T701-HT episodes would bring the total to 54. Keep the original output directory intact. A failure ends this streak, and the separate SOL diagnostic never contributes to it.
+The [recorded choices test](testing.md#replaying-recorded-choices) replaced inference with the [24 recorded tool replies](evidence/19i/recorded-choices.json) and fed fresh simulator observations to the original driver. All 12 cases matched the system prompt hashes, camera roles, offered tools, height readings and 388 ordered commands. Neither replay measures fresh recognition.

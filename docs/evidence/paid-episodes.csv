@@ -47,3 +47,6 @@ episode,step,model,task,init_state_index,native_success,release_actions,model_ac
 46,19I,gpt-6-luna,libero_object/1,1,true,1,35,350,environment_ended,21.904,1696.05,441.96,2588,1899760,19i/luna-and-check.json,8
 47,19I,gpt-6-luna,libero_object/1,2,true,1,35,350,environment_ended,22.2,2331.62,414.76,2592,1902352,19i/luna-and-check.json,9
 48,19I,gpt-6-luna,libero_90/27,0,true,0,37,369,environment_ended,25.063,1879.72,510.15,2408,1904760,19i/luna-and-check.json,10
+49,19I,gpt-6-luna,libero_90/27,1,true,0,36,359,environment_ended,25.822,2740.74,497.48,2411,1907171,19i/luna-and-check.json,11
+50,19I,gpt-6-luna,libero_90/27,2,true,0,37,369,environment_ended,27.376,2697.36,527.99,2407,1909578,19i/luna-and-check.json,12
+51,19I,gpt-6.1-sol,libero_object/7,0,true,1,35,350,environment_ended,28.295,5409.03,419.89,2555,1912133,19i/sol/bench_summary.json,1

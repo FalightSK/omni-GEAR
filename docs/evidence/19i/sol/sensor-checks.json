@@ -1,0 +1,23 @@
+{
+  "source": "Recorded proprioception and accepted actions. Object choices reviewed from overhead and wrist images after the run.",
+  "model_calls_for_review": 0,
+  "results": [
+    {
+      "leg": 1,
+      "task": "libero_object/7",
+      "state": 0,
+      "review": "correct",
+      "requests": 2,
+      "actions": 35,
+      "rejected": 0,
+      "depth_queries": 18,
+      "observed_initial_z_m": 0.25652,
+      "observed_selection_z_m": 0.373997,
+      "final_step": 360,
+      "final_z_m": 0.23785,
+      "final_close_command": 0,
+      "final_gripper_ratio": 0.085995,
+      "release_actions": 1
+    }
+  ]
+}
