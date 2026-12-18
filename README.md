@@ -2,7 +2,7 @@
 
 A clean-room, model-agnostic harness for **zero-shot and few-shot closed-loop robot manipulation**, with **MCP** (Model Context Protocol) as the universal robot interface.
 
-The model selects objects from camera observations. The driver checks depth and executes bounded end-effector actions through MCP. The simulator supplies the success verdict. The project currently supports mock, LIBERO and dual-arm reBot T701 MuJoCo environments.
+The model selects objects from camera observations. The driver checks depth and executes bounded end-effector actions through MCP. The simulator supplies the success verdict. The project currently supports mock, LIBERO, dual-arm reBot T701 MuJoCo, and dual-arm omnitec-bot environments in [Isaac Sim](docs/isaacsim.md) and [MuJoCo](docs/omnitec_mujoco.md).
 
 | Bowl to plate | Cream cheese to basket | Wine to rack |
 |---|---|---|
@@ -52,6 +52,8 @@ python -m ruff check src tests
 | [docs/roadmap.md](docs/roadmap.md) | Frozen historical archive |
 | [docs/testing.md](docs/testing.md) | Test tiers, monitoring, model-in-the-loop smoke runs, live viewer protocol |
 | [docs/environment-setup.md](docs/environment-setup.md) | Conda, Windows/WSL2/Docker setup strategy |
+| [docs/isaacsim.md](docs/isaacsim.md) | Dual-arm omnitec-bot in Isaac Sim over ROS 2 (`--env isaacsim`): setup, run, tasks |
+| [docs/omnitec_mujoco.md](docs/omnitec_mujoco.md) | The same omnitec-bot scenes in MuJoCo, in-process (`--env omnitec_mujoco`): setup, run, tasks, checks |
 | [docs/decisions.md](docs/decisions.md) | Decision log with rationale |
 
 ## Development environment
