@@ -299,3 +299,16 @@ def test_repeat_open_only_for_incomplete_measured_release():
     assert not driver._release_incomplete(0.09, "completed")
     assert not driver._release_incomplete(None, "completed")
     assert not driver._release_incomplete(0.36, "rejected")
+
+
+def test_server_parameters_pin_local_cli_without_forwarding_arbitrary_paths(monkeypatch):
+    from pathlib import Path
+
+    from driver.replay import server_parameters
+
+    monkeypatch.setenv("PYTHONPATH", "unrelated")
+    monkeypatch.setenv("MUJOCO_GL", "egl")
+    params = server_parameters(["python", "-m", "cli.main", "mcp"])
+    assert Path(params.env["PYTHONPATH"]) == Path(__file__).resolve().parents[2] / "src"
+    assert params.env["MUJOCO_GL"] == "egl"
+    assert "PYTHONPATH" not in server_parameters(["external-server"]).env

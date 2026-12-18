@@ -7,7 +7,7 @@ Guidance for OpenCode sessions working in this repository.
 - **Current evidence:** [Step 19 rollout report](docs/rollout-report.md). Preserve the tracked report, CSV, summaries and selected videos in `docs/evidence/luna/` when cleaning ignored output directories. Add new dated evidence for later campaigns.
 
 - **Active plan & tracker:** `docs/plan.md` (GPT-GEAR pure bounded-delta `act`, Zero-Shot core, real-time substep `--live` viewer + HTTP sim bridge, dual-arm `t701` MuJoCo env, and OpenAI Platform model access). `docs/roadmap.md` is a **frozen historical archive**.
-- **Control contract:** **v1.5** (`docs/control-contract.md`); `unit + e2e_mock` merge gate is green on Windows (`114 passed`); `tests/sim` runs in WSL2 (`libero` env for LIBERO, `mujoco_t701` env for `t701`).
+- **Control contract:** **v1.5** (`docs/control-contract.md`); `unit + e2e_mock` merge gate is green on Windows (`169 passed` at the cleanup checkpoint); `tests/sim` runs in WSL2 (`libero` env for LIBERO, `mujoco_t701` env for `t701`).
 - `docs/` remains the design source of truth — when code and docs disagree, fix the code or discuss; do not silently rewrite docs to match a code mistake.
 
 ## Source-of-truth docs
@@ -81,7 +81,7 @@ Sim tier (real LIBERO in WSL2 `libero` env, dual-arm `t701` in WSL2 `mujoco_t701
 PY="$HOME/miniconda3/envs/libero/bin/python"
 export MUJOCO_GL=egl LIBERO_CONFIG_PATH="$HOME/.libero"
 # Run from the omni-GEAR checkout root
-"$PY" -m pytest tests/sim -q
+bash scripts/wsl_sim_depth_test.sh
 
 # T701 dual-arm sim gate (with WSL2 D3D12 GPU rendering)
 MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12 MUJOCO_GL=egl \
@@ -91,7 +91,7 @@ MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12 MUJOCO_GL=egl \
 Milestone-1 LLM runs (few-shot, model from `.env` — gitignored):
 
 ```bash
-# scripts/wsl_milestone1_attemptN.sh pattern
+# Historical few-shot example, requires a separate paid-run budget
 # Run from the omni-GEAR checkout root
 "$PY" -m cli.main drive --env libero --task libero_spatial/0 \
   --out-dir outputs/<new-dir> --seed 0 --init-state-index 0 \

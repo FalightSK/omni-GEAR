@@ -6,14 +6,16 @@
 
 Run deterministic tiers in conda. Paid evaluations use the built-in driver through MCP and require the authorization described in [AGENTS.md](../AGENTS.md).
 
+The cleanup checkpoint added two unit tests for asset resolution and local MCP server selection. The current fast gate passed 169 tests. The targeted WSL2 rerun covered three T701 baseline tests and the LIBERO interface. See [checkout verification](environment-setup.md#verify-a-checkout-in-wsl2).
+
 ## Test tiers
 
 | Tier | Marker | Driver | Environment | Merge gate? |
 |---|---|---|---|---|
 | 1 — Unit | `unit` | none (pure Python) | none | ✅ |
-| 2 — Contract E2E | `e2e_mock` | scripted fake-model client (in-repo) | mock env via `--mock-env` | ✅ |
-| 3 — Sim integration | `sim` | scripted client, fixed seed/init state | real LIBERO / RoboDojo under WSL2; skipped when absent | ✅ (when sim available) |
-| 4 — LLM smoke | `smoke_llm` | Orca subagent as robot policy (Phase 1+), built-in driver (Phase 2+) | real sim | ❌ on-demand |
+| 2 — Contract E2E | `e2e_mock` | scripted fake-model client (in-repo) | mock env via `--env mock` | ✅ |
+| 3 — Sim integration | `sim` | scripted client, fixed seed/init state | LIBERO and dual-arm T701 in separate WSL2 environments; skipped when absent | ✅ (when sim available) |
+| 4 — LLM smoke | `smoke_llm` | built-in driver with a live model | real sim | ❌ on-demand |
 
 Rules:
 

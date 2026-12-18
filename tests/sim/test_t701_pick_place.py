@@ -6,11 +6,11 @@ import asyncio
 import json
 import sys
 import urllib.request
-from pathlib import Path
 
 import pytest
+import yaml
 
-from environments.registry import load_episode
+from environments.registry import DEFAULT_CONFIG_ROOT, load_episode, t701_asset_paths
 from recording.artifacts import RecordingSink
 from recording.events import EventEmitter
 from recording.frames import frames_to_png
@@ -19,8 +19,8 @@ from session.session import Budgets, Session
 
 pytestmark = pytest.mark.sim
 
-_MESH_DIR = Path("/opt/sim/t701_meshes")
-_URDF_PATH = Path("/opt/sim/reBot-Arm-T701-SDK/T701-HT_URDF/urdf/T701-HT-gripper.urdf")
+_CONFIG = DEFAULT_CONFIG_ROOT / "environments" / "t701.yaml"
+_URDF_PATH, _MESH_DIR = t701_asset_paths(yaml.safe_load(_CONFIG.read_text(encoding="utf-8")))
 
 
 def _move_dual(

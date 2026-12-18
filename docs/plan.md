@@ -5,6 +5,8 @@
 Status: **Approved plan (2026-12-13)** — supersedes the `guided_close` / `guided_release` trajectory (D-040..D-045).  
 This file is the **active progress tracker**; `docs/roadmap.md` is kept as a frozen historical archive.
 
+**Repository cleanup** The WSL helper now propagates pytest results and separates simulator environments. Local MCP subprocesses use the driver checkout. Ruff passed, 169 unit/mock tests passed, and targeted simulation checks passed (3 T701 and 1 LIBERO interface). No paid runs were added. The [dated evaluation](rollout-report.md) retains the original counts.
+
 ## Progress Tracker
 
 | Step | Scope | Status | Gate / Key Metrics |

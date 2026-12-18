@@ -4,8 +4,8 @@
 benchmark: t701
 frame: world
 
-urdf_path: "/opt/sim/reBot-Arm-T701-SDK/T701-HT_URDF/urdf/T701-HT-gripper.urdf"
-mesh_dir: "/opt/sim/t701_meshes"
+urdf_path: "~/sim/reBot-Arm-T701-SDK/T701-HT_URDF/urdf/T701-HT-gripper.urdf"
+mesh_dir: "~/sim/t701_meshes"
 
 control:
   arms:

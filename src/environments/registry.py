@@ -134,6 +134,11 @@ def _build_libero(
     )
 
 
+def t701_asset_paths(config: Mapping[str, Any]) -> tuple[Path, Path]:
+    """Resolve the configured URDF and mesh paths in the simulator environment."""
+    return Path(config["urdf_path"]).expanduser(), Path(config["mesh_dir"]).expanduser()
+
+
 def _build_t701(
     env_cfg: Mapping[str, Any],
     task_cfg: Mapping[str, Any],
@@ -149,9 +154,10 @@ def _build_t701(
     observation_profile = observation_profile_from_config(
         {**obs_cfg, "frame": str(env_cfg.get("frame", "world"))}
     )
+    urdf, meshes = t701_asset_paths(env_cfg)
     backend = T701Backend(
-        urdf_path=str(env_cfg.get("urdf_path", "")),
-        mesh_dir=str(env_cfg.get("mesh_dir", "")),
+        urdf_path=str(urdf),
+        mesh_dir=str(meshes),
         control_profile=control_profile,
         observation_profile=observation_profile,
         task_cfg=task_cfg,

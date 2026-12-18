@@ -12,7 +12,8 @@ The model selects objects from camera observations. The driver checks depth and 
 |---|---|
 | GPT-6 Luna sample tasks | Bowl, cream cheese and wine each reached 3/3 on different revisions |
 | First exposure to new tasks | 1/4 episodes passed across three tasks |
-| Current offline gates | Ruff clean, 167 unit/mock tests and 43 LIBERO checks passed |
+| Step 19 offline evaluation | 167 unit/mock tests and 43 LIBERO checks passed |
+| Repository cleanup | Ruff clean, 169 unit/mock tests, 3 T701 baseline tests and 1 LIBERO interface test passed |
 | Remaining work | One frozen revision must pass all four streaks before a new T701 task |
 
 The 512-pixel front view has only been tested offline. The original wine runs reached native success before release. See the [active plan](docs/plan.md) for acceptance criteria and [handoff](docs/handoff.md) for the next evaluation.

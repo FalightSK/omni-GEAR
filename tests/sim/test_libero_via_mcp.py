@@ -14,10 +14,10 @@ import sys
 from pathlib import Path
 
 import pytest
-from mcp import ClientSession, StdioServerParameters
+from mcp import ClientSession
 from mcp.client.stdio import stdio_client
 
-from driver.replay import json_text
+from driver.replay import json_text, server_parameters
 
 pytestmark = pytest.mark.sim
 
@@ -48,7 +48,7 @@ def _server_args(out: Path) -> list[str]:
 async def test_libero_interface_via_mcp(tmp_path):
     out = tmp_path / "episode"
     args = _server_args(out)
-    async with stdio_client(StdioServerParameters(command=args[0], args=args[1:])) as (read, write):
+    async with stdio_client(server_parameters(args)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
 
@@ -192,7 +192,7 @@ async def test_libero_orientation_hold_under_translation(tmp_path):
     """
     out = tmp_path / "episode_hold"
     args = _server_args(out)
-    async with stdio_client(StdioServerParameters(command=args[0], args=args[1:])) as (read, write):
+    async with stdio_client(server_parameters(args)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             obs = json_text(await session.call_tool("observe", {}))
@@ -235,7 +235,7 @@ async def test_libero_locked_orientation_self_corrects_after_contact(tmp_path):
     """
     out = tmp_path / "episode_contact"
     args = _server_args(out)
-    async with stdio_client(StdioServerParameters(command=args[0], args=args[1:])) as (read, write):
+    async with stdio_client(server_parameters(args)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             await session.call_tool("observe", {})
@@ -345,7 +345,7 @@ async def test_libero_read_depth_bowl_localization(tmp_path):
     out = tmp_path / "episode"
     region, bowl_gt = _bowl_region()
     args = _server_args(out)
-    async with stdio_client(StdioServerParameters(command=args[0], args=args[1:])) as (read, write):
+    async with stdio_client(server_parameters(args)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
 
@@ -414,7 +414,7 @@ async def test_libero_dense_depth_images_via_mcp(tmp_path):
     """Step 2 verification: --depth-images attaches *_depth PNGs to observe."""
     out = tmp_path / "episode_depth_img"
     args = [*_server_args(out), "--depth-images"]
-    async with stdio_client(StdioServerParameters(command=args[0], args=args[1:])) as (read, write):
+    async with stdio_client(server_parameters(args)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             obs = json_text(await session.call_tool("observe", {}))
@@ -668,7 +668,7 @@ async def test_lift_allows_carry_without_another_depth_request(tmp_path):
         [-0.0004, -0.0067, -0.02],
     ]
     args = _server_args(tmp_path / "lift") + ["--depth-images"]
-    async with stdio_client(StdioServerParameters(command=args[0], args=args[1:])) as (read, write):
+    async with stdio_client(server_parameters(args)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             ctx = driver._DriverContext(session, [], lambda _: None)
@@ -702,7 +702,7 @@ async def test_off_center_depth_window_suggests_wall_contact(tmp_path, use_index
     from driver import llm_agent as driver
 
     args = _server_args(tmp_path / "contact") + ["--depth-images"]
-    async with stdio_client(StdioServerParameters(command=args[0], args=args[1:])) as (read, write):
+    async with stdio_client(server_parameters(args)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             ctx = driver._DriverContext(session, [], lambda _: None)
@@ -805,7 +805,7 @@ async def test_indexed_transfer(tmp_path, state, task):
     args = _server_args(tmp_path / "floor") + ["--depth-images", "--max-model-actions", "40"]
     args[args.index("--task") + 1] = task
     args[args.index("--init-state-index") + 1] = str(state)
-    async with stdio_client(StdioServerParameters(command=args[0], args=args[1:])) as (read, write):
+    async with stdio_client(server_parameters(args)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
             ctx = driver._DriverContext(session, [], lambda _: None)

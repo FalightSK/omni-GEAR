@@ -82,3 +82,10 @@ def test_libero_camera_dimensions_follow_each_profile_entry(monkeypatch):
     bundle = load_episode("libero", "libero_object/1", seed=0, config_root=CONFIG_ROOT)
     assert bundle.backend["camera_heights"] == [512, 256, 256]
     assert bundle.backend["camera_widths"] == [512, 256, 256]
+
+
+def test_t701_asset_paths_resolve_home_and_preserve_absolute_paths(tmp_path):
+    from environments.registry import t701_asset_paths
+
+    paths = t701_asset_paths({"urdf_path": "~/robot.urdf", "mesh_dir": str(tmp_path)})
+    assert paths == (Path.home() / "robot.urdf", tmp_path)

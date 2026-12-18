@@ -1,6 +1,15 @@
 # Environment Setup (Strategy)
 
-For [Step 19](rollout-report.md), use the Windows conda tool environment and separate WSL2 simulator environments below. D-066 sets the LIBERO front camera to 512 square, overhead and wrist to 256. The archived paid runs used 256 for all views. T701 assets are external. The public configuration and T701 simulation tests expect assets under `/opt/sim/`. If installed elsewhere, adjust both `configs/environments/t701.yaml` and the paths in `tests/sim/test_t701_pick_place.py`.
+For [Step 19](rollout-report.md), use the Windows conda tool environment and separate WSL2 simulator environments below. D-066 sets the LIBERO front camera to 512 square, overhead and wrist to 256. The archived paid runs used 256 for all views. T701 assets are external. The simulator and tests read `urdf_path` and `mesh_dir` from `configs/environments/t701.yaml`. The defaults use `~/sim/` in WSL2. For an existing installation under `/opt/sim/`, set the two paths in that YAML file. No test edits are needed.
+
+## Verify a checkout in WSL2
+
+From the repository root, use each simulator's conda interpreter. The LIBERO helper supplies the source path and passes pytest flags through. For T701, set the source path explicitly. The built-in MCP server uses the same checkout as its driver even when another editable install exists.
+
+```bash
+bash scripts/wsl_sim_depth_test.sh -k libero_interface_via_mcp
+PYTHONPATH="$PWD/src" MUJOCO_GL=egl "$HOME/miniconda3/envs/mujoco_t701/bin/python" -m pytest tests/sim/test_t701_pick_place.py -q
+```
 
 Status: **implemented** — tool env `pai` on Windows + isolated WSL2 sim envs (`libero`, `mujoco_t701`) bridged via localhost HTTP (`pai sim-serve` / `--remote-url`).
 
