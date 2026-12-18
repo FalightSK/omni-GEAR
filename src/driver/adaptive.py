@@ -101,7 +101,7 @@ def tools(base, arms):
     return offered
 
 
-def prompt(task, arms):
+def prompt(task, arms, *, inspected=False):
     if len(arms) == 2:
         guidance = (
             "For tabletop objects use manipulate with explicit pick and place steps. "
@@ -109,6 +109,12 @@ def prompt(task, arms):
             "To put an object ON ANOTHER MOVED OBJECT, use that object's original wrist letter as the "
             "last place region, never the marker. Finish the first pick and place before the next pick. "
             "For simultaneous moves give both picks before either place."
+        )
+    elif inspected:
+        guidance = (
+            "Initial inspection is complete. Use manipulate with a pick and a place on the current "
+            "overhead sheet, or direct motion tools. Include the bracketing letters in between for "
+            "a spatial selection. If similar objects exist, supply cue, alternative and contrast."
         )
     else:
         guidance = (
@@ -155,11 +161,22 @@ class State:
     place: str | None = None
     small_receiver: str | None = None
     slope: str | None = None
+    survey: tuple[int, dict] | None = None
+
+    def can_resume(self, ctx):
+        return bool(self.manual and self.survey and self.generation == ctx.grounding.generation
+                    and self.survey == (self.generation, ctx.visual_regions)
+                    and ctx.measured_candidates and not ctx.holding_likely
+                    and not self.monitor.blocked and not self.monitor.loads
+                    and not (self.slope or self.small_receiver or self.alternatives))
 
     def refresh(self, ground):
         # Retain both cameras' candidate windows until motion invalidates the
         # snapshot. Re-reading a source would consume the lift-check budget.
         ground.cache_limit = 24
+        if (self.generation != ground.generation or self.small_receiver
+                or self.slope or self.alternatives):
+            self.survey = None
         self.small_receiver = self.slope = None
         self.alternatives.clear()
         self.menu.clear()
@@ -187,6 +204,7 @@ class State:
             raise Interrupted("Goal expired")
 
     def cancel(self):
+        self.survey = None
         self.generation = self.stop_at = None
         self.cancelled = True
 

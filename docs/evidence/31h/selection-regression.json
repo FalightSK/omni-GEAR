@@ -1,0 +1,71 @@
+{
+  "test": "test_libero_return_from_direct_control_after_survey",
+  "original": "gate31h_a_bowl/choices.json",
+  "correction": "../31f/gate31f_a_bowl/choices.json",
+  "mode": "Scripted decision after switching to direct control. No model calls.",
+  "native_success": true,
+  "turns": [
+    {
+      "call": "inspect_scene",
+      "offered": [
+        "inspect_scene",
+        "take_control",
+        "finish"
+      ],
+      "actions": 0,
+      "depth": 8
+    },
+    {
+      "call": "take_control",
+      "offered": [
+        "manipulate",
+        "compare",
+        "take_control",
+        "finish"
+      ],
+      "actions": 0,
+      "depth": 0
+    },
+    {
+      "call": "observe",
+      "offered": [
+        "resume_selection",
+        "observe",
+        "act",
+        "read_depth",
+        "finish",
+        "position",
+        "cancel",
+        "manipulate"
+      ],
+      "actions": 0,
+      "depth": 0
+    },
+    {
+      "call": "resume_selection",
+      "offered": [
+        "resume_selection",
+        "observe",
+        "act",
+        "read_depth",
+        "finish",
+        "position",
+        "cancel",
+        "manipulate"
+      ],
+      "actions": 0,
+      "depth": 0
+    },
+    {
+      "call": "manipulate",
+      "offered": [
+        "manipulate",
+        "compare",
+        "take_control",
+        "finish"
+      ],
+      "actions": 21,
+      "depth": 4
+    }
+  ]
+}

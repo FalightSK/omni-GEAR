@@ -560,3 +560,10 @@ Impact. Require a measured rim before a rim pinch. Flag conflicts between depth 
 Decision. For an adaptive spatial request, use the measured bracketing relation as the source comparison. Ask separately for a destination from current observations. A raised rim, slope or occluded depth reading cannot establish a level landing.
 Why. An incomplete tool reply followed by a valid but inconsistent destination produced a wrong release. The relation check already has both landmarks and gains no evidence from another description.
 Impact. Keep the original reply for replay, omit malformed arguments from model history and reject them before dispatch. Preserve comparison, strategy changes and bounded manual control. This changes the adaptive tool schema only. MCP remains at v1.5.
+
+
+## D-092 - Keep direct control consistent with the completed survey
+
+Decision. After the first inspection, direct mode keeps the full editor and motion tools. Offer a one-time return to the measured choice using the current frame. Hide the completed initial inspection.
+Why. The previous prompt still asked for the initial survey in direct mode, so the model requested a duplicate and abandoned a feasible plan.
+Impact. A matching observation can retain the selection. Motion, cancellation, changed regions, a blocked or loaded hand and new grasp or destination constraints prevent resuming. The return issues no command or depth query. Only adaptive model tools change.

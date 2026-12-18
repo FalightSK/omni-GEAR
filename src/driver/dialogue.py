@@ -6,6 +6,7 @@ import json
 import time
 
 from driver.adaptive import Interrupted, schema
+from driver.adaptive import prompt as control_prompt
 from driver.coordinated import separate
 from driver.grounding import between_candidates
 from driver.program import PLACES, placement
@@ -226,10 +227,22 @@ def decision(ctx, instruction, messages, schemas):
     state.menu.clear()
     state.relations.clear()
     tools = {t["function"]["name"]: t for t in schemas}
-    if "manipulate" not in tools or state.manual:
+    if "manipulate" not in tools:
         return messages, schemas
     intro = f"Task: {instruction}\n"
     frame = {"type": "integer", "enum": [state.frame]}
+    if state.manual:
+        if len(ctx.grounding.limits) != 1 or not ctx.grasp_plan:
+            return messages, schemas
+        # A completed survey cannot be repeated. The full editor and direct
+        # controls remain usable even after the measured menu has expired.
+        choices = [s for s in schemas if s["function"]["name"] != "inspect_scene"]
+        guide = control_prompt(instruction, ctx.grounding.limits, inspected=True)
+        if state.can_resume(ctx):
+            choices.insert(0, schema("resume_selection", "Return to the measured pick and place choices. "
+                                     "No motion or new depth query.", {"frame": frame}, ("frame",)))
+            guide += " Use resume_selection for the measured pick and place menu."
+        return [{"role": "system", "content": guide}, *messages[1:]], choices
     manual = schema("take_control", "Use individual MCP motions, inspection or the full plan editor.", {})
     choices = [manual, *([tools["finish"]] if "finish" in tools else [])]
     hands = tuple(ctx.grounding.limits)
@@ -317,17 +330,18 @@ def decision(ctx, instruction, messages, schemas):
                 # descriptions add no independent evidence to the relation check.
                 fields = {k: fields[k] for k in required}
                 fields["source"] = {"type": "string", "enum": list(state.relations)}
-                prompt = ("Choose the exact relation whose endpoints match the two landmarks. "
-                          "The first letter is the source. Independently identify where to place it "
-                          "from the end of the instruction and the labeled images. "
-                          "Give only the required fields.")
+                prompt = ("Inspection complete. Call manipulate once to pick and place. "
+                          "Match the two landmarks from the front image to the overhead letters. "
+                          "Rear is up, front down, left stays left. Choose the exact relation. "
+                          "The first letter is the object to pick. Read the end of the instruction "
+                          "for the destination. It may be one of the two landmarks.")
                 if state.place == "on_surface" and not confirm_place(ctx):
                     options = level_landings(ctx)
                     if not options:
                         return messages, choices
                     fields["destination"]["enum"] = options
-                    prompt += (" Choose a level landing. A raised rim or slope conflicts with this "
-                               "choice. Use take_control to change strategy.")
+                    prompt += (" Choose a level landing by its broad, low surface. "
+                               "The rim of a deeper open object rises above the surface.")
                 readings = {
                     k: (v["shape"], round(1000*v["height_m"]), v["window_px"])
                     for k, v in ctx.measured_candidates.items() if k in ctx.visual_regions

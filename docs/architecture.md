@@ -23,6 +23,8 @@ For a single arm, `inspect_scene` separates the initial pickup strategy (`pick`)
 
 For a spatial selection, the driver lists the visible bracketing relations. The model chooses a relation and independently chooses the final destination. A landmark may serve either role. The level placement menu excludes raised rings, slopes and known occlusions. Missing depth is never proof of a viable landing. The normal checks still apply before motion. A malformed adaptive call consumes tokens and issues no movement. The next model request receives a brief error while the original response stays in the recording. See [D-091](decisions.md#d-091---validate-spatial-choices-before-contact).
 
+After a survey the model can switch to direct control. The full editor stays available. If the step, labeled regions and admissible choices still agree, `resume_selection` returns once to the short menu without moving or taking a new measurement. The model must choose the object and destination again. [D-092](decisions.md#d-092---keep-direct-control-consistent-with-the-completed-survey) describes expiry.
+
 | Component | Responsibility |
 |---|---|
 | [Dialogue](../src/driver/dialogue.py) | Show current options, let the model select roles and order, and expose direct control on request. A one-hand instruction leaves the other arm idle. |

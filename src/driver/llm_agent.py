@@ -3775,7 +3775,16 @@ async def _adaptive_call(ctx, name, call_id, args):
     try:
         if name == "take_control":
             policy.manual = True
-            stage = "Direct controls enabled. Inspect before moving if the scene has changed."
+            stage = ("Direct controls enabled. The survey is current. Use resume_selection "
+                     "to return to the measured choices." if policy.can_resume(ctx) else
+                     "Direct controls enabled. Inspect before moving if the scene has changed.")
+        elif name == "resume_selection":
+            if set(args) != {"frame"} or not policy.can_resume(ctx):
+                raise adaptive.Interrupted("The previous selection is unavailable.")
+            policy.begin(ctx, args["frame"], ctx.recovery.remaining)
+            policy.manual = False
+            policy.survey = None
+            stage = "Inspection complete. Select a source and destination from the current frame."
         elif name == "cancel":
             policy.cancel()
             stage = "cancelled"
@@ -3798,6 +3807,8 @@ async def _adaptive_call(ctx, name, call_id, args):
                                                       "proprio": {"arms": ctx.observed_arms}},
                                                 ctx.grounding.images)
                 done = await _prepare_transfer(ctx, call_id, params)
+                if not done and ctx.measured_candidates and ctx.visual_regions:
+                    policy.survey = (ctx.grounding.generation, ctx.visual_regions.copy())
                 if view and not done and ctx.adaptive.frame == frame + 1:
                     ctx.messages.append({"role": "user", "content": view})
             elif name == "compare":
@@ -3821,7 +3832,7 @@ async def _adaptive_call(ctx, name, call_id, args):
             stage = feedback.get("reason") or feedback["outcome"]
         else:
             raise adaptive.Interrupted("Unknown goal")
-        if ctx.actions > start or name in ("inspect_scene", "take_control"):
+        if ctx.actions > start or name in ("inspect_scene", "take_control", "resume_selection"):
             policy.failures = 0
             policy.last_correction = ""
     except adaptive.Interrupted as exc:
@@ -4474,7 +4485,7 @@ async def run_llm_episode(
                             handler = DRIVER_MACRO_HANDLERS.get(name)
                         if ctx.adaptive and name in offered and name in (
                             "act", "position", "cancel", "manipulate", "inspect_scene",
-                            "place_held", "take_control", "compare",
+                            "place_held", "take_control", "compare", "resume_selection",
                         ):
                             if await _adaptive_call(ctx, name, call_id, args):
                                 driver_stop = ctx.recovery.stop_reason

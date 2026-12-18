@@ -221,7 +221,45 @@ def test_focused_tools_never_assign_roles_from_the_instruction(ctx):
     assert "support" not in fields["properties"] and "support_cue" not in fields["properties"]
     assert "take_control" in first and "finish" in first
     ctx.adaptive.manual = True
+    manual = offered("Direct motion")
+    assert "manipulate" in manual and "steps" in manual["manipulate"]["required"]
+    assert "inspect_scene" not in manual and "resume_selection" not in manual
+    ctx.grasp_plan = None
     assert decision(ctx, "Direct motion", history, tools) == (history, tools)
+
+
+@pytest.mark.parametrize("change", ["cancel", "motion", "letters", "load", "block", "empty",
+                                    "alternatives", "small_receiver", "slope"])
+def test_resume_requires_unchanged_survey_and_no_new_constraints(ctx, change):
+    state = ctx.adaptive
+    ctx.visual_regions = {"A": {"x0": 3}}
+    ctx.measured_candidates = {"A": dict(shape="low")}
+    ctx.holding_likely = False
+    state.manual = True
+    state.generation = ctx.grounding.generation
+    state.survey = (state.generation, ctx.visual_regions.copy())
+    assert state.can_resume(ctx)
+    state.refresh(ctx.grounding)
+    assert state.can_resume(ctx)
+    if change == "cancel":
+        state.cancel()
+        state.refresh(ctx.grounding)
+    elif change == "motion":
+        ctx.grounding.generation += 1
+        state.refresh(ctx.grounding)
+    elif change == "letters":
+        ctx.visual_regions["A"] = {"x0": 13}
+    elif change == "load":
+        ctx.holding_likely = True
+    elif change == "block":
+        state.monitor.blocked = "slip"
+    elif change == "empty":
+        ctx.measured_candidates.clear()
+    else:
+        setattr(state, change, {"A": ["top"]} if change == "alternatives" else "A")
+        assert not state.can_resume(ctx)
+        state.refresh(ctx.grounding)
+    assert not state.can_resume(ctx)
 
 
 def test_rim_fragments_require_containment_and_agreeing_heights(ctx):

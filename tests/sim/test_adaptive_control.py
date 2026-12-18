@@ -267,6 +267,36 @@ def test_libero_spatial_decision_rejects_corruption_and_wrong_surface(tmp_path, 
     assert any(e["type"] == "adaptive_event" and "level landing" in e["stage"] for e in events)
 
 
+def test_libero_return_from_direct_control_after_survey(tmp_path, monkeypatch):
+    """Reproduce the 31H switch and observation, then return to the measured menu."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence"
+    original = json.loads((root / "31h/gate31h_a_bowl/choices.json").read_bytes())["records"][0]
+    corrected = json.loads((root / "31f/gate31f_a_bowl/choices.json").read_bytes())["records"][0]
+
+    def script(i, messages, tools):
+        if i in (2, 3):
+            assert {"resume_selection", "act", "manipulate", "observe"} <= tools
+            assert "inspect_scene" not in tools
+            assert "inspection is complete" in messages[0]["content"]
+        if i < 3:
+            prior, = original["turns"][i]["tool_calls"]
+            return prior["name"], json.loads(prior["arguments"])
+        if i == 3:
+            assert _frame(messages) == 3
+            return "resume_selection", {"frame": _frame(messages)}
+        assert i == 4 and "take_control" in tools and "resume_selection" not in tools
+        plan = json.loads(corrected["turns"][1]["tool_calls"][0]["arguments"])
+        return "manipulate", {"frame": _frame(messages), **{k: plan[k] for k in ("source", "destination")}}
+
+    run, events, _ = run_offline(monkeypatch, tmp_path / "restored", "libero",
+                                 "libero_spatial/0", 0, script, turns=5)
+    assert run["native_success"]
+    assert {e["turn"] for e in events if e["type"] == "depth_result"} == {1, 5}
+    assert {e["turn"] for e in events if e["type"] == "act_result"} == {5}
+
+
 def test_libero_support_correction_after_lateral_survey(tmp_path, monkeypatch):
     """Reproduce the first erroneous support hypothesis and revise it from live geometry."""
     from pathlib import Path

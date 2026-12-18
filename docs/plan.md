@@ -110,6 +110,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.12** | Test visible comparison choices | [primary 12/13](verification-31.md#spatial-decision-failure) | Cabinet 3/3 on an exposed task. The next Bowl decision named the wrong landmark after a truncated reply. 58,722 tokens. All 16 command replays matched. |
 | **31.13** | Reject malformed arguments and inconsistent spatial landings | [offline passed](verification-31.md#checking-the-landing-before-movement) | Clean Ruff, 510 fast tests and [all adaptive checks](evidence/31g/offline.json) across 32 LIBERO and 16 T701 simulations. No actions on either invalid decision. A corrected scripted selection then completed in 21 actions. |
 | **31.14** | Test the shorter spatial choice | [primary 12/13](verification-31.md#returning-from-direct-control) | Luna switched to direct control and stopped before moving the bowl. 35,420 tokens. All 13 outcomes and decision replays agreed. Strict checks passed 12/13 with one stationary front-camera difference. |
+| **31.15** | Offer a return to the current measured choices from direct control | [offline passed](verification-31.md#returning-from-direct-control) | Ruff clean, 520 fast, 10 targeted LIBERO and 4 targeted T701 checks. Returning after a repeated observation used no depth or motion. Corrected placement passed in 21 actions. |
 
 ## Persistent goal
 
