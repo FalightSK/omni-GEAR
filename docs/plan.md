@@ -8,7 +8,7 @@ The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
-**Evaluation history.** The [campaign report](rollout-report.md) preserves the initial 22 Luna attempts, later failures and both completed evaluations. The plan below retains historical task reservations and budgets as of each experiment. Only the current checkpoint reflects the remaining authorization.
+**Evaluation history.** The [campaign report](rollout-report.md) preserves the initial 22 Luna attempts, later failures and both completed evaluations. The plan below retains historical task reservations and budgets as of each experiment. The six-hour execution window and budget below supersede historical episode ceilings.
 
 ## Progress Tracker
 
@@ -98,7 +98,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 
 > Implement and verify an opt-in adaptive policy for omni-GEAR. Give Luna authority over object identity, manipulation strategy, order and recovery. Execute only bounded MCP actions with fresh sensor feedback. Preserve minimal and assisted as independent baselines. Work through Steps 25–31, using offline tests first. Demonstrate three consecutive successes per task on one frozen revision, recovery under disturbance and lower measured token use than minimal. Keep all failures in the report. Respect approved spending and stop at the boundaries below.
 
-This plan proposes experimental targets. It grants no API budget. The current CLI supports only `minimal` and `assisted`. Keep assisted as the default until a separate decision. Use the [control contract](control-contract.md), [evaluation ladder](testing.md) and [decision log](decisions.md). Simulation only.
+The user authorized implementation and unlimited rollout count under a 30,000,000-token aggregate ceiling from 18 December 2026 19:13 UTC until 19 December 2026 01:13 UTC. This covers all new robot-model calls, including failures and SOL. The current CLI supports only `minimal` and `assisted`. Keep assisted as the default until a separate decision. Use the [control contract](control-contract.md), [evaluation ladder](testing.md) and [decision log](decisions.md). Simulation only.
 
 ### Execution sequence
 
@@ -123,8 +123,8 @@ This plan proposes experimental targets. It grants no API budget. The current CL
 
 ### Budget and stopping rules
 
-- **Existing Box allowance.** Two of three Luna episodes used 52,391 tokens. One original slot remains. A new three-state gate requires two more slots. At 57,000 tokens each it would bring total usage to at most 223,391 of 225,000. Preserve the pending choice. Do not launch a replacement gate without approval.
-- **Proposed Step 31 ceiling.** Five primary tasks, two holdouts and one disturbance set give 24 episodes per policy. A complete three-policy Luna comparison would take 72 episodes. At a proposed 75,000 tokens per episode that is at most 5.4 million tokens. Stage approvals, start with adaptive, and stop a failed qualifying streak early. An incomplete comparison remains inconclusive. The separate conditional SOL diagnostic adds at most one episode and 75,000 tokens if approved. No routine SOL comparison. Use it once after Luna passes the gate or once on the first Luna failure, on the same case.
+- **Box baseline.** The previous two attempts used 52,391 tokens. A fresh three-state gate at 57,000 per episode is authorized under the new ceiling. It starts from state 0 and stops at the first failure.
+- **Proposed Step 31 ceiling.** Five primary tasks, two holdouts and one disturbance set give 24 episodes per policy. A complete three-policy Luna comparison would take 72 episodes. At a proposed 75,000 tokens per episode that is at most 5.4 million tokens. Stage the comparison, start with adaptive, and stop a failed qualifying streak early. An incomplete comparison remains inconclusive. The separate conditional SOL diagnostic adds at most one episode and 75,000 tokens within the aggregate allowance. No routine SOL comparison. Use it once after Luna passes the gate or once on the first Luna failure, on the same case.
 - **Hard limits.** Preserve 40 actions, 180 seconds, one observation window and bounded reply size. Box on Box alone allows 50 actions. Check remaining episode and aggregate ceilings before every launch. Stop on exhausted budget, unapproved spend, invalid evidence or repeated unsafe proposals. Never treat silence as approval.
 - **Persistent loop.** Start from this tracker and the latest evidence. Work one step at a time. For code changes run Ruff and the unit/mock gate in conda `pai`, then real offline WSL2 checks in `libero` and `mujoco_t701` as applicable. Reproduce live failures offline before editing. Keep the original failure, change one cause, test regressions and refreeze. Retire exposed holdouts after tuning. Never join streaks across revisions or run ad hoc paid retries.
 - **Exit.** Mark complete only when every acceptance criterion has evidence. Otherwise record which gates remain open, the exact blocker, budget used, last verified revision and next authorized action. Continue independent offline work while a paid gate is blocked. Stop when no authorized work remains or the user stops the effort.

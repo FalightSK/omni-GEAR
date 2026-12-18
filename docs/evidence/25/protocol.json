@@ -1,0 +1,83 @@
+{
+  "environment": "t701",
+  "task": "t701_box_on_box",
+  "seed": 0,
+  "init_state_indices": [
+    0,
+    1,
+    2
+  ],
+  "policy": "assisted",
+  "reference": null,
+  "depth_images": false,
+  "image_window": 1,
+  "max_model_actions": 50,
+  "max_wall_seconds": 180,
+  "max_completion_tokens": 4096,
+  "require_streak": true,
+  "stop_on_failure": true,
+  "primary": {
+    "model": "gpt-6-luna",
+    "episode_tokens": 57000,
+    "max_episodes": 3,
+    "max_tokens": 171000
+  },
+  "criteria": {
+    "min_lift_m": 0.025,
+    "max_gripper_ratio": 0.15,
+    "base_in_contact_with_target": true,
+    "require_full_base_footprint": true,
+    "allow_robot_contact_at_rest": false,
+    "max_premature_top_displacement_m": 0.005,
+    "allow_premature_top_contact": false,
+    "base_continuous_support_ms_before_top": 60,
+    "require_top_contact_with_base": true,
+    "max_horizontal_center_gap_m": 0.01,
+    "max_tilt_deg": 5,
+    "max_linear_speed_m_s": 0.03,
+    "max_angular_speed_rad_s": 1,
+    "stack_continuous_support_ms": 120
+  },
+  "simulation_only": true,
+  "layouts": [
+    {
+      "state": 0,
+      "base": "purple",
+      "top": "orange",
+      "target": "right",
+      "base_arm": "robot0"
+    },
+    {
+      "state": 1,
+      "base": "purple",
+      "top": "orange",
+      "target": "left",
+      "base_arm": "robot1"
+    },
+    {
+      "state": 2,
+      "base": "orange",
+      "top": "purple",
+      "target": "right",
+      "base_arm": "robot1"
+    }
+  ],
+  "controller_revision": "64341a7",
+  "camera_roles": [
+    "agentview",
+    "birdview",
+    "robot0_eye_in_hand",
+    "robot1_eye_in_hand"
+  ],
+  "offered_first": [
+    "observe",
+    "finish",
+    "coordinated_transfer"
+  ],
+  "first_prompt_sha256_by_state": [
+    "23347fcc97226f5b6917274df8ed56986ba3ef70965acfbfe0bd857b760ec1cd",
+    "23347fcc97226f5b6917274df8ed56986ba3ef70965acfbfe0bd857b760ec1cd",
+    "7a7e765d5640ac8f8a4889525b2766107d3428f9167754b06f94d27cb8d5b791"
+  ],
+  "role": "Assisted baseline after reducing manual inspection. Separate from adaptive verification."
+}
