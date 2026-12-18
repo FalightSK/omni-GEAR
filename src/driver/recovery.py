@@ -1,0 +1,68 @@
+"""Bounded recovery decisions. These never issue actuator commands."""
+
+from __future__ import annotations
+
+import math
+from collections import Counter
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Recovery:
+    remaining: int | None = None
+    depth_left: int | None = None
+    token_headroom: int | None = None
+    failures: list = field(default_factory=list)
+    events: Counter = field(default_factory=Counter)
+
+    def update(self, budgets):
+        for key, name in (("model_actions", "remaining"), ("depth_queries", "depth_left")):
+            item = budgets.get(key) or {}
+            if "limit" in item and "used" in item:
+                setattr(self, name, max(0, item["limit"] - item["used"]))
+
+    def failed_close(self, position, orientation):
+        if position:
+            self.failures.append((tuple(position), tuple(orientation or ())))
+            del self.failures[:-4]
+
+    def repeated(self, position, orientation):
+        if not position:
+            return False
+        for prior, quat in self.failures:
+            if math.dist(prior, position) > 0.003:
+                continue
+            if quat and orientation:
+                dot = abs(sum(a * b for a, b in zip(quat, orientation, strict=True)))
+                if dot < math.cos(math.radians(3) / 2):
+                    continue
+            return True
+        return False
+
+    def advice(self, reason):
+        """Choose a next check without inventing a safe contact or release location."""
+        instructions = {
+            "occluded": "Use a different visible camera or move to a clear viewpoint before probing again.",
+            "conflict": "Compare both crops. Re-identify the source and discard the inconsistent location.",
+            "stalled": "Inspect contacts. Back out along the last clear approach before changing direction.",
+            "empty": "Open and withdraw within bounds. Re-localize and change the contact point.",
+            "slipped": "Stop transport. Locate the dropped object before another approach.",
+            "source_stationary": "Possible wrong object. Inspect jaws and source before further transport.",
+            "uncertain": "Verify motion from another view before continuing. Avoid blind contact.",
+            "released_unverified": "Check status and inspect placement before retrying.",
+            "source_displaced": "Check the task predicate and remaining distance before further contact.",
+            "repeat": "Change position or orientation before another close at this failed pose.",
+            "low_budget": "Check status and avoid a new grasp cycle. Keep any held object supported.",
+            "duplicate": "Use the saved location or change viewpoint. Repeating this probe adds no evidence.",
+        }
+        if reason not in instructions:
+            return None
+        self.events[reason] += 1
+        advice = instructions[reason]
+        if self.remaining is not None and self.remaining <= 2:
+            advice = instructions["low_budget"]
+        if self.depth_left == 0:
+            advice += " Depth exhausted. Use RGB and proprioception only."
+        if self.token_headroom is not None and self.token_headroom <= 0:
+            advice += " Another model request may not fit."
+        return {"reason": reason, "next": advice, "actions_left": self.remaining}

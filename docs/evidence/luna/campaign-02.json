@@ -1,0 +1,76 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": [
+    "libero_spatial/0",
+    "libero_object/1",
+    "libero_90/27",
+    "libero_object/4"
+  ],
+  "reference": null,
+  "policy": "assisted",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 250000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 24.0,
+  "mean_tokens": 218897.0,
+  "mean_vlm_ms": 1388.25,
+  "mean_sim_ms": 917.32,
+  "total_wall_seconds": 68.9,
+  "stop_reasons": {
+    "token_budget_exhausted": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_spatial/0",
+      "dir": "outputs/streak_luna_02/libero_spatial_0_leg_01",
+      "success": false,
+      "stop_reason": "token_budget_exhausted",
+      "model_actions": 24,
+      "native_steps": 240,
+      "wall_seconds": 68.934,
+      "total_tokens": 218897,
+      "mean_vlm_ms": 1388.25,
+      "mean_sim_ms": 917.32,
+      "phase_actions": {
+        "motion": 24
+      },
+      "phase_turns": {
+        "observe": 10,
+        "localize": 14,
+        "motion": 6,
+        "other": 2
+      },
+      "phase_tokens": {
+        "observe": 65370,
+        "localize": 94456,
+        "motion": 44729,
+        "other": 14342
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 24
+  },
+  "phase_turns": {
+    "observe": 10,
+    "localize": 14,
+    "motion": 6,
+    "other": 2
+  },
+  "phase_tokens": {
+    "observe": 65370,
+    "localize": 94456,
+    "motion": 44729,
+    "other": 14342
+  },
+  "required_per_task": 3,
+  "streak_passed": false
+}

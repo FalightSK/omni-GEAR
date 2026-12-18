@@ -1,0 +1,73 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_object/3",
+  "reference": null,
+  "policy": "assisted",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 31.0,
+  "mean_tokens": 15144.0,
+  "mean_vlm_ms": 1382.99,
+  "mean_sim_ms": 406.43,
+  "total_wall_seconds": 20.1,
+  "stop_reasons": {
+    "finished_by_client": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_object/3",
+      "dir": "outputs/streak_luna_11/leg_01",
+      "success": false,
+      "stop_reason": "finished_by_client",
+      "model_actions": 31,
+      "native_steps": 308,
+      "wall_seconds": 20.145,
+      "total_tokens": 15144,
+      "mean_vlm_ms": 1382.99,
+      "mean_sim_ms": 406.43,
+      "phase_actions": {
+        "motion": 17,
+        "close": 2,
+        "transport": 11,
+        "release": 1
+      },
+      "phase_turns": {
+        "other": 2,
+        "transfer": 1,
+        "observe": 1
+      },
+      "phase_tokens": {
+        "other": 6063,
+        "transfer": 2804,
+        "observe": 6277
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 17,
+    "close": 2,
+    "transport": 11,
+    "release": 1
+  },
+  "phase_turns": {
+    "other": 2,
+    "transfer": 1,
+    "observe": 1
+  },
+  "phase_tokens": {
+    "other": 6063,
+    "transfer": 2804,
+    "observe": 6277
+  },
+  "required_per_task": 3,
+  "streak_passed": false
+}

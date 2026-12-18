@@ -1,0 +1,187 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": [
+    "libero_spatial/0",
+    "libero_object/1",
+    "libero_90/27",
+    "libero_object/4"
+  ],
+  "reference": null,
+  "policy": "assisted",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 250000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 4,
+  "success_rate": 0.75,
+  "successes": 3,
+  "mean_model_actions": 24.0,
+  "mean_tokens": 58329.5,
+  "mean_vlm_ms": 1804.73,
+  "mean_sim_ms": 813.9,
+  "total_wall_seconds": 148.4,
+  "stop_reasons": {
+    "environment_ended": 3,
+    "token_budget_exhausted": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_spatial/0",
+      "dir": "outputs/streak_luna_04/libero_spatial_0_leg_01",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 25,
+      "native_steps": 250,
+      "wall_seconds": 27.215,
+      "total_tokens": 4263,
+      "mean_vlm_ms": 1955.26,
+      "mean_sim_ms": 959.5,
+      "phase_actions": {
+        "motion": 9,
+        "close": 2,
+        "transport": 13,
+        "release": 1
+      },
+      "phase_turns": {
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "transfer": 4263
+      }
+    },
+    {
+      "leg": 2,
+      "init_state_index": 1,
+      "task": "libero_spatial/0",
+      "dir": "outputs/streak_luna_04/libero_spatial_0_leg_02",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 27,
+      "native_steps": 270,
+      "wall_seconds": 30.829,
+      "total_tokens": 8657,
+      "mean_vlm_ms": 1790.97,
+      "mean_sim_ms": 961.54,
+      "phase_actions": {
+        "motion": 10,
+        "close": 3,
+        "transport": 13,
+        "release": 1
+      },
+      "phase_turns": {
+        "transfer": 2
+      },
+      "phase_tokens": {
+        "transfer": 8657
+      }
+    },
+    {
+      "leg": 3,
+      "init_state_index": 2,
+      "task": "libero_spatial/0",
+      "dir": "outputs/streak_luna_04/libero_spatial_0_leg_03",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 25,
+      "native_steps": 250,
+      "wall_seconds": 26.212,
+      "total_tokens": 4263,
+      "mean_vlm_ms": 1724.57,
+      "mean_sim_ms": 929.56,
+      "phase_actions": {
+        "motion": 9,
+        "close": 2,
+        "transport": 14
+      },
+      "phase_turns": {
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "transfer": 4263
+      }
+    },
+    {
+      "leg": 4,
+      "init_state_index": 0,
+      "task": "libero_object/1",
+      "dir": "outputs/streak_luna_04/libero_object_1_leg_01",
+      "success": false,
+      "stop_reason": "token_budget_exhausted",
+      "model_actions": 19,
+      "native_steps": 190,
+      "wall_seconds": 64.172,
+      "total_tokens": 216135,
+      "mean_vlm_ms": 1748.11,
+      "mean_sim_ms": 405.0,
+      "phase_actions": {
+        "motion": 8,
+        "close": 3,
+        "transport": 8
+      },
+      "phase_turns": {
+        "transfer": 2,
+        "observe": 10,
+        "localize": 9,
+        "motion": 2,
+        "grasp": 1,
+        "transport": 5,
+        "release": 2
+      },
+      "phase_tokens": {
+        "transfer": 8783,
+        "observe": 68799,
+        "localize": 64495,
+        "motion": 13889,
+        "grasp": 6981,
+        "transport": 37898,
+        "release": 15290
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 36,
+    "close": 10,
+    "transport": 48,
+    "release": 2
+  },
+  "phase_turns": {
+    "transfer": 6,
+    "observe": 10,
+    "localize": 9,
+    "motion": 2,
+    "grasp": 1,
+    "transport": 5,
+    "release": 2
+  },
+  "phase_tokens": {
+    "transfer": 25966,
+    "observe": 68799,
+    "localize": 64495,
+    "motion": 13889,
+    "grasp": 6981,
+    "transport": 37898,
+    "release": 15290
+  },
+  "by_task": {
+    "libero_object/1": {
+      "legs": 1,
+      "successes": 0,
+      "success_rate": 0.0,
+      "mean_model_actions": 19.0,
+      "mean_tokens": 216135.0
+    },
+    "libero_spatial/0": {
+      "legs": 3,
+      "successes": 3,
+      "success_rate": 1.0,
+      "mean_model_actions": 25.7,
+      "mean_tokens": 5727.7
+    }
+  },
+  "required_per_task": 3,
+  "streak_passed": false
+}

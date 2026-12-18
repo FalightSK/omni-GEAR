@@ -1,0 +1,92 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": [
+    "libero_spatial/0",
+    "libero_object/1",
+    "libero_90/27",
+    "libero_object/4"
+  ],
+  "reference": null,
+  "policy": "assisted",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 250000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 20.0,
+  "mean_tokens": 219208.0,
+  "mean_vlm_ms": 2873.3,
+  "mean_sim_ms": 916.7,
+  "total_wall_seconds": 109.6,
+  "stop_reasons": {
+    "token_budget_exhausted": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_spatial/0",
+      "dir": "outputs/streak_luna_03/libero_spatial_0_leg_01",
+      "success": false,
+      "stop_reason": "token_budget_exhausted",
+      "model_actions": 20,
+      "native_steps": 200,
+      "wall_seconds": 109.607,
+      "total_tokens": 219208,
+      "mean_vlm_ms": 2873.3,
+      "mean_sim_ms": 916.7,
+      "phase_actions": {
+        "motion": 12,
+        "close": 3,
+        "transport": 5
+      },
+      "phase_turns": {
+        "localize": 9,
+        "motion": 2,
+        "grasp": 1,
+        "observe": 9,
+        "transport": 6,
+        "other": 2,
+        "release": 2
+      },
+      "phase_tokens": {
+        "localize": 64476,
+        "motion": 13603,
+        "grasp": 8313,
+        "observe": 63239,
+        "transport": 40341,
+        "other": 13879,
+        "release": 15357
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 12,
+    "close": 3,
+    "transport": 5
+  },
+  "phase_turns": {
+    "localize": 9,
+    "motion": 2,
+    "grasp": 1,
+    "observe": 9,
+    "transport": 6,
+    "other": 2,
+    "release": 2
+  },
+  "phase_tokens": {
+    "localize": 64476,
+    "motion": 13603,
+    "grasp": 8313,
+    "observe": 63239,
+    "transport": 40341,
+    "other": 13879,
+    "release": 15357
+  },
+  "required_per_task": 3,
+  "streak_passed": false
+}

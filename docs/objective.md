@@ -1,0 +1,48 @@
+# Project Objective
+
+**Milestone 1 achieved.** The [Luna report](rollout-report.md) records native bowl placement success. The next acceptance gate requires one frozen policy to pass three consecutive states on each of the three sample tasks and a fresh holdout. New T701 work follows that gate.
+
+## Goal statement
+
+Build a clean-room, model-agnostic harness for zero-shot and few-shot closed-loop robot manipulation, with MCP as the universal robot interface — a practical control stack rather than a pure evaluation framework.
+
+The harness lets a large multimodal model (frontier API or locally deployed) directly control a simulated robot arm:
+
+1. The model **observes** the scene through cameras and proprioception.
+2. It **acts** by proposing bounded end-effector deltas, executed by a local servo controller.
+3. It **adjusts** using execution feedback and fresh observations, in a closed loop.
+4. It can **learn from demonstrations** in-context (few-shot / ICL) before and during the episode.
+
+The environment — never the model — is the judge of success.
+
+## In scope (v1)
+
+- MCP server exposing the robot session (`observe`, `act`, `status`, `finish`, `read_reference`).
+- Bounded delta end-effector servo control contract, per-arm, with declared budgets.
+- Pluggable environment adapters:
+  - **LIBERO** (first integration; validates the loop against a known baseline).
+  - **RoboDojo** (dual-arm; second pre-built environment).
+  - **Custom MuJoCo environments**, config-driven; default robot Franka Panda; any arm usable with valid model/description files.
+- In-context learning from day one: text reference steps first; video frames and trajectories later.
+- A built-in agent driver that wraps any text+image chat API, for headless and batch runs.
+- Both a CLI and a headless service (REST/WS) over the same core.
+- Episode recording, structured logging, and result summaries.
+
+## Out of scope (for now)
+
+- Real-robot hardware control. The control contract is designed to be hardware-portable, but no hardware backend is planned yet.
+- Isaac-based simulators (RoboCasa, UniVTAC, RoboTwin) — they require Linux+GPU stacks beyond the chosen platform.
+- Model fine-tuning, distillation, or training. All few-shot behavior is in-context.
+- Skill primitives / high-level planner abstractions. The core control mode is bounded delta EE servo; layered control can be revisited later (see `docs/decisions.md`).
+
+## Success criteria
+
+1. **Milestone 1:** a model completes LIBERO `libero_spatial/0` zero-shot, end-to-end, through the harness, with a recorded episode and an official success result.
+2. Few-shot runs with text reference steps measurably work (episodes run, references delivered once, results recorded).
+3. A custom MuJoCo environment can be defined via configuration alone (robot + scene + task) and driven by the model.
+4. The same protocol drives at least two different environments (LIBERO + RoboDojo) with no protocol changes — proving adapter portability.
+5. Unattended batch runs (queue of task × seed) complete without supervision and produce a summary.
+
+## Working mode
+
+Part-time, exploratory. The design favors a lean core that grows incrementally; each phase in `docs/roadmap.md` produces something runnable.

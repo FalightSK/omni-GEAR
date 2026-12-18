@@ -1,0 +1,13 @@
+# Cooperative dual-arm pick-and-place task for reBot-Arm-T701-HT in MuJoCo.
+
+env: t701
+task: t701_pick_place
+description: "Pick up the red cube with the right arm (robot0) and the blue cube with the left arm (robot1), and place both together on the center green tray."
+
+cube_right_init: [0.25, -0.22, 0.020]
+cube_left_init: [0.25, 0.22, 0.020]
+target: [0.25, 0.0, 0.003]
+target_right: [0.25, -0.105, 0.003]
+target_left: [0.25, 0.105, 0.003]
+tolerance_m: 0.038
+init_jitter_m: 0.010

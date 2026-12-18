@@ -1,0 +1,75 @@
+# reBot-Arm-T701-HT dual-arm humanoid MuJoCo environment (Phase 2 custom env).
+# Runs inside the dedicated WSL2 conda env `mujoco_t701` (MuJoCo 4.2 + EGL).
+
+benchmark: t701
+frame: world
+
+urdf_path: "/opt/sim/reBot-Arm-T701-SDK/T701-HT_URDF/urdf/T701-HT-gripper.urdf"
+mesh_dir: "/opt/sim/t701_meshes"
+
+control:
+  arms:
+    robot0:
+      max_delta_pos_m: [0.05, 0.05, 0.05]
+      max_delta_rot_rad: 0.35
+      orientation_anchor: true
+      orientation_anchor_max_deg: 3.0
+      orientation_lock: false
+      gripper:
+        mode: ratio
+        tolerance: 0.05
+    robot1:
+      max_delta_pos_m: [0.05, 0.05, 0.05]
+      max_delta_rot_rad: 0.35
+      orientation_anchor: true
+      orientation_anchor_max_deg: 3.0
+      orientation_lock: false
+      gripper:
+        mode: ratio
+        tolerance: 0.05
+
+observation:
+  cameras:
+    - name: agentview
+      width: 512
+      height: 512
+    - name: birdview
+      width: 512
+      height: 512
+    - name: robot0_eye_in_hand
+      width: 512
+      height: 512
+    - name: robot1_eye_in_hand
+      width: 512
+      height: 512
+  depth:
+    enabled: true
+    include_image: false
+    image_cameras: ["robot0_eye_in_hand", "robot1_eye_in_hand"]
+
+budgets:
+  model_actions: 60
+  native_steps: 2000
+  wall_seconds: 1200
+  depth_queries: 24
+
+sim:
+  horizon: 1500
+  steps_per_action: 20
+
+briefing:
+  robot:
+    arm: "reBot-Arm-T701-HT dual 7-DoF arms: robot0 (right, y < 0) and robot1 (left, y > 0) with MuJoCo Jacobian DLS servo + gravity compensation"
+    gripper: "parallel-jaw (~9 cm max opening per arm); ee_pos is the pinch center between finger pads, and ee_z_above_floor_m is height above the tabletop (z=0)"
+    tilt: "proprio.tilt_deg = angle from world -Z (0 deg = straight down). orientation_anchor holds each wrist steady during pure translations"
+    limits: "work-cell tabletop spans roughly x in [0.18, 0.28] m; right arm y in [-0.27, -0.07] m, left arm y in [0.07, 0.27] m; carry clearance ~0.10-0.13 m above table"
+  action_principle:
+    bounds: "±0.05 m per axis, ±0.35 rad per act (hard bounds); both robot0 and robot1 must appear in arms"
+  scene:
+    frame: "world, z-up; tabletop surface at z=0.0"
+    cameras:
+      agentview: "full-body front view covering entire reBot humanoid and both arms; image-RIGHT = world +Y"
+      birdview: "top-down XY layout; image-UP = world -X, image-DOWN = world +X, image-RIGHT = world +Y, image-LEFT = world -Y"
+      robot0_eye_in_hand: "right wrist close-up"
+      robot1_eye_in_hand: "left wrist close-up"
+  depth: "read_depth returns world-frame center_3d, closest_3d, rel.per_arm.{robot0,robot1}, z_summary, fg_center_3d, fg_border_shift, and on_robot flags"

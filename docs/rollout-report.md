@@ -1,0 +1,111 @@
+# omni-GEAR | LIBERO rollout report
+
+**18 December 2026 · Step 19 · Verification incomplete**
+
+GPT-6 Luna completed three consecutive episodes on each of the three sample tasks, on **three different policy revisions**. Across three fresh tasks, only **one of four** autonomous attempts succeeded. No single revision has passed the required 12 episodes. The new reBot T701 task is pending.
+
+[All 22 episodes (CSV)](evidence/luna/episodes.csv) · [Benchmark summaries and recordings](evidence/luna/) · [Test method](testing.md) · [Active plan](plan.md)
+
+## What passed
+
+| Scene and native objective | Campaign | States 0 / 1 / 2 | Mean actions | Mean tokens | Mean seconds |
+|---|---|---|---:|---:|---:|
+| Tabletop · black bowl between plate and ramekin onto plate | [04](evidence/luna/campaign-04.json) | Pass / Pass / Pass | 25.7 | 5,728 | 28.1 |
+| Grocery floor · cream cheese in basket | [09](evidence/luna/campaign-09.json) | Pass / Pass / Pass | 34.3 | 3,698 | 19.8 |
+| Kitchen · wine bottle on rack | [08](evidence/luna/campaign-08.json) | Pass / Pass / Pass | 36.0 | 5,969 | 26.1 |
+
+The bowl task requires placement. Lifting alone earns no credit. The rack predicate ended all three wine runs before an explicit release. Bowl state 2 also ended without a recorded release. These count as native successes. Stability after release is unverified in those four cases.
+
+## Selected recordings
+
+Click a final frame to open its original MP4. The first three examples show the three distinct scenes. The paired dressing runs show why execution alone is insufficient. The final failure motivated the camera change.
+
+| Tabletop · 04, state 0 | Grocery floor · 09, state 0 | Kitchen · 08, state 1 |
+|---|---|---|
+| [![Bowl final frame](evidence/luna/bowl.png)](evidence/luna/bowl.mp4) | [![Cream cheese final frame](evidence/luna/cream-cheese.png)](evidence/luna/cream-cheese.mp4) | [![Wine final frame](evidence/luna/wine.png)](evidence/luna/wine.mp4) |
+| [Bowl passed](evidence/luna/bowl.mp4) · 25 actions | [Cream cheese passed](evidence/luna/cream-cheese.mp4) · 34 actions | [Wine passed](evidence/luna/wine.mp4) · 36 actions |
+
+| Dressing · 10, state 0 | Dressing · 10, state 1 | BBQ sauce · 11, state 0 |
+|---|---|---|
+| [![Dressing success](evidence/luna/dressing-pass.png)](evidence/luna/dressing-pass.mp4) | [![Dressing failure](evidence/luna/dressing-fail.png)](evidence/luna/dressing-fail.mp4) | [![BBQ failure](evidence/luna/bbq-fail.png)](evidence/luna/bbq-fail.mp4) |
+| [Passed](evidence/luna/dressing-pass.mp4) · correct bottle | [Failed](evidence/luna/dressing-fail.mp4) · ketchup selected | [Failed](evidence/luna/bbq-fail.mp4) · ketchup selected |
+
+## Generalization
+
+| First exposure | Native results in order | What happened | Later scripted placements |
+|---|---|---|---:|
+| Ketchup · `libero_object/4` | Fail | Survey obscured basket. Luna chose milk and a floor patch. | 3/3 |
+| Salad dressing · `libero_object/2` | Pass, fail | State 1 selected ketchup. The model claimed success despite a negative native result. | 3/3 |
+| BBQ sauce · `libero_object/3` | Fail | Ketchup reached the basket while the requested bottle stayed outside. | 3/3 |
+
+The benchmark stops at the first failure. Unattempted states are unscored. These three tasks are now development fixtures and cannot serve as untouched holdouts. Four observations across changing policies are too few to estimate a stable success rate.
+
+## What changed after the failures
+
+- Campaigns 01-04 exposed empty grasps, furniture and distractor selection. The driver now associates lettered image regions with bounded depth windows, spatial relationships and rim contact points.
+- Campaigns 05-08 exposed gripper occlusion, incorrect grasp geometry, narrow rack edges and similar packages. The driver surveys with an empty hand, checks height and support width, and obtains wrist detail when thin packages are ambiguous.
+- Campaigns 09-11 exposed bottle confusion and off-center placement. The driver projects measured centers into front crops, uses fitted container rims, checks aperture after release and verifies lifts using relative image motion.
+
+| Campaign 11 · original 256 px | Offline regression · 512 px |
+|---|---|
+| ![Original front view](evidence/luna/front-256.png) | ![Higher-resolution front view](evidence/luna/front-512.png) |
+
+The new profile doubles front-view resolution along each axis. Overhead and wrist remain 256 square. The higher-resolution view makes printed labels easier to distinguish. **No paid Luna run has evaluated this change.** Both its effect on selection and its token overhead remain unknown.
+
+## Verification and cost
+
+| Gate | Result | Interpretation |
+|---|---:|---|
+| Ruff | Clean | Source and tests |
+| Unit and mock integration | 167/167 | Windows conda environment |
+| Scripted LIBERO transfers | 18/18 | Six tasks, three states each, scripted visual selections through real MCP |
+| Other LIBERO checks | 25/25 | Includes depth, contact, orientation, bridge and negative controls |
+| Failed episode replays | 11/11 | All 264 accepted actions reproduced offline |
+| T701 baseline | 3/3 previously | Existing simulation tests only. New task outstanding. |
+
+The 43 LIBERO checks passed across targeted runs. One contact test initially clipped front-view coordinates at 255. Its rerun passed after using the configured image bound. Scripted selections supply the object choice, so they cannot certify autonomous identification.
+
+| Paid episodes | Count | Reported tokens | Mean tokens | Mean actions | Mean seconds |
+|---|---:|---:|---:|---:|---:|
+| Native success | 11 | 56,947 | 5,177 | 32.1 | 24.0 |
+| Native failure | 11 | 1,702,492 | 154,772 | 24.0 | 57.2 |
+| All revisions | 22 | 1,759,439 | 79,975 | 28.0 | 40.6 |
+
+Failures accounted for 96.8% of tokens. The 22 runs used 617 actions and 892.5 seconds in total. No dollar price is inferred. Seven failures stopped at the token guard and four ended by client request. The historical 50% success rate combines development revisions and early stops.
+
+## Complete episode ledger
+
+All runs used the assisted GPT-6 Luna driver, seed 0, no demonstration, 40 actions and 180 seconds per episode. Campaigns 01-09 allowed 250,000 tokens per episode. Campaigns 10-11 allowed 75,000. Campaign numbers link to the original summaries. The CSV also records latency, simulator steps and local recording identifiers. Paths under `outputs/` in the source data identify the original local runs.
+
+| Campaign | Task | State | Native result | Actions | Tokens | Seconds | Stop |
+|---|---|---:|---|---:|---:|---:|---|
+| [01](evidence/luna/campaign-01.json) | `libero_spatial/0` | 0 | Fail | 12 | 220,354 | 73.3 | Token guard |
+| [02](evidence/luna/campaign-02.json) | `libero_spatial/0` | 0 | Fail | 24 | 218,897 | 68.9 | Token guard |
+| [03](evidence/luna/campaign-03.json) | `libero_spatial/0` | 0 | Fail | 20 | 219,208 | 109.6 | Token guard |
+| [04](evidence/luna/campaign-04.json) | `libero_spatial/0` | 0 | Pass | 25 | 4,263 | 27.2 | Native end |
+| [04](evidence/luna/campaign-04.json) | `libero_spatial/0` | 1 | Pass | 27 | 8,657 | 30.8 | Native end |
+| [04](evidence/luna/campaign-04.json) | `libero_spatial/0` | 2 | Pass | 25 | 4,263 | 26.2 | Native end |
+| [04](evidence/luna/campaign-04.json) | `libero_object/1` | 0 | Fail | 19 | 216,135 | 64.2 | Token guard |
+| [05](evidence/luna/campaign-05.json) | `libero_90/27` | 0 | Fail | 13 | 220,025 | 58.1 | Token guard |
+| [06](evidence/luna/campaign-06.json) | `libero_90/27` | 0 | Fail | 17 | 221,042 | 64.3 | Token guard |
+| [07](evidence/luna/campaign-07.json) | `libero_90/27` | 0 | Pass | 36 | 7,045 | 24.4 | Native end |
+| [07](evidence/luna/campaign-07.json) | `libero_90/27` | 1 | Fail | 39 | 119,617 | 61.6 | Client |
+| [08](evidence/luna/campaign-08.json) | `libero_90/27` | 0 | Pass | 36 | 7,080 | 25.9 | Native end |
+| [08](evidence/luna/campaign-08.json) | `libero_90/27` | 1 | Pass | 36 | 3,743 | 28.7 | Native end |
+| [08](evidence/luna/campaign-08.json) | `libero_90/27` | 2 | Pass | 36 | 7,084 | 23.7 | Native end |
+| [08](evidence/luna/campaign-08.json) | `libero_object/1` | 0 | Fail | 31 | 16,038 | 20.8 | Client |
+| [09](evidence/luna/campaign-09.json) | `libero_object/1` | 0 | Pass | 34 | 3,821 | 19.2 | Native end |
+| [09](evidence/luna/campaign-09.json) | `libero_object/1` | 1 | Pass | 34 | 3,427 | 18.4 | Native end |
+| [09](evidence/luna/campaign-09.json) | `libero_object/1` | 2 | Pass | 35 | 3,845 | 21.8 | Native end |
+| [09](evidence/luna/campaign-09.json) | `libero_object/4` | 0 | Fail | 27 | 218,662 | 67.4 | Token guard |
+| [10](evidence/luna/campaign-10.json) | `libero_object/2` | 0 | Pass | 29 | 3,719 | 17.1 | Native end |
+| [10](evidence/luna/campaign-10.json) | `libero_object/2` | 1 | Fail | 31 | 17,370 | 20.6 | Client |
+| [11](evidence/luna/campaign-11.json) | `libero_object/3` | 0 | Fail | 31 | 15,144 | 20.1 | Client |
+
+## Remaining acceptance gate
+
+At this checkpoint 22 of 24 approved episodes and 1,759,439 of 6,000,000 budgeted tokens were used. Two episodes cannot establish a fresh three-run streak. Further paid testing requires approval.
+
+Select an untouched task before viewing its scene. Freeze the driver, model and camera profile. Run the holdout first, followed by the three sample tasks, with consecutive native successes on states 0, 1 and 2 for each. Stop at the first failure and reproduce it offline. After a clean 12/12, create and test a new reBot T701 task.
+
+Preserve this dated report and its evidence when later campaigns are added. Link any successor report from the [tracker](plan.md).

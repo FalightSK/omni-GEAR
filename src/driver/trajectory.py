@@ -1,0 +1,171 @@
+"""Offline regression checks for recorded simulator actions. No model or reference access."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from environments.registry import load_episode
+from recording.events import EventEmitter
+from recording.frames import frames_to_png
+from session.session import Budgets, Session
+
+
+def _rotation_deg(a, b):
+    # Quaternions q and -q represent the same wrist orientation.
+    cosine = abs(np.dot(a, b)) / (np.linalg.norm(a) * np.linalg.norm(b))
+    if not np.isfinite(cosine):
+        raise ValueError("invalid orientation")
+    return math.degrees(2 * math.acos(min(1, cosine)))
+
+
+def _camera_report(root, cameras, frames):
+    report = {}
+    encoded = frames_to_png(frames)
+    for name, meta in cameras.items():
+        path = (root / meta["file"]).resolve()
+        if not path.is_relative_to((root / "observations").resolve()):
+            raise ValueError("camera path outside observations")
+        row = report[name] = {"saved": path.is_file(), "available": name in frames}
+        if name not in frames:
+            continue
+        row["encoded_match"] = hashlib.sha256(encoded[name]).hexdigest() == meta["sha256"]
+        if path.is_file():
+            if hashlib.sha256(path.read_bytes()).hexdigest() != meta["sha256"]:
+                raise ValueError(f"corrupt recorded image: {path}")
+            with Image.open(path) as image:
+                previous = np.asarray(image.convert("RGB"), dtype=float)
+            current = frames[name]
+            row["pixel_mae"] = (
+                float(np.abs(previous - current).mean()) if previous.shape == current.shape else None
+            )
+    return report
+
+
+def replay_recording(root: Path, *, legacy_measured_gripper: bool = False) -> dict:
+    """Rebuild the recorded simulator and validate every accepted command through Session."""
+    handshake = json.loads((root / "handshake.json").read_text(encoding="utf-8"))
+    original = json.loads((root / "result.json").read_text(encoding="utf-8"))
+    identity = handshake["identity"]
+    if original["identity"] != identity:
+        raise ValueError("result and handshake identify different episodes")
+    env, task = identity["benchmark"], identity["task"]
+    if not env.isidentifier() or any(
+        not part.isidentifier() and not part.isdigit() for part in task.split("/")
+    ):
+        raise ValueError("invalid simulator or task identifier")
+    with (root / "decisions.jsonl").open(encoding="utf-8") as stream:
+        events = [json.loads(line) for line in stream if line.strip()]
+    count = sum(event["type"] == "act_accepted" for event in events)
+    if not count or count != original["budgets"]["model_actions"]["used"]:
+        raise ValueError("empty or incomplete action recording")
+    bundle = load_episode(
+        env,
+        task,
+        seed=identity["seed"],
+        init_state_index=identity.get("init_state_index", 0),
+        depth_images=handshake["observation_profile"]["depth_image"],
+    )
+    try:
+        session = Session(bundle.backend, Budgets(**handshake["budgets"]), EventEmitter())
+        current = session.handshake_payload()
+        for key in ("protocol_version", "control_profile", "observation_profile"):
+            if current[key] != handshake[key]:
+                raise ValueError(f"incompatible {key}")
+        if current["identity"]["task"] != task or current["identity"].get("task_name") != identity.get(
+            "task_name"
+        ):
+            raise ValueError("simulator resolved a different task")
+        report = _compare(root, session, events, original, count, legacy_measured_gripper)
+        runtime = root / "runtime.json"
+        report["config_match"] = None
+        if runtime.is_file():
+            prior = json.loads(runtime.read_text(encoding="utf-8"))
+            report["config_match"] = prior["config_sha256"] == bundle.config_sha256
+        return report
+    finally:
+        bundle.backend.close()
+
+
+def _compare(root, session, events, original, count, legacy_measured_gripper):
+    errors = {"position_m": 0.0, "rotation_deg": 0.0, "gripper_ratio": 0.0}
+    report = {
+        "identity": original["identity"],
+        "recorded_success": original["success"],
+        "legacy_measured_gripper": legacy_measured_gripper,
+        "recorded_actions": count,
+        "max_error": errors,
+        "first_difference": None,
+        "contact_checks": 0,
+        "contact_differences": 0,
+    }
+
+    def difference(reason):
+        if report["first_difference"] is None:
+            report["first_difference"] = {"after_actions": session.model_actions_used, "reason": reason}
+
+    for event in events:
+        kind, payload = event["type"], event["payload"]
+        if kind == "observation":
+            obs = session.observe()
+            if "initial_cameras" not in report:
+                report["initial_cameras"] = _camera_report(
+                    root, payload["cameras"], session.last_observation.frames
+                )
+            if "touching" in payload["proprio"]:
+                report["contact_checks"] += 1
+                if payload["proprio"]["touching"] != obs["proprio"].get("touching"):
+                    report["contact_differences"] += 1
+                    difference("contacts")
+            expected, actual = payload["proprio"]["arms"], obs["proprio"]["arms"]
+        elif kind == "act_accepted":
+            if not session.active:
+                difference("early termination")
+                break
+            arms = payload["action"]
+            if legacy_measured_gripper and session.last_observation is not None:
+                # Historical controller filled omissions with the *current replay*
+                # measurement. Never inject a recorded target or alter the live controller.
+                current = session.last_observation.proprio["arms"]
+                arms = {
+                    name: {**cmd, "gripper": current[name]["gripper_ratio"]}
+                    if cmd.get("gripper") is None
+                    else cmd
+                    for name, cmd in arms.items()
+                }
+            obs = session.act({"arms": arms})
+            if obs["outcome"] == "rejected":
+                difference(obs["reason"])
+                break
+            if obs["outcome"] != payload["outcome"]:
+                difference("action outcome")
+            expected, actual = payload["arms"], obs["arms"]
+        else:
+            continue
+        if obs["step"] != payload["step"]:
+            difference("native step")
+        for arm, old in expected.items():
+            new = actual[arm]
+            delta = {
+                "position_m": math.dist(old["ee_pos"], new["ee_pos"]),
+                "rotation_deg": _rotation_deg(old["ee_quat_wxyz"], new["ee_quat_wxyz"]),
+                "gripper_ratio": abs(old["gripper_ratio"] - new["gripper_ratio"]),
+            }
+            for key, value in delta.items():
+                errors[key] = max(errors[key], value)
+                if value > (0.1 if key == "rotation_deg" else 0.001):
+                    difference(f"{arm} {key}")
+    success = bool(session.backend.result()["success"])
+    if success != original["success"]:
+        difference("task outcome")
+    report.update(
+        replayed_success=success,
+        replayed_actions=session.model_actions_used,
+        matched=report["first_difference"] is None and session.model_actions_used == count,
+    )
+    return report

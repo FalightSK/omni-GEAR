@@ -1,0 +1,114 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": [
+    "libero_90/27",
+    "libero_object/1",
+    "libero_spatial/0",
+    "libero_object/4"
+  ],
+  "reference": null,
+  "policy": "assisted",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 250000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 2,
+  "success_rate": 0.5,
+  "successes": 1,
+  "mean_model_actions": 37.5,
+  "mean_tokens": 63331.0,
+  "mean_vlm_ms": 1882.24,
+  "mean_sim_ms": 488.82,
+  "total_wall_seconds": 86.1,
+  "stop_reasons": {
+    "environment_ended": 1,
+    "finished_by_client": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_90/27",
+      "dir": "outputs/streak_luna_07/libero_90_27_leg_01",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 36,
+      "native_steps": 360,
+      "wall_seconds": 24.424,
+      "total_tokens": 7045,
+      "mean_vlm_ms": 1791.97,
+      "mean_sim_ms": 479.76,
+      "phase_actions": {
+        "motion": 15,
+        "close": 2,
+        "transport": 19
+      },
+      "phase_turns": {
+        "other": 1,
+        "transfer": 2
+      },
+      "phase_tokens": {
+        "other": 1193,
+        "transfer": 5852
+      }
+    },
+    {
+      "leg": 2,
+      "init_state_index": 1,
+      "task": "libero_90/27",
+      "dir": "outputs/streak_luna_07/libero_90_27_leg_02",
+      "success": false,
+      "stop_reason": "finished_by_client",
+      "model_actions": 39,
+      "native_steps": 390,
+      "wall_seconds": 61.627,
+      "total_tokens": 119617,
+      "mean_vlm_ms": 1972.51,
+      "mean_sim_ms": 497.89,
+      "phase_actions": {
+        "motion": 16,
+        "close": 2,
+        "transport": 20,
+        "release": 1
+      },
+      "phase_turns": {
+        "other": 7,
+        "transfer": 4,
+        "observe": 6,
+        "localize": 2,
+        "release": 1
+      },
+      "phase_tokens": {
+        "other": 40358,
+        "transfer": 19444,
+        "observe": 38104,
+        "localize": 14424,
+        "release": 7287
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 31,
+    "close": 4,
+    "transport": 39,
+    "release": 1
+  },
+  "phase_turns": {
+    "other": 8,
+    "transfer": 6,
+    "observe": 6,
+    "localize": 2,
+    "release": 1
+  },
+  "phase_tokens": {
+    "other": 41551,
+    "transfer": 25296,
+    "observe": 38104,
+    "localize": 14424,
+    "release": 7287
+  },
+  "required_per_task": 3,
+  "streak_passed": false
+}

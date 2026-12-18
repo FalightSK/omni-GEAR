@@ -1,0 +1,51 @@
+# Mock environment configuration.
+# The mock backend is a deterministic, dependency-light stand-in for Phase 0:
+# kinematic end-effector, a single graspable cube, synthetic cameras.
+# It exists so the whole MCP/session/controller/recording loop is testable
+# without a simulator (Phase 0 exit criterion).
+
+benchmark: mock
+frame: world
+
+control:
+  arms:
+    robot0:
+      max_delta_pos_m: [0.05, 0.05, 0.05]
+      max_delta_rot_rad: 0.35
+      gripper:
+        mode: ratio
+        tolerance: 0.05
+
+observation:
+  cameras:
+    - name: third_person
+      width: 160
+      height: 120
+    - name: wrist
+      width: 96
+      height: 96
+  depth:
+    enabled: true
+
+# v1 default budgets (decision D-015); tasks may override.
+budgets:
+  model_actions: 40
+  native_steps: 600
+  wall_seconds: 600
+  depth_queries: 40
+
+briefing:
+  robot:
+    arm: "mock kinematic end-effector (teleports to composed targets)"
+    gripper: "instantaneous; ratio 1.0 closed / 0.0 open"
+  action_principle:
+    deltas: "each act moves the end-effector by your bounded delta immediately"
+    bounds: "±0.05 m per axis, ±0.35 rad per act — hard bounds, out-of-bounds acts are rejected"
+    hold: "omitted deltas/gripper hold the current state"
+    depth_check: "before acting on a visual estimate, state your estimate of the target position RELATIVE TO YOUR GRIPPER, then verify with read_depth when uncertain — its rel.center_3d_rel_ee / rel.closest_3d_rel_ee values are directly usable as act delta_pos"
+  scene:
+    frame: "world, z-up; floor at z=0"
+    cameras:
+      third_person: "orthographic top-down view (x right, y up)"
+      wrist: "close-up reticle centered on the gripper"
+  depth: "read_depth returns exact analytic world-frame 3D points (center_3d, closest_3d) for a bounded image region, plus rel.*_rel_ee values relative to the gripper pose of the saved observation"

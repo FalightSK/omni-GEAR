@@ -1,0 +1,135 @@
+# Architecture (Design)
+
+## Assisted execution at Step 19
+
+The [evaluation report](rollout-report.md) separates model selection from physical execution. The driver indexes overhead regions, measures depth through MCP and can project them into front crops. A wrist preview can disambiguate thin packages. Driver macros compose bounded actions. The session checks budgets and the backend determines native success. The driver uses a sliding image window and a bounded recent history. Local transcripts retain the full record.
+
+Status: **implemented through contract v1.5** — LIBERO single-arm, custom dual-arm MuJoCo (`t701`), real-time substep `--live` viewer, HTTP sim bridge (`SimBridgeServer`/`RemoteBackend`), and OpenAI Platform driver are shipped. Deviations from the original draft are recorded in `docs/decisions.md`.
+
+## System topology
+
+```mermaid
+flowchart TB
+    subgraph Clients["MCP clients (model side)"]
+        A["Any MCP-capable client<br/>(Claude / Codex / Orca subagent)"]
+        B["Built-in driver agent<br/>(wraps any text+image chat API;<br/>local model backends later)"]
+    end
+
+    subgraph Harness["Harness core - tool env (conda pai), Windows host"]
+        H["MCP Server + Session<br/>observe · act · status · finish · read_reference<br/>versioned handshake · bounded budgets · episode state"]
+        C["Bounded delta-EE servo controller<br/>(per-arm, config-driven gripper modes<br/>see docs/control-contract.md)"]
+        R["Recording and live events<br/>result.json · episode.mp4 · observations/ · decisions.jsonl"]
+        V["Live viewer (--live)<br/>MJPEG video + SSE decision feed + bundled HTML page"]
+        I["ICL references<br/>validate · cache · deliver once<br/>(text steps, then video, then trajectories<br/>see docs/icl-protocol.md)"]
+        H --> C
+        H --> R
+        R --> V
+        H --> I
+    end
+
+    subgraph Sim["Sim side - WSL2 (each simulator its own interpreter)"]
+        E["Environment adapters (pluggable backend interface)<br/>LIBERO (single-arm) · T701 custom MuJoCo (dual-arm reBot-Arm-T701-HT)<br/>Mock (Windows unit/e2e) · RemoteBackend (HTTP bridge + /live_frames)"]
+    end
+
+    A -->|"MCP"| H
+    B -->|"MCP (client)"| H
+    C -->|"host-portable HTTP/WS bridge"| E
+    E -->|"observations and execution feedback"| H
+```
+
+Exposed as: CLI (first) → headless service REST/WS (later).
+Runs on: Windows host (tool env, conda) + WSL2 (sim envs) → Docker.
+
+## Process worlds
+
+Following the two-interpreter pattern proven by GPT-GEAR:
+
+| World | Where | Purpose |
+|---|---|---|
+| **Tool side** | Windows host, conda env `pai` | MCP server, session, controller, CLI/service, driver agent, ICL pipeline |
+| **Sim side** | WSL2 (or Windows for plain MuJoCo) | The environment's own interpreter and dependencies; native env stays unmodified |
+
+They communicate over a host-portable channel (localhost HTTP/WS first; Unix sockets ruled out by the Windows boundary). The Session never imports simulator code; adapters declare identity, capabilities, and callbacks.
+
+## MCP tools (model-facing surface)
+
+| Tool | Purpose | Availability |
+|---|---|---|
+| `observe` | Current observation (camera RGB, proprioception) without advancing simulation | Always |
+| `act` | Execute a bounded delta action from the latest observation; returns feedback + new observation | Always |
+| `status` | Query session state, budgets, and final results | Always |
+| `finish` | End model control; the environment still judges success | Always |
+| `read_reference` | One-time in-context delivery of reference material (text steps first; frames/trajectories later) | When references are configured |
+| `read_depth` | Bounded-region depth query: back-projected world 3D + stats from the saved observation (v1.4: `rel.*_rel_ee` gripper-relative values + `on_robot`/geom self-observation flags) | Always registered; the Session rejects with `depth_not_available` unless the profile declares depth |
+| `get_briefing` | Robot spec + action principle briefing, incl. computed camera parameters (v1.1, D-020; v1.3, D-024) | Always |
+
+Design rules carried over from the reference project, because they are correct for any practical stack:
+
+- The model only ever sees the tool surface; sim state is never exposed except through observations.
+- `act` requires a current observation — the model must look before it moves.
+- References are delivered once, after a successful first `observe`.
+- Every tool call is auditable (parameter digests, timing) for post-episode analysis.
+- Malformed or out-of-bounds actions are rejected with actionable feedback, never clamped silently.
+
+## Observability
+
+Every episode is recorded; LLM-driven episodes are additionally watchable live. The full strategy lives in [testing.md](testing.md).
+
+```mermaid
+flowchart LR
+    H["MCP server / Session<br/>(sees every tool call)"] -->|"one shared code path"| J["decisions.jsonl<br/>tool-call events: params, feedback,<br/>budget, frame link, timing"]
+    H --> F["camera frames"]
+    F --> O["observations/"]
+    F --> MP4["episode.mp4"]
+    J --> V["live viewer (--live)<br/>MJPEG + SSE + HTML page"]
+    J --> RP["replay UI (Phase 4)<br/>scrub by step index"]
+    MP4 --> RP
+    J --> WD["watchdog + monitor analyst<br/>see testing.md"]
+```
+
+Key properties:
+
+- `decisions.jsonl` is written **by the MCP server**, not by whichever client is driving — recording is identical for the built-in driver, an Orca subagent, or Claude.
+- Recording and the live event feed share **one code path**, so live and post-hoc views cannot disagree.
+- Live video (`--live`) streams real-time physics substeps directly via `on_live_rgb` (and `GET /live_frames` NDJSON across `SimBridgeServer` ↔ `RemoteBackend`) to `/video/<cam>` (`multipart/x-mixed-replace` with `TCP_NODELAY`), with `/snapshot/<cam>` thumbnails and `/select?cam=` switching.
+- The video stays clean (no burned-in overlay); the viewer syncs decisions to frames **by step index**.
+
+## Planned module layout
+
+```
+src/
+├── server/          # MCP server, tool schemas, capability handshake, delivery
+├── session/         # episode state, request scheduling, budgets, results
+├── control/         # bounded delta-EE servo controller, per-arm profiles
+├── driver/          # built-in agent: chat-API provider adapters → MCP client loop
+├── environments/    # backend interface + adapters (mock, libero, t701, remote_backend)
+├── references/      # ICL validation, caching, delivery (text → video → trajectory)
+├── recording/       # episode video, observations, decision events (decisions.jsonl), live viewer (--live)
+└── cli/             # command-line entry points (service wrapper comes later)
+configs/              # per-task and per-environment configuration
+docs/                # this documentation
+```
+
+## Environment adapter interface (draft)
+
+Each adapter must provide, without the Session knowing environment specifics:
+
+- `identity` — benchmark/task/episode identification
+- `control_profile` — arms, bounds, gripper mode, budget units (the handshake material)
+- `observation_profile` — cameras, modalities, frames, calibration
+- `observe()` / `execute()` / `status()` / `ended()` / `result()` — native calls and result conversion
+- optional `after_policy_action()` — budget callbacks (e.g., model-action limits)
+
+The custom MuJoCo environment is additionally **config-driven**: robot (MJCF/URDF + control points), scene objects, task success predicate, and cameras are declared in configuration, not code. Default robot: Franka Panda.
+
+## Capability handshake
+
+Each session opens with a versioned exchange binding: protocol version, control profile digest, observation profile, reference digest. Mismatches reject the session immediately. The contract itself lives in `docs/control-contract.md`.
+
+## Open design questions
+
+1. ~~Config format~~ — **resolved**: YAML per task/environment (D-001/D-015).
+2. Measure the effect of the sliding image window on recovery quality and cost.
+3. ~~Default episode budgets~~ — **resolved** (D-015: 40/600/600 mock; 80/1000/900 libero).
+4. Whether the sim-side bridge is a thin HTTP shim per adapter or one shared bridge process — deferred to Phase 4 (single-world WSL2 per D-016 in the interim).
+5. Observation history depth retained for `observe` callbacks — open (historical retrieval is a GPT-GEAR-inspired future addition).

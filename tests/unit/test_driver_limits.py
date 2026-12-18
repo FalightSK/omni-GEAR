@@ -1,0 +1,301 @@
+"""Exercise the driver loop without a model endpoint or simulator."""
+
+import asyncio
+import base64
+import io
+import json
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
+
+import pytest
+from PIL import Image
+
+from driver import llm_agent as driver
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.fixture
+def episode(monkeypatch):
+    calls = []
+    terminal = {}
+    wall = {"limit": 600, "elapsed": 0}
+    arms = {"robot0": {}, "robot1": {}}
+
+    class Session:
+        async def initialize(self):
+            pass
+
+        async def list_tools(self):
+            return SimpleNamespace(tools=[SimpleNamespace(name=n, description=n) for n in ("act", "finish")])
+
+        async def call_tool(self, name, args):
+            calls.append((name, args))
+            return {
+                "status": {
+                    "budgets": {"model_actions": {"limit": 3, "used": 0}, "wall_seconds": wall},
+                    "handshake": {"control_profile": {"arms": arms}},
+                },
+                "get_briefing": {},
+                "observe": {"step": 0, "frame": "world", "proprio": {"arms": arms}},
+                "act": {
+                    **terminal,
+                    "outcome": "completed",
+                    "arms": arms,
+                    "observation": {"cameras_b64": {"x": "big"}},
+                },
+                "finish": {},
+                "read_depth": {"outcome": "completed"},
+            }[name]
+
+    @asynccontextmanager
+    async def transport(*args):
+        yield (None, None)
+
+    @asynccontextmanager
+    async def session(*args):
+        yield Session()
+
+    monkeypatch.setattr(driver, "stdio_client", transport)
+    monkeypatch.setattr(driver, "ClientSession", session)
+    monkeypatch.setattr(driver, "json_text", lambda data: data)
+    monkeypatch.setenv("PAI_LLM_MAX_TOKENS", "4096")
+
+    def run(chat, limit=500000, single=False, policy="assisted", seconds=600, ended=False):
+        terminal["episode_ended"] = ended
+        wall["limit"] = seconds
+        if single:
+            arms.pop("robot1")
+        monkeypatch.setattr(driver, "_chat", chat)
+        monkeypatch.setenv("PAI_LLM_EPISODE_TOKENS", str(limit))
+        return asyncio.run(driver.run_llm_episode(["fake"], "", "", "", "move", max_turns=3, policy=policy))
+
+    return run, calls
+
+
+def test_dual_arm_driver_dispatch(episode):
+    run, calls = episode
+    arms = {"robot0": {}, "robot1": {"delta_pos": [0, 0, 0.01]}}
+    steps = iter([("servo_to", {"x": 0, "y": 0, "z": 0}), ("act", {"arms": arms}), ("finish", {})])
+
+    async def chat(client, url, model, key, messages, tools, **kwargs):
+        assert [t["function"]["name"] for t in tools] == ["act", "finish"]
+        assert "servo_to" not in messages[0]["content"]
+        name, args = next(steps)
+        if name == "act":
+            assert "unknown tool" in messages[-1]["content"]
+        if name == "finish":
+            feedback = json.loads(messages[-1]["content"])
+            assert "robot1" in feedback["arms"] and "observation" not in feedback
+        call = {"id": name, "function": {"name": name, "arguments": json.dumps(args)}}
+        return {"usage": {"total_tokens": 10}, "choices": [{"message": {"tool_calls": [call]}}]}
+
+    assert run(chat)["total_tokens"] == 30
+    assert [args for name, args in calls if name == "act"] == [{"arms": arms}]
+
+
+@pytest.mark.parametrize(
+    "usage,reason",
+    [
+        ({"total_tokens": 3500}, "token_budget_exhausted"),
+        ({}, "token_usage_unavailable"),
+    ],
+)
+def test_token_guard(episode, usage, reason):
+    run, calls = episode
+    limits = []
+
+    async def chat(*args, max_tokens):
+        limits.append(max_tokens)
+        return {"usage": usage, "choices": [{"message": {"content": "thinking"}}]}
+
+    result = run(chat, 4000)
+    assert len(limits) == 1 and 0 < limits[0] < 4000
+    assert result["stop_reason"] == reason
+    assert ("finish", {"reason": reason}) in calls
+
+
+def test_no_request_when_prompt_exceeds_budget(episode):
+    run, _ = episode
+    assert run(None, 1)["turns"] == 0
+
+
+@pytest.mark.parametrize("policy", ["minimal", "assisted"])
+def test_single_arm_policy(episode, policy):
+    run, _ = episode
+
+    async def chat(client, url, model, key, messages, tools, **kwargs):
+        names = {t["function"]["name"] for t in tools}
+        for helper in ("servo_to", "grasp_and_verify"):
+            assert (helper in names) == (policy == "assisted")
+            assert (helper in messages[0]["content"]) == (policy == "assisted")
+        return {}
+
+    assert run(chat, single=True, policy=policy)["policy"] == policy
+
+
+def test_model_request_cancelled_at_episode_deadline(episode):
+    run, calls = episode
+
+    async def stalled(*args, **kwargs):
+        await asyncio.sleep(5)
+        pytest.fail("model call exceeded wall budget")
+
+    result = run(stalled, seconds=0.05)
+    assert result["stop_reason"] == "wall_clock_budget_exhausted"
+    assert ("finish", {"reason": result["stop_reason"]}) in calls
+
+
+def test_observation_images_follow_all_batched_replies(episode):
+    run, _ = episode
+    seen = []
+
+    async def chat(client, url, model, key, messages, tools, **kwargs):
+        seen.append(messages)
+        if len(seen) > 1:
+            return {}
+        calls = [
+            {"id": "a", "function": {"name": "observe", "arguments": "{}"}},
+            {
+                "id": "b",
+                "function": {
+                    "name": "read_depth",
+                    "arguments": json.dumps(
+                        {"camera": "birdview", "region": {"x0": 1, "y0": 1, "x1": 5, "y1": 5}}
+                    ),
+                },
+            },
+        ]
+        return {"usage": {"total_tokens": 10}, "choices": [{"message": {"tool_calls": calls}}]}
+
+    run(chat)
+    replies = seen[1][-3:]
+    assert [m["role"] for m in replies] == ["tool", "tool", "user"]
+    assert [m["tool_call_id"] for m in replies[:2]] == ["a", "b"]
+
+
+def test_luna_small_camera_reserve_and_verification():
+    buf = io.BytesIO()
+    Image.new("RGB", (256, 256)).save(buf, format="PNG")
+    png = base64.b64encode(buf.getvalue()).decode()
+    ctx = driver._DriverContext(session=None, messages=[], log=lambda _: None)
+    ctx.last_act_observation = {"step": 10, "cameras_b64": {"birdview": png}}
+    driver._show_grasp_check(ctx, "release")
+    content = ctx.messages[-1]["content"]
+    assert "release" in content[0]["text"]
+    assert driver._image_reserve(content[-1], "gpt-6-luna") == 1024
+    assert driver._image_reserve(content[-1], "other") == 16384
+    assert driver._image_reserve({"image_url": {"url": "unknown"}}, "gpt-6-luna") == 16384
+
+
+def test_http_error_retains_episode_usage(episode):
+    run, _ = episode
+    turns = iter([True, False])
+
+    async def chat(*args, **kwargs):
+        if next(turns):
+            return {"usage": {"total_tokens": 123}, "choices": [{"message": {"content": "ready"}}]}
+        raise RuntimeError("chat failed (status 400): failed request")
+
+    summary = run(chat)
+    assert summary["driver_stop_reason"] == "chat_http_400" and summary["total_tokens"] == 123
+
+
+@pytest.mark.parametrize("single", [False, True])
+def test_native_end_interrupts_batch_and_next_turn(episode, single):
+    run, calls = episode
+
+    async def chat(*args, **kwargs):
+        batch = [{"id": str(i), "function": {"name": "act", "arguments": "{}"}} for i in range(2)]
+        return {"usage": {"total_tokens": 123}, "choices": [{"message": {"tool_calls": batch}}]}
+
+    result = run(chat, single=single, ended=True)
+    assert result["turns"] == 1
+    assert len([name for name, _ in calls if name == "act"]) == 1
+    assert sum(result["phase_tokens"].values()) == result["total_tokens"] == 123
+    assert sum(result["phase_actions"].values()) == 1
+
+
+def test_assisted_history_bounds_exchanges_and_keeps_memory():
+    messages = [{"role": "system", "content": "task"}]
+    ctx = driver._DriverContext(None, messages, lambda _: None)
+    ctx.saved_targets = [{"world_xyz": [1, 2, 3], "camera": "side", "id": "destination"}]
+    for turn in range(25):
+        ids = [f"{turn}-{k}" for k in range(2)]
+        messages.append({"role": "assistant", "tool_calls": [{"id": k} for k in ids]})
+        for key in ids:
+            messages.append({"role": "tool", "tool_call_id": key,
+                             "content": json.dumps({"data": "x" * 200, "state_notes": {"old": 1}})})
+        if turn == 2:
+            messages.append({"role": "user", "content": [{"type": "image_url", "image_url": {}}]})
+    out = driver._assisted_history(messages, ctx, 1)
+    calls = [c["id"] for m in out for c in m.get("tool_calls", [])]
+    assert len(calls) == 8
+    assert calls == [m["tool_call_id"] for m in out if m["role"] == "tool"]
+    assert "destination" in out[-1]["content"] and "image_url" in json.dumps(out)
+    assert "old" not in json.dumps(out) and "old" in json.dumps(messages)
+    assert len(json.dumps(out)) < len(json.dumps(messages)) / 4
+
+
+def test_bounded_memory_keeps_distinct_labels_and_unique_ids():
+    ctx = driver._DriverContext(None, [], lambda _: None)
+    for n in range(9):
+        ctx.note_depth(n, "side", [n * 0.01, 0, 0.5], None, None, label=f"item {n}")
+    targets = ctx.state_notes()["saved_targets"]
+    assert [t["label"] for t in targets] == [f"item {n}" for n in range(3, 9)]
+    assert len({t["id"] for t in targets}) == 6
+
+
+def test_short_selection_prompt_is_temporary_and_keeps_latest_view():
+    ctx = driver._DriverContext(None, [], lambda _: None, tool_names=("transfer","survey"))
+    ctx.visual_regions = {"A": {}}
+    messages = [{"role":"system", "content":"full control instructions"},
+                {"role":"user","content":"original view"}]
+    first, _ = driver._selection_context(ctx,"move item",messages,[])
+    assert "survey" in first[0]["content"] and "move item" in first[0]["content"]
+    ctx.surveyed = True
+    messages.extend([{"role":"assistant","tool_calls":[{"id":"1"}]},
+                     {"role":"tool","tool_call_id":"1","content":"survey"},
+                     {"role":"user","content":"fresh view"}])
+    refreshed, _ = driver._selection_context(ctx,"move item",messages,[])
+    assert "original view" not in str(refreshed) and "fresh view" in str(refreshed)
+    assert "Survey complete" in refreshed[0]["content"]
+    ctx.visual_regions.clear()
+    assert driver._selection_context(ctx,"move item",messages,[])[0] == messages
+
+
+async def test_preparation_stops_shape_mismatch_before_actuation():
+    ctx = driver._DriverContext(None, [], lambda _: None, tool_names=("transfer","prepare_transfer"))
+    ctx.visual_regions = {"A":{}, "B":{}, "C":{}}
+    tools = [{"function":{"name":k}} for k in ("prepare_transfer","transfer","read_depth")]
+    prompt, available = driver._selection_context(ctx,"move the item",[{"role":"system"}],tools)
+    assert "prepare_transfer first" in prompt[0]["content"]
+    assert all(t["function"]["name"] != "transfer" for t in available)
+    ctx.grasp_plan = "side"
+    ctx.measured_candidates = {"A":{"shape":"low"},"B":{"shape":"tall"}}
+    await driver._handle_transfer(ctx,"reject",{"source":"A","destination":"C"})
+    assert "tall candidates" in ctx.messages[-1]["content"]
+    assert ctx.actions == 0
+
+
+def test_preview_requires_similar_thickness_and_unique_fresh_region():
+    points = {"A": ([1, 0, 0], .02), "B": ([0, 0, 0], .04)}
+    assert driver._thin_preview(points, [0, 0, 0]) is None
+    points["C"] = ([.2, 0, 0], .021)
+    assert driver._thin_preview(points, [0, 0, 0]) == "C"
+    box = dict(x0=1, x1=9, y0=0, y1=8)
+    assert driver._match_region(box, {"D": box}) == "D"
+    assert driver._match_region(box, {"D": box, "E": box}) is None
+
+
+def test_container_destination_excludes_source_location():
+    assert driver._container_destination("Pick up a jar and place it in a container")
+    assert driver._container_destination("Put the box into a drawer")
+    assert not driver._container_destination("Pick the bowl in the corner and place it on a plate")
+
+
+def test_repeat_open_only_for_incomplete_measured_release():
+    assert driver._release_incomplete(0.36, "completed")
+    assert not driver._release_incomplete(0.09, "completed")
+    assert not driver._release_incomplete(None, "completed")
+    assert not driver._release_incomplete(0.36, "rejected")

@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv*/
+venv*/
+
+# Conda / envs
+.conda/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Project artifacts
+outputs/
+artifacts/
+*.log
+
+# Machine-local notes (personal paths — never commit)
+*.local.md
+
+# Secrets / model access config (never commit)
+.env
+
+# scripts/: only active reusable tooling is tracked (see scripts/README.md)
+scripts/*
+!scripts/README.md
+!scripts/wsl_sim_depth_test.sh
+!scripts/check_model_access.py

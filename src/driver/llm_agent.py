@@ -1,0 +1,3214 @@
+"""Mini LLM driver: an OpenAI-compatible chat loop driving the harness via MCP.
+
+This is the Phase 2 "built-in driver" in its Milestone-1 form: it spawns the
+harness MCP server, feeds the model the task + tool schemas, executes tool
+calls, and reports the episode result. Runs inside the single-world sim env
+(D-016) — it only needs `mcp` + `httpx` (an mcp dependency).
+
+Configuration (env vars, overridable via CLI flags):
+  PAI_LLM_BASE_URL   e.g. https://api.openai.com/v1
+  PAI_LLM_MODEL      e.g. gpt-6-luna
+  PAI_LLM_API_KEY    (or OPENAI_API_KEY as fallback)
+
+Images are delivered on observations and grasp/release checks (as data URLs in a
+follow-up user message — maximally provider-compatible); `act` feedback is
+sent text-only with base64 stripped, so context growth stays bounded.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import hashlib
+import io
+import json
+import os
+import re
+import struct
+import sys
+import time
+import uuid
+from collections import Counter
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import httpx
+from mcp import ClientSession
+from mcp.client.stdio import stdio_client
+from PIL import Image, ImageDraw
+
+from driver.effects import EffectCheck
+from driver.grounding import Grounding, between_candidates, crop_image, front_sheet, visual_index
+from driver.recovery import Recovery
+from driver.replay import json_text, server_parameters
+from session.reference import format_reference_text
+
+SYSTEM_PROMPT = """You are controlling a robot arm through a tool interface.
+Task: {task}
+
+Tools:
+- survey: if the wrist hides the source from birdview, call survey first to move the free
+  hand aside and refresh the sheet. A tall narrow object may only show a tiny cap from above.
+  For a side grasp, first call survey({{}}) to clear the wrist before measuring the cap.
+  Recheck letters on the refreshed sheet. A slanted shelf may look flat from above. Use agentview.
+- transfer: preferred FIRST call for a visible object and visible placement surface. Select
+  source and destination letters on the birdview sheet by appearance AND spatial relations.
+  For "between" include both bracketing letters in between. This checks geometry, measures
+  depth and runs the whole pick and place, including side grasps on tall items. Set inclined=true
+  for a visibly sloped destination. Call alone. Use smaller tools if it stops early.
+  For similar packages, compare shape and packaging colors in agentview against the crops.
+- observe: camera RGBs + proprioception (first obs below; only call when you need fresh sight).
+- servo_to: {{"x", "y", "z", "max_acts": 1..14, "step_limit_m": 0.01..0.05}}.
+  Preferred closed-loop travel/lift/carry macro: drives multiple bounded act steps in one turn
+  toward (x,y,z) (keeps gripper open pre-grasp and firmly closed while holding; release via act)
+  and stops automatically on arrival, collision_or_blocked, or gripper slip.
+- grasp_and_verify: {{"close_acts": 3, "lift_m": 0.03}}.
+  Preferred close+verify macro: closes gripper=1.0 until settled, then tests a gentle lift and
+  reports grasp_result ("held" or "missed_empty").
+- act: single bounded step (used directly for delta_quat wrist rotation or fine 1-step tweaks).
+- read_depth: {{"camera": "<name>", "region": {{"x0","y0","x1","y1"}}}} (<=24x24 px, max 1024 px).
+  Supply label for source and destination. Check crops for identity and compare the same label
+  from a second view when ambiguous. Surface overlap supports location only. Approach estimates
+  are translation bounds, not collision-free paths. Avoid repeat probes of the same region.
+  Returns z_summary, geom_hint (height_span_m, pinch_z, mid_z), applicable_skill, fg_center_xy
+  (prefer over center_3d/closest_3d when present), center_3d, closest_3d, rel.*_rel_ee, on_robot.
+- status / finish: check status after releasing; NEVER call finish while actions remain unless
+  status confirms backend.success == true or you are unrecoverably stuck — if still active,
+  observe agentview and nudge or re-grasp the object squarely onto the destination.
+
+Rules:
+1. If transfer is unsuitable, call read_depth with candidate (letter)
+   instead of region for each visually matched item. Ignore furniture and robot parts. Verify
+   relations in the original image using the printed x,y centers. Labels are your hypotheses.
+   Localize once, travel via macros: on your FIRST read_depth turn, localize BOTH the grasp
+   object AND the placement destination in parallel: first identify each by appearance/color and
+   foreground-vs-rear position in agentview, then match its birdview box (top y_px=rear/-X
+   near robot base, bottom y_px=front/+X toward viewer in agentview, left x_px=left/-Y,
+   right x_px=right/+Y). Use tight ~16x16 px birdview boxes on small objects and ~24x24 px centered on wide
+   targets/containers (avoid overlapping the robot arm, and NEVER use oblique agentview
+   closest_3d for final grasp XY — confirm XY via birdview/robot0_eye_in_hand)
+   so state_notes.saved_targets tracks accurate live rel_ee/dist_xy_m. If read_depth warns
+   clipped_edge_box, immediately re-query the shifted ~24x24 px box BEFORE moving. If the target
+   object sits under the robot arm/wrist in birdview (or 2 birdview probes warn on_robot=true or
+   miss), read_depth it ONCE in agentview for rough XY, lift/shift just ~0.14 m aside (2-3
+   acts, e.g. +Y and +0.15 m UP), THEN call observe({{}}) and read_depth(birdview) on the uncovered
+   target before approaching (NEVER dive onto oblique agentview XY directly).
+   Follow the applicable_skill returned by read_depth. In robot0_eye_in_hand, the black jaws sit
+   at the bottom (y_px ~ 170-210) while image center (128,128) is ahead — aim read_depth at the
+   object between the jaws if the grasp location is unclear. Use servo_to for travels/lifts/carries.
+   observe and status do not advance physics. After an empty close, open and retract first.
+   Prefer servo_to over out-of-bounds act commands. Never repeat an unchanged observation.
+2. For a confirmed source with geom_hint.contact_xyz, use that exact WALL point instead of the
+   center. servo_to 0.10 m above contact_xyz, then servo_to contact_xyz (both step_limit_m=0.04).
+   It already includes the offset. Then grasp_and_verify. Keep the object center for placement.
+   Otherwise follow applicable_skill geometry (height_span_m < 0.10 = top-down to geom_hint.pinch_z,
+   ee_z_above_floor_m ~ 0.02-0.035 m; if concave_rim=true on target/saved_targets, go directly
+   to y +- 0.03 m to pinch ONE rim wall on the first try. height_span_m >= 0.10 = rotate 2 pitch-Y
+   acts ([0.987,0,0.16,0], gripper=0.0, never >40 deg tilt) to tilt_deg 30-38 BEFORE descending,
+   then 2-stage side entry from target_x-0.055 forward +X to target_x directly at mid_z with
+   step_limit_m=0.05 — do NOT hover at top_z+0.08 or higher z first). Wait for grasp_and_verify("held").
+3. Recovery & Holds: state_notes.holding_likely=true (gripper_ratio < 0.965 or touching>0)
+   indicates possible contact, not object identity. Inspect the post-lift images: verify the requested
+   object moved with the jaws and left its original location. If it stayed behind, re-localize and retry.
+   lift_supported means wrist texture moved with the gripper during lift. Confirm identity visually
+   before carrying. If awaiting_observation, remeasure the same label from two views after lifting.
+   A thin rim can read 0.92-0.964. NEVER
+   call finish while holding_likely=true without observing or releasing over the target first.
+   NEVER repeat a failed pose in state_notes.failed_closes, and resolve precondition_warning /
+   collision_or_blocked first. If missed_empty, open, lift within bounds via servo_to, re-probe wrist/depth,
+   and fix BOTH XY and Z.
+4. Carry & Place: servo_to straight UP (same X,Y, step_limit_m=0.05) clear BEFORE any XY move:
+   low/flat objects (height_span_m < 0.10) only need ee_z_above_floor_m ~ 0.15-0.22 m (DO NOT lift
+   to 0.48 m); tall objects (height_span_m >= 0.10) lift with step_limit_m=0.05 to exact
+   state_notes.carry_world_z (do NOT add extra height once ee_z_above_floor_m >= min_carry_z_above_floor_m).
+   Observe after lifting if saved_targets lacks a destination target (if missing a non-grasped
+   destination in saved_targets, read_depth a ~24x24 px birdview box on the destination center
+   BEFORE carrying — NEVER eyeball carry/place XY), then carry directly to
+   place_ee_xy / fg_center_xy / surface_center_xy / saved_targets[].world_xyz using
+   step_limit_m=state_notes.carry_step_limit_m (0.05 when gripper_ratio < 0.70, <= 0.04 when < 0.88,
+   else <= 0.03) and max_acts=12..14 for moves >= 0.06 m (reserve step_limit_m <= 0.025 only for tiny
+   <= 0.04 m nudges after overhead observe()). Do NOT call status() before lowering and releasing
+   overhead. Once overhead, call observe() BEFORE lowering: visually check both views that the HELD
+   OBJECT sits centered over the target (if already within ~0.03 m of center or clearly over interior,
+   lower vertically with step_limit_m=0.05 — only nudge +-0.02-0.04 m if near an edge), then
+   servo_to down to target_z + 0.04 m (or +0.08-0.12 m if tall side-held). As soon as that vertical
+   servo_to returns reached=true (not blocked), release IMMEDIATELY via act gripper=0.0 without
+   calling observe() again in between; only observe before opening if stopped by
+   blocked_while_lowering_held. Check the post-release images and status. If unsuccessful, retract
+   vertically with jaws open to let the object settle, check status again and recover if necessary."""
+
+
+_SKILL_CARDS: dict[str, dict[str, Any]] = {
+    "low_or_hollow": {
+        "skill": "low_or_hollow_top_grasp",
+        "when": "height_span_m < 0.10",
+        "steps": [
+            "Keep top-down wrist (tilt_deg ~ 0, omit delta_quat). If contact_xyz is supplied, "
+            "hover 0.10 m above it then descend to contact_xyz exactly. It includes the rim offset.",
+            "Otherwise hover first to (target_x, target_y, geom_hint.pinch_z + 0.10) so lateral travel stays "
+            "above the object, observe + read_depth in robot0_eye_in_hand, then descend vertically to "
+            "(target_x, target_y + 0.03 if concave_rim else target_y, geom_hint.pinch_z).",
+            "Call grasp_and_verify(); servo_to straight UP to ee_z_above_floor_m ~ 0.15-0.22 m "
+            "(DO NOT lift to 0.48 m), carry to saved_targets[].place_ee_xy (else target_xy), "
+            "observe once overhead (if held object looks edge-shifted vs target center, nudge XY "
+            "before lowering), lower to target_z+0.04 m, open.",
+        ],
+    },
+    "tall_side": {
+        "skill": "tall_side_grasp",
+        "when": "height_span_m >= 0.10",
+        "steps": [
+            "Rotate BEFORE descending: 2 pitch-Y delta_quat acts ([0.987,0,0.16,0], gripper=0.0 each) "
+            "to tilt_deg 30-38 (NEVER >42, prevents rear reach limit; +y pitches jaws & eye-in-hand +X).",
+            "2-stage side entry from -X moving +X directly at geom_hint.mid_z "
+            "(NEVER add +0.10 m hover above mid_z): first servo_to (target_x - 0.055, target_y, "
+            "geom_hint.mid_z, max_acts=12, step_limit_m=0.05); verify z reached near mid_z BEFORE "
+            "advancing +X in stage 2 (if still above mid_z, finish lowering at target_x - 0.055 first), "
+            "then servo_to (target_x, target_y, geom_hint.mid_z, max_acts=6, step_limit_m=0.04).",
+            "Call grasp_and_verify(), then servo_to straight UP (same X,Y, step_limit_m=0.05) to "
+            "state_notes.carry_world_z; once >= min_carry_z_above_floor_m, carry directly to "
+            "destination XY (max_acts=12..14, step_limit_m=carry_step_limit_m: 0.05 if < 0.70), "
+            "observe overhead, lower (step_limit_m=0.05) to surface_top_z + 0.08 m, and once reached=true "
+            "release immediately via act gripper=0.0 (only re-observe if blocked_while_lowering_held).",
+        ],
+    },
+}
+
+_DRIVER_TOOL_SCHEMAS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "servo_to",
+            "description": (
+                "Closed-loop driver macro: drive the gripper toward world (x, y, z) over "
+                "1..14 bounded act steps, stopping early on arrival, collision_or_blocked, "
+                "or gripper slip."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "x": {"type": "number"},
+                    "y": {"type": "number"},
+                    "z": {"type": "number"},
+                    "max_acts": {"type": "integer", "minimum": 1, "maximum": 14},
+                    "step_limit_m": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 0.05,
+                        "description": (
+                            "Default 0.05 for travel, lifts, lowering, and solid carries "
+                            "(gripper_ratio<0.70); <=0.04 if ratio 0.70..0.88; <=0.025 only for "
+                            "tiny <=0.04 m nudges."
+                        ),
+                    },
+                },
+                "required": ["x", "y", "z"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "grasp_and_verify",
+            "description": (
+                "Closed-loop driver macro: close gripper=1.0 for 2..4 acts until settled, "
+                "then lift gently to verify hold ('held' vs 'missed_empty')."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "close_acts": {"type": "integer", "minimum": 1, "maximum": 4},
+                    "lift_m": {"type": "number", "minimum": 0.01, "maximum": 0.04},
+                },
+            },
+        },
+    },
+]
+
+
+def _tool_schemas(tool_list: Any, *, macros: bool = True, grounding: bool = True) -> list[dict[str, Any]]:
+    """Build OpenAI function schemas from the server's MCP tool list."""
+    schemas = []
+    names: set[str] = set()
+    for t in getattr(tool_list, "tools", []) or []:
+        names.add(t.name)
+        schemas.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": t.name,
+                    "description": t.description or "",
+                    "parameters": getattr(t, "inputSchema", None)
+                    or {"type": "object", "properties": {}},
+                },
+            }
+        )
+    for schema in schemas:
+        fn = schema["function"]
+        if grounding and fn["name"] == "read_depth":
+            params = fn["parameters"]
+            if macros:
+                params = {**params, "required": [k for k in params.get("required", []) if k != "region"],
+                          "properties": {**params.get("properties", {}), "candidate": {
+                              "type": "string",
+                              "description": "Letter on the current birdview crop sheet instead of region",
+                          }}}
+            fn["parameters"] = {**params, "properties": {
+                **params.get("properties", {}),
+                "label": {"type": "string", "description": "Visual hypothesis, reuse across views"},
+                "intent": {"type": "string", "enum": ["transport", "push", "pull"],
+                           "description": "Set only when designating a new source before interaction"},
+                "arm": {"type": "string", "description": "Arm to check, required on multi-arm profiles"},
+            }}
+    if macros and "act" in names:
+        schemas.extend(_DRIVER_TOOL_SCHEMAS)
+        if grounding and "read_depth" in names:
+            schemas.append(
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "prepare_transfer",
+                        "description": "Side moves aside. Top may move to inspect thin objects.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "grasp": {
+                                    "type": "string",
+                                    "enum": ["side", "top", "manual"],
+                                    "description": "Side for tall items, top for low items.",
+                                },
+                                "inclined": {
+                                    "type": "boolean",
+                                    "description": "Is the intended support slanted?",
+                                },
+                            },
+                            "required": ["grasp", "inclined"],
+                        },
+                    },
+                }
+            )
+            schemas.append(
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "survey",
+                        "description": "Move the empty hand up and aside once if it hides the source.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "direction": {
+                                    "type": "string",
+                                    "enum": ["+Y", "-Y"],
+                                    "description": "Choose clear side. Default +Y.",
+                                }
+                            },
+                        },
+                    },
+                }
+            )
+            schemas.append(
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "transfer",
+                        "description": "Pick and place by birdview letters. Call alone.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "source": {"type": "string"},
+                                "destination": {"type": "string"},
+                                "inclined": {
+                                    "type": "boolean",
+                                    "description": "Allow placement on a visibly inclined surface",
+                                },
+                                "between": {
+                                    "type": "array",
+                                    "items": {"type": "string"},
+                                    "minItems": 2,
+                                    "maxItems": 2,
+                                    "description": "Letters bracketing the requested source",
+                                },
+                            },
+                            "required": ["source", "destination"],
+                        },
+                    },
+                }
+            )
+    return schemas
+
+
+def _strip_b64(feedback: dict[str, Any]) -> dict[str, Any]:
+    out = dict(feedback)
+    obs = dict(out.get("observation") or {})
+    obs.pop("cameras_b64", None)
+    out["observation"] = obs
+    return out
+
+
+def _annotate_rgb_b64(name: str, b64: str) -> str:
+    """Overlay a subtle 64 px coordinate grid (and wrist crosshair) on RGB frames."""
+    if name.endswith("_depth"):
+        return b64
+    try:
+        raw = base64.b64decode(b64)
+        img = Image.open(io.BytesIO(raw)).convert("RGBA")
+    except (ValueError, OSError):
+        return b64
+    w, h = img.size
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    grid_color = (255, 255, 255, 72)
+    minor_color = (255, 255, 255, 36)
+    tick_color = (255, 255, 255, 130)
+    for pos in range(32, max(w, h), 32):
+        is_major = pos % 64 == 0
+        if pos < w:
+            if is_major:
+                draw.line([(pos, 0), (pos, h - 1)], fill=grid_color, width=1)
+                label = str(pos)
+                draw.rectangle([(pos + 1, 1), (pos + 21, 11)], fill=(0, 0, 0, 145))
+                draw.text((pos + 2, 1), label, fill=(255, 255, 255, 225))
+            else:
+                draw.line([(pos, 0), (pos, h - 1)], fill=minor_color, width=1)
+                draw.line([(pos, 0), (pos, 4)], fill=tick_color, width=1)
+                draw.rectangle([(pos + 1, 1), (pos + 21, 10)], fill=(0, 0, 0, 95))
+                draw.text((pos + 2, 0), str(pos), fill=(255, 255, 255, 180))
+        if pos < h:
+            if is_major:
+                draw.line([(0, pos), (w - 1, pos)], fill=grid_color, width=1)
+                label = str(pos)
+                draw.rectangle([(1, pos + 1), (21, pos + 11)], fill=(0, 0, 0, 145))
+                draw.text((2, pos + 1), label, fill=(255, 255, 255, 225))
+            else:
+                draw.line([(0, pos), (w - 1, pos)], fill=minor_color, width=1)
+                draw.line([(0, pos), (4, pos)], fill=tick_color, width=1)
+                draw.rectangle([(1, pos + 1), (21, pos + 10)], fill=(0, 0, 0, 95))
+                draw.text((2, pos), str(pos), fill=(255, 255, 255, 180))
+    if name == "birdview":
+        for bx, by, tag in ((max(28, w - 58), 14, "REAR -X"), (max(28, w - 62), max(0, h - 12), "FRONT +X")):
+            box = [(bx - 2, by - 1), (min(w - 1, bx + 54), min(h - 1, by + 10))]
+            draw.rectangle(box, fill=(0, 0, 0, 150))
+            draw.text((bx, by - 1), tag, fill=(255, 220, 120, 235))
+    elif name == "robot0_eye_in_hand":
+        cx, cy = w // 2, h // 2
+        cross = (0, 255, 160, 200)
+        draw.line([(cx - 14, cy), (cx - 4, cy)], fill=cross, width=2)
+        draw.line([(cx + 4, cy), (cx + 14, cy)], fill=cross, width=2)
+        draw.line([(cx, cy - 14), (cx, cy - 4)], fill=cross, width=2)
+        draw.line([(cx, cy + 4), (cx, cy + 14)], fill=cross, width=2)
+    out = Image.alpha_composite(img, overlay).convert("RGB")
+    buf = io.BytesIO()
+    out.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _observe_user_content(
+    meta: dict[str, Any], images_b64: dict[str, str]
+) -> list[dict[str, Any]]:
+    content: list[dict[str, Any]] = [
+        {"type": "text", "text": "observation: " + json.dumps(meta, ensure_ascii=False)}
+    ]
+    for name, b64 in images_b64.items():
+        annotated = _annotate_rgb_b64(name, b64)
+        content.append({"type": "text", "text": f"camera: {name}"})
+        content.append(
+            {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{annotated}"}}
+        )
+    return content
+
+
+def _wire_model(model: str) -> str:
+    """Apply the optional provider prefix (PAI_LLM_PROVIDER_PREFIX)."""
+    prefix = os.environ.get("PAI_LLM_PROVIDER_PREFIX", "")
+    if model and "/" not in model and prefix:
+        return f"{prefix}/{model}"
+    return model
+
+
+def _request_headers(model: str, api_key: str) -> dict[str, str]:
+    headers = {"Authorization": f"Bearer {api_key}"}
+    # OpenCode Go routing hint: required for subscription-billed requests
+    if model.startswith("opencode-go/"):
+        headers["x-opencode-session"] = uuid.uuid4().hex
+    return headers
+
+
+def _build_chat_payload(
+    wire_model: str,
+    base_url: str,
+    messages: list[dict[str, Any]],
+    tool_schemas: list[dict[str, Any]],
+    max_tokens: int | None = None,
+) -> dict[str, Any]:
+    tok_lim = max_tokens or int(os.environ.get("PAI_LLM_MAX_TOKENS", "4096"))
+    payload: dict[str, Any] = {
+        "model": wire_model,
+        "messages": messages,
+        "tools": tool_schemas,
+        "tool_choice": "auto",
+    }
+    is_openai = "api.openai.com" in base_url.lower() or wire_model.startswith(
+        ("gpt-4o", "gpt-4.1", "gpt-5", "gpt-6", "o1", "o3", "o4")
+    )
+    if is_openai:
+        payload["max_completion_tokens"] = tok_lim
+    else:
+        payload["max_tokens"] = tok_lim
+    if wire_model == "gpt-6-luna":
+        # Chat Completions supports Luna function calls only without reasoning.
+        payload["reasoning_effort"] = "none"
+    elif not wire_model.startswith(("o1", "o3", "o4", "gpt-5", "gpt-6")):
+        payload["temperature"] = 0.2
+    return payload
+
+
+async def _chat(
+    client: httpx.AsyncClient,
+    base_url: str,
+    model: str,
+    api_key: str,
+    messages: list[dict[str, Any]],
+    tool_schemas: list[dict[str, Any]],
+    max_tokens: int | None = None,
+) -> dict[str, Any]:
+    url = base_url.rstrip("/")
+    if not url.endswith("/chat/completions"):
+        url += "/chat/completions"
+    wire = _wire_model(model)
+    resp = await client.post(
+        url,
+        headers=_request_headers(wire, api_key),
+        json=_build_chat_payload(wire, base_url, messages, tool_schemas, max_tokens=max_tokens),
+        timeout=300.0,
+    )
+    if resp.status_code != 200:
+        raise RuntimeError(f"chat failed (status {resp.status_code}): {resp.text[:300]}")
+    try:
+        return resp.json()
+    except ValueError as exc:
+        raise RuntimeError(
+            f"gateway returned non-JSON (status {resp.status_code}): {resp.text[:300]}"
+        ) from exc
+
+
+def _tool_calls(choice: dict[str, Any]) -> list[dict[str, Any]]:
+    msg = choice.get("message") or {}
+    calls = msg.get("tool_calls") or []
+    return [c for c in calls if c.get("function", {}).get("name")]
+
+
+# -- tool dispatch (v1.2, D-021) ---------------------------------------------
+# Module-level handler map so the dispatch is testable without a network.
+# Regression guard rationale: in v1.1 the inline `else: status` fallback
+# silently answered read_depth calls with session status JSON — attempt 11's
+# six depth queries never reached the harness. The map + strict unknown-tool
+# path make that class of bug impossible to reintroduce silently.
+
+
+def _compact_tool_content(raw: Any) -> Any:
+    """Shrink old tool JSON payloads while keeping essential pose/outcome facts."""
+    if not isinstance(raw, str) or len(raw) < 160:
+        return raw
+    try:
+        d = json.loads(raw)
+    except ValueError:
+        return raw
+    if not isinstance(d, dict):
+        return raw
+    if "arms" in d and ("observation" in d or "outcome" in d):
+        compact: dict[str, Any] = {
+            "step": d.get("step"),
+            "outcome": d.get("outcome"),
+            "arms": {
+                k: {
+                    fk: (v or {}).get(fk)
+                    for fk in ("ee_pos", "ee_z_above_floor_m", "gripper_ratio")
+                    if (v or {}).get(fk) is not None
+                }
+                for k, v in (d.get("arms") or {}).items()
+            },
+        }
+        if d.get("reason") is not None:
+            compact["reason"] = d["reason"]
+        return json.dumps(compact, ensure_ascii=False)
+    if "camera" in d and ("points" in d or "center_3d" in d or "closest_3d" in d):
+        compact = {
+            k: v
+            for k, v in d.items()
+            if k not in ("points", "budgets", "camera_pose", "region", "z_summary")
+        }
+        return json.dumps(compact, ensure_ascii=False)
+    if "active" in d and ("handshake" in d or "driver_memory" in d):
+        compact = {
+            k: v for k, v in d.items() if k not in ("handshake", "driver_memory")
+        }
+        return json.dumps(compact, ensure_ascii=False)
+    return raw
+
+
+def prune_image_history(
+    messages: list[dict[str, Any]],
+    max_recent_obs: int = 1,
+    max_recent_tools: int = 2,
+    max_recent_assistant: int = 4,
+) -> list[dict[str, Any]]:
+    """Bound context growth without losing state:
+    1. Keep the initial visual observation (trimmed to birdview) and the last
+       `max_recent_obs` visual observations; strip image_url blocks from older ones.
+    2. Keep the last `max_recent_tools` tool responses in full; compact older
+       act/depth/status tool JSON payloads.
+    3. Keep the last `max_recent_assistant` assistant messages in full; trim long
+       reasoning text on older assistant turns while preserving tool_calls.
+    """
+    if max_recent_obs < 1:
+        max_recent_obs = 1
+    if max_recent_tools < 1:
+        max_recent_tools = 1
+    if max_recent_assistant < 1:
+        max_recent_assistant = 1
+    vis_indices = [
+        i
+        for i, m in enumerate(messages)
+        if m.get("role") == "user"
+        and isinstance(m.get("content"), list)
+        and any(isinstance(b, dict) and b.get("type") == "image_url" for b in m["content"])
+    ]
+    # Region details supplement the latest observation rather than evicting it.
+    details = [i for i in vis_indices if any(
+        block.get("type") == "text" and block.get("text", "").startswith("Detail from ")
+        for block in messages[i]["content"] if isinstance(block, dict)
+    )]
+    vis_indices = [i for i in vis_indices if i not in details]
+    keep_vis = (
+        set(vis_indices)
+        if len(vis_indices) <= 1 + max_recent_obs
+        else {vis_indices[0], *vis_indices[-max_recent_obs:]}
+    )
+    if vis_indices:
+        keep_vis.update(i for i in details[-2:] if i > vis_indices[-1])
+    vis_indices = sorted(vis_indices + details)
+    tool_indices = [i for i, m in enumerate(messages) if m.get("role") == "tool"]
+    keep_tools = set(tool_indices[-max_recent_tools:])
+    asst_indices = [i for i, m in enumerate(messages) if m.get("role") == "assistant"]
+    keep_asst = set(asst_indices[-max_recent_assistant:])
+
+    out: list[dict[str, Any]] = []
+    for i, m in enumerate(messages):
+        if i in vis_indices and i == vis_indices[0] and len(vis_indices) > 1:
+            items = m["content"]
+            has_birdview = any(
+                isinstance(b, dict) and b.get("text") == "camera: birdview" for b in items
+            )
+            if has_birdview:
+                kept_boot: list[dict[str, Any]] = []
+                j = 0
+                while j < len(items):
+                    block = items[j]
+                    if (
+                        isinstance(block, dict)
+                        and block.get("type") == "text"
+                        and str(block.get("text", "")).startswith("camera: ")
+                        and j + 1 < len(items)
+                        and isinstance(items[j + 1], dict)
+                        and items[j + 1].get("type") == "image_url"
+                    ):
+                        if block.get("text") == "camera: birdview":
+                            kept_boot.extend([block, items[j + 1]])
+                        j += 2
+                        continue
+                    kept_boot.append(block)
+                    j += 1
+                out.append({**m, "content": kept_boot})
+                continue
+        if i in vis_indices and i not in keep_vis:
+            kept_blocks: list[dict[str, Any]] = []
+            items = m["content"]
+            for j, block in enumerate(items):
+                if not isinstance(block, dict):
+                    continue
+                if block.get("type") == "image_url":
+                    continue
+                if (
+                    block.get("type") == "text"
+                    and str(block.get("text", "")).startswith("camera: ")
+                    and j + 1 < len(items)
+                    and isinstance(items[j + 1], dict)
+                    and items[j + 1].get("type") == "image_url"
+                ):
+                    continue
+                kept_blocks.append(block)
+            kept_blocks.append(
+                {
+                    "type": "text",
+                    "text": "[earlier camera images omitted; proprioception retained above]",
+                }
+            )
+            out.append({**m, "content": kept_blocks})
+        elif i in tool_indices and i not in keep_tools:
+            out.append({**m, "content": _compact_tool_content(m.get("content"))})
+        elif (
+            i in asst_indices
+            and i not in keep_asst
+            and isinstance(m.get("content"), str)
+            and len(m["content"]) > 120
+        ):
+            out.append({**m, "content": m["content"][:120].rstrip() + "…"})
+        else:
+            out.append(m)
+    return out
+
+
+@dataclass
+class _DriverContext:
+    """Mutable state shared by the tool handlers."""
+
+    session: Any  # mcp ClientSession
+    messages: list[dict[str, Any]]
+    log: Callable[[dict[str, Any]], None]
+    tool_names: tuple[str, ...] = ()
+    direct_control: bool = False
+    assisted: bool = True
+    turns: int = 0
+    actions: int = 0
+    grounding: Grounding = field(default_factory=Grounding)
+    effect: EffectCheck = field(default_factory=EffectCheck)
+    recovery: Recovery = field(default_factory=Recovery)
+    current_quat: list[float] | None = None
+    phase_actions: Counter = field(default_factory=Counter)
+    phase_tokens: Counter = field(default_factory=Counter)
+    phase_turns: Counter = field(default_factory=Counter)
+    rejected: int = 0
+    # Rolling echo of the model's OWN recent findings (D-039): depth reads,
+    # action outcomes, and last close, injected into act/status results.
+    depth_history: list[dict[str, Any]] = field(default_factory=list)
+    action_history: list[dict[str, Any]] = field(default_factory=list)
+    saved_targets: list[dict[str, Any]] = field(default_factory=list)
+    failed_closes: list[dict[str, Any]] = field(default_factory=list)
+    current_ee_pos: list[float] | None = None
+    current_tilt_deg: float = 0.0
+    current_floor_z: float | None = None
+    current_gripper_ratio: float | None = None
+    last_close: dict[str, Any] | None = None
+    holding_likely: bool = False
+    last_act_observation: dict[str, Any] = field(default_factory=dict)
+    held_center_offset_xy: list[float] | None = None
+    grasped_target_id: str | None = None
+    precondition_warning: str | None = None
+    consecutive_depth_calls: int = 0
+    _seen_depth_key: str = ""
+    _target_counter: int = 0
+    visual_regions: dict = field(default_factory=dict)
+    requires_between: bool = False
+    requires_container: bool = False
+    surveyed: bool = False
+    grasp_plan: str = ""
+    inclined: bool = False
+    measured_candidates: dict = field(default_factory=dict)
+
+    def clear_hold(self) -> None:
+        self.holding_likely = False
+        self.held_center_offset_xy = None
+        self.grasped_target_id = None
+
+    def required_tall_clearance(self) -> float:
+        other = [t for t in self.saved_targets if t.get("id") != self.grasped_target_id]
+        if self.current_floor_z is not None and other:
+            dest_above = max(float(t["world_xyz"][2]) - self.current_floor_z for t in other)
+            return round(max(0.34, min(0.46, dest_above + 0.16)), 3)
+        return 0.45
+
+    def update_held_offset(self, ee_pos: Any, tilt_deg: float = 0.0) -> None:
+        if not self.holding_likely or not isinstance(ee_pos, list) or len(ee_pos) != 3:
+            self.held_center_offset_xy = None
+            self.grasped_target_id = None
+            return
+        if self.grasped_target_id is not None:
+            return
+        gx, gy = float(ee_pos[0]), float(ee_pos[1])
+        best_d2 = 0.08 * 0.08
+        best_off: list[float] | None = None
+        best_id: str | None = None
+        for t in self.saved_targets:
+            ox = float(t["world_xyz"][0]) - gx
+            oy = float(t["world_xyz"][1]) - gy
+            d2 = ox * ox + oy * oy
+            if d2 < best_d2:
+                best_d2 = d2
+                best_off = [round(ox, 4), round(oy, 4)]
+                best_id = t.get("id")
+        self.grasped_target_id = best_id
+        # Side-tilted grasps grip symmetrically around target_y; only compensate XY offsets
+        # for top-down grasps (e.g. hollow bowl rims pinched off-center).
+        if (
+            tilt_deg <= 20.0
+            and best_off
+            and (best_off[0] ** 2 + best_off[1] ** 2) >= 0.015 * 0.015
+        ):
+            self.held_center_offset_xy = [
+                round(max(-0.035, min(0.035, best_off[0])), 4),
+                round(max(-0.035, min(0.035, best_off[1])), 4),
+            ]
+
+    def note_depth(
+        self,
+        turn: int,
+        camera: str,
+        center: Any,
+        closest: Any,
+        rel: Any,
+        on_robot: dict[str, Any] | None = None,
+        anchor: Any = None,
+        concave_rim: bool = False,
+        tall: bool = False,
+        label: str | None = None,
+        contact: list | None = None,
+    ) -> None:
+        key = json.dumps({"c": camera, "p": center, "label": label}, sort_keys=True)
+        if key == self._seen_depth_key:
+            return  # identical re-read: do not grow the history
+        self._seen_depth_key = key
+        entry: dict[str, Any] = {
+            "turn": turn,
+            "camera": camera,
+            "center_3d": center,
+            "closest_3d": closest,
+        }
+        if isinstance(rel, Mapping) and (
+            rel.get("center_3d_rel_ee") is not None or rel.get("closest_3d_rel_ee") is not None
+        ):
+            entry["rel_ee"] = {
+                k: rel.get(k)
+                for k in ("center_3d_rel_ee", "closest_3d_rel_ee")
+                if rel.get(k) is not None
+            }
+        if on_robot:
+            entry["on_robot"] = on_robot
+        self.depth_history.append(entry)
+        del self.depth_history[:-4]
+
+        on_arm = bool(
+            on_robot and (on_robot.get("center_on_robot") or on_robot.get("closest_on_robot"))
+        )
+        pt = (
+            anchor
+            if (isinstance(anchor, list) and len(anchor) == 3)
+            else closest
+            if (isinstance(closest, list) and len(closest) == 3)
+            else center
+        )
+        above_robot_overhead = (
+            camera == "birdview"
+            and self.current_ee_pos is not None
+            and isinstance(pt, list)
+            and len(pt) == 3
+            and float(pt[2]) > self.current_ee_pos[2] + 0.08
+        )
+        void_cutoff = (self.current_floor_z - 0.15) if self.current_floor_z is not None else -0.50
+        invalid_void = isinstance(pt, list) and len(pt) == 3 and float(pt[2]) < void_cutoff
+        skip_hold_eye_in_hand = bool(
+            self.holding_likely
+            and camera == "robot0_eye_in_hand"
+            and any(t.get("id") != self.grasped_target_id for t in self.saved_targets)
+        )
+        if (
+            not on_arm
+            and not above_robot_overhead
+            and not invalid_void
+            and not skip_hold_eye_in_hand
+            and isinstance(pt, list)
+            and len(pt) == 3
+        ):
+            xyz = [round(float(v), 4) for v in pt]
+            matched = False
+            for t in self.saved_targets:
+                if label and t.get("label") and t["label"] != label:
+                    continue
+                dx = xyz[0] - t["world_xyz"][0]
+                dy = xyz[1] - t["world_xyz"][1]
+                if dx * dx + dy * dy < 0.055 * 0.055:
+                    if not self.holding_likely:
+                        if contact:
+                            t["contact_xyz"] = contact
+                        elif t.get("contact_xyz"):
+                            t.pop("contact_xyz")
+                        if label:
+                            t["label"] = label
+                        t["world_xyz"] = xyz
+                        t["camera"] = camera
+                        t["turn"] = turn
+                        if concave_rim:
+                            t["concave_rim"] = True
+                        if tall:
+                            t["tall"] = True
+                    matched = True
+                    break
+            if not matched:
+                self._target_counter += 1
+                entry_t: dict[str, Any] = {
+                    "id": f"t{self._target_counter}",
+                    **({"label": label} if label else {}),
+                    **({"contact_xyz": contact} if contact else {}),
+                    "turn": turn,
+                    "camera": camera,
+                    "world_xyz": xyz,
+                }
+                if concave_rim:
+                    entry_t["concave_rim"] = True
+                if tall:
+                    entry_t["tall"] = True
+                self.saved_targets.append(entry_t)
+                del self.saved_targets[:-6]
+
+    def note_action(self, turn: int, args: dict[str, Any], feedback: dict[str, Any]) -> None:
+        arm_cmd = (args.get("arms") or {}).get("robot0") or {}
+        arm_fb = (feedback.get("arms") or {}).get("robot0") or {}
+        obs_proprio = ((feedback.get("observation") or {}).get("proprio")) or {}
+        entry: dict[str, Any] = {
+            "turn": turn,
+            "outcome": feedback.get("outcome"),
+            "delta_pos": arm_cmd.get("delta_pos"),
+            "gripper": arm_cmd.get("gripper"),
+            "ee_pos": arm_fb.get("ee_pos"),
+            "gripper_ratio": arm_fb.get("gripper_ratio"),
+        }
+        obs_arm = ((obs_proprio.get("arms") or {}).get("robot0")) or {}
+        if obs_arm.get("ee_z_above_floor_m") is not None:
+            entry["ee_z_above_floor_m"] = obs_arm["ee_z_above_floor_m"]
+        ee_fb = arm_fb.get("ee_pos")
+        if isinstance(ee_fb, list) and len(ee_fb) == 3:
+            self.current_ee_pos = [float(v) for v in ee_fb]
+        touching = obs_proprio.get("touching") or feedback.get("touching")
+        if touching:
+            entry["touching_n"] = len(touching)
+        self.action_history.append(entry)
+        del self.action_history[:-6]
+
+    def state_notes(self) -> dict[str, Any]:
+        if self.direct_control:
+            return {}
+        notes: dict[str, Any] = {}
+        if self.effect.intent:
+            notes["effect"] = self.effect.summary()
+        if self.saved_targets:
+            saved = []
+            for t in self.saved_targets[-6:]:
+                item: dict[str, Any] = {
+                    "id": t["id"],
+                    "camera": t["camera"],
+                    "world_xyz": t["world_xyz"],
+                }
+                if t.get("contact_xyz") and not self.holding_likely:
+                    item["contact_xyz"] = t["contact_xyz"]
+                if t.get("label"):
+                    item["label"] = t["label"]
+                if t.get("concave_rim"):
+                    item["concave_rim"] = True
+                if self.current_ee_pos and len(self.current_ee_pos) == 3:
+                    rel = [
+                        round(t["world_xyz"][k] - self.current_ee_pos[k], 4) for k in range(3)
+                    ]
+                    item["rel_ee"] = rel
+                    item["dist_xy_m"] = round((rel[0] * rel[0] + rel[1] * rel[1]) ** 0.5, 4)
+                if (
+                    self.holding_likely
+                    and self.held_center_offset_xy is not None
+                    and t.get("id") != self.grasped_target_id
+                ):
+                    item["place_ee_xy"] = [
+                        round(t["world_xyz"][0] - self.held_center_offset_xy[0], 4),
+                        round(t["world_xyz"][1] - self.held_center_offset_xy[1], 4),
+                    ]
+                saved.append(item)
+            notes["saved_targets"] = saved
+        if self.holding_likely and self.held_center_offset_xy is not None:
+            notes["held_object_center_offset_xy"] = self.held_center_offset_xy
+        if self.failed_closes:
+            notes["failed_closes"] = self.failed_closes[-3:]
+        if self.depth_history:
+            notes["recent_depth_reads"] = self.depth_history[-4:]
+        if self.action_history:
+            notes["recent_actions"] = self.action_history[-4:]
+        if self.last_close is not None:
+            notes["last_close"] = self.last_close
+        if self.holding_likely:
+            notes["holding_likely"] = True
+            if self.current_gripper_ratio is not None:
+                r = self.current_gripper_ratio
+                notes["carry_step_limit_m"] = 0.05 if r < 0.70 else (0.04 if r < 0.88 else 0.03)
+            over_dest = any(
+                isinstance(t.get("dist_xy_m"), (int, float)) and t["dist_xy_m"] <= 0.045
+                for t in notes.get("saved_targets") or []
+                if t.get("id") != self.grasped_target_id
+            )
+            if self.current_tilt_deg > 20.0 and not over_dest:
+                req_z = self.required_tall_clearance()
+                notes["min_carry_z_above_floor_m"] = req_z
+                if self.current_floor_z is not None:
+                    notes["carry_world_z"] = round(self.current_floor_z + req_z + 0.035, 3)
+        if self.precondition_warning:
+            notes["precondition_warning"] = self.precondition_warning
+        return notes
+
+
+Handler = Callable[[_DriverContext, str, dict[str, Any]], Awaitable[bool]]
+
+
+def observe_images_b64(result: Any, meta: dict[str, Any]) -> dict[str, str]:
+    """Extract camera images from an MCP observe result (D-023).
+
+    The MCP server sends images as ImageContent blocks (same base64 PNGs the
+    session rendered) and the meta JSON separately as text. The blocks carry
+    no camera name, so images are matched to names by position: both
+    `payload["cameras_b64"]` and `meta["cameras"]` derive from the same
+    observation dict in the same iteration order (verified by the e2e test).
+    This extraction is the driver's ONLY image path — the v1.2-and-earlier
+    handler dropped these blocks silently, so the model never received a
+    single image across attempts 1-13 (D-023).
+    """
+    blocks = getattr(result, "content", None) or []
+    image_blocks = [b for b in blocks if getattr(b, "type", None) == "image"]
+    cameras = (meta.get("cameras") or {}) if isinstance(meta, dict) else {}
+    names = list(cameras.keys()) if isinstance(cameras, dict) else [str(c) for c in cameras]
+    images: dict[str, str] = {}
+    for i, block in enumerate(image_blocks):
+        data = getattr(block, "data", None)
+        name = names[i] if i < len(names) else f"image_{i}"
+        if data:
+            images[name] = data
+    return images
+
+
+def _public_feedback(data):
+    """Keep simulator-only labels in recordings, outside the policy context."""
+    if isinstance(data, dict):
+        return {k: _public_feedback(v) for k, v in data.items()
+                if k not in {"other", "center_geom", "closest_geom", "scene_gt", "task_name"}}
+    if isinstance(data, list):
+        return [_public_feedback(v) for v in data]
+    return data
+
+
+def _indexed_observation(ctx, meta, images):
+    blocks = _observe_user_content(meta, images)
+    ctx.visual_regions.clear()
+    if ctx.assisted and not ctx.direct_control and "birdview" in images and not ctx.holding_likely:
+        index = visual_index(images["birdview"], limit=9 if ctx.requires_between else 15)
+        if index:
+            ctx.visual_regions, sheet = index
+            relations = between_candidates(ctx.visual_regions) if ctx.requires_between else {}
+            spatial = " ".join(f"{k} is between {a} and {b}." for k,(a,b) in relations.items())
+            blocks.extend([
+                {"type": "text", "text": "Birdview candidates (letter, native x,y). Match by appearance "
+                 "and location. " + spatial + " Use transfer with the letters. "
+                 "Letters expire on motion. Use region if absent."},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{sheet}"}},
+            ])
+    return blocks
+
+
+async def _handle_observe(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+    ctx.consecutive_depth_calls = 0
+    result = await ctx.session.call_tool("observe", {})
+    payload = _public_feedback(json_text(result))
+    meta = {
+        "step": payload["step"],
+        "frame": payload["frame"],
+        "proprio": payload["proprio"],
+        # names only — file paths are harness-internal noise for the model;
+        # the images themselves arrive labeled right below this text
+        "cameras": list((payload.get("cameras") or {}).keys()),
+    }
+    obs_robot0 = ((payload.get("proprio") or {}).get("arms") or {}).get("robot0") or {}
+    obs_ee = obs_robot0.get("ee_pos")
+    if isinstance(obs_ee, list) and len(obs_ee) == 3:
+        ctx.current_ee_pos = [float(v) for v in obs_ee]
+        if obs_robot0.get("ee_z_above_floor_m") is not None:
+            ctx.current_floor_z = round(float(obs_ee[2]) - float(obs_robot0["ee_z_above_floor_m"]), 4)
+    if obs_robot0.get("tilt_deg") is not None:
+        ctx.current_tilt_deg = float(obs_robot0["tilt_deg"])
+    if obs_robot0.get("gripper_ratio") is not None:
+        ctx.current_gripper_ratio = float(obs_robot0["gripper_ratio"])
+    if notes := ctx.state_notes():
+        meta["driver_memory"] = notes
+    images_b64 = observe_images_b64(result, meta)
+    if not images_b64 and payload.get("cameras_b64"):
+        # fallback: some MCP servers inline the b64 in the meta text payload
+        images_b64 = dict(payload["cameras_b64"])
+    ctx.grounding.snapshot(meta, images_b64)
+    ctx.log({
+        "type": "observe_result",
+        "turn": ctx.turns,
+        "meta": meta,
+        "images": len(images_b64),
+        "image_bytes": {k: len(v) for k, v in images_b64.items()},
+    })
+    ctx.messages.append(
+        {
+            "role": "tool",
+            "tool_call_id": call_id,
+            "content": "observation delivered in the next message",
+        }
+    )
+    ctx.messages.append(
+        {"role": "user", "content": _indexed_observation(ctx, meta, images_b64)}
+    )
+    return False
+
+
+def _is_blocked(
+    prev_ee: list[float] | None, post_ee: Any, cmd_dp: Any
+) -> bool:
+    """Detect stalled or deflected 3D translation (>=1.2 cm command)."""
+    if (
+        not isinstance(prev_ee, list)
+        or len(prev_ee) != 3
+        or not isinstance(post_ee, list)
+        or len(post_ee) != 3
+        or not isinstance(cmd_dp, list)
+        or len(cmd_dp) != 3
+    ):
+        return False
+    c_vec = [float(cmd_dp[k]) for k in range(3)]
+    r_vec = [float(post_ee[k]) - prev_ee[k] for k in range(3)]
+    cmd_sq = sum(c * c for c in c_vec)
+    if cmd_sq < 0.012 * 0.012:
+        return False
+    dot = sum(r * c for r, c in zip(r_vec, c_vec, strict=True))
+    if dot < 0.25 * cmd_sq:
+        return True
+    for c, r in zip(c_vec[:2], r_vec[:2], strict=True):
+        if abs(c) >= 0.020 and ((c > 0 and r < -0.008) or (c < 0 and r > 0.008)):
+            return True
+    return False
+
+
+def _motion_phase(args: dict, holding: bool, direct: bool) -> str:
+    if direct:
+        return "direct"
+    cmd = (args.get("arms") or {}).get("robot0") or {}
+    if holding and cmd.get("gripper") == 0:
+        return "release"
+    if cmd.get("gripper") == 1 and not any(cmd.get("delta_pos") or []):
+        return "close"
+    return "transport" if holding else "motion"
+
+
+def _turn_phase(calls: list, holding: bool, direct: bool) -> str:
+    phases = set()
+    for call in calls:
+        name = call["function"]["name"]
+        if name == "act":
+            try:
+                args = json.loads(call["function"].get("arguments") or "{}")
+                phases.add(_motion_phase(args, holding, direct))
+            except (TypeError, AttributeError, ValueError):
+                phases.add("invalid")
+        elif name == "servo_to":
+            phases.add("transport" if holding else "motion")
+        else:
+            phases.add({"read_depth": "localize", "observe": "observe", "transfer": "transfer",
+                        "grasp_and_verify": "grasp"}.get(name, "other"))
+    return next(iter(phases)) if len(phases) == 1 else "mixed" if phases else "other"
+
+
+async def _step_mcp_act(
+    ctx: _DriverContext, args: dict[str, Any]
+) -> tuple[dict[str, Any], bool]:
+    """Execute one MCP `act` call, update driver memory, return compact content + stop."""
+    ctx.consecutive_depth_calls = 0
+    feedback = json_text(await ctx.session.call_tool("act", {"arms": args.get("arms", {})}))
+    feedback = _public_feedback(feedback)
+    done = bool(feedback.get("episode_ended")) or feedback.get("reason") in {
+        "episode_ended", "native_step_budget_exhausted", "model_action_budget_exhausted",
+        "wall_clock_budget_exhausted", "watchdog_timeout",
+    }
+    limits = feedback.get("budgets") or {}
+    ctx.recovery.update(limits)
+    for key in ("model_actions", "native_steps"):
+        item = limits.get(key, {})
+        if item.get("limit") and item.get("used", 0) >= item["limit"]:
+            done = True
+    phase = _motion_phase(args, ctx.holding_likely, ctx.direct_control)
+    if feedback["outcome"] == "rejected":
+        ctx.rejected += 1
+    else:
+        ctx.actions += 1
+        ctx.phase_actions[phase] += 1
+    ctx.log(
+        {
+            "type": "act_result",
+            "phase": phase,
+            "terminal": done,
+            "turn": ctx.turns,
+            "outcome": feedback["outcome"],
+            "reason": feedback.get("reason"),
+        }
+    )
+    ctx.last_act_observation = feedback.get("observation") or {}
+    if feedback["outcome"] != "rejected":
+        ctx.visual_regions.clear()
+        ctx.measured_candidates.clear()
+        ctx.effect.motion(args.get("arms") or {}, ctx.grounding.positions, feedback)
+        obs = ctx.last_act_observation
+        ctx.grounding.snapshot(obs, obs.get("cameras_b64"), moved=True)
+    obs_proprio = ctx.last_act_observation.get("proprio") or {}
+    obs_arms = obs_proprio.get("arms") or {}
+    if ctx.direct_control or ctx.effect.intent in ("push", "pull"):
+        # Preserve synchronized feedback without robot0-only grasp heuristics or image data.
+        content = {k: v for k, v in feedback.items() if k != "observation"}
+        content["proprio"] = obs_proprio
+        if ctx.effect.intent:
+            content["effect"] = ctx.effect.summary()
+            if hint := ctx.recovery.advice(ctx.effect.state):
+                content["recovery"] = hint
+        if "robot0" in ctx.grounding.positions:
+            ctx.current_ee_pos = ctx.grounding.positions["robot0"]
+        return content, done
+    obs_robot0 = obs_arms.get("robot0") or {}
+    arm_cmd = (args.get("arms") or {}).get("robot0") or {}
+    arm_fb = (feedback.get("arms") or {}).get("robot0") or {}
+    ratio = arm_fb.get("gripper_ratio")
+    if isinstance(ratio, (int, float)):
+        ctx.current_gripper_ratio = float(ratio)
+    touching = obs_proprio.get("touching") or feedback.get("touching")
+    touch_n = (
+        len(touching.get("robot0") or [])
+        if isinstance(touching, Mapping)
+        else len(touching or [])
+    )
+    # Track hold state + precondition warnings
+    ctx.precondition_warning = None
+    try:
+        if arm_cmd.get("gripper") == 0.0:
+            ctx.clear_hold()
+        elif arm_cmd.get("gripper") == 1.0:
+            ee_close = arm_fb.get("ee_pos")
+            entry: dict[str, Any] = {"turn": ctx.turns, "gripper_ratio": ratio}
+            if isinstance(ee_close, list) and len(ee_close) == 3:
+                entry["ee_pos"] = [round(float(v), 3) for v in ee_close]
+            if obs_robot0.get("ee_z_above_floor_m") is not None:
+                entry["ee_z_above_floor_m"] = obs_robot0["ee_z_above_floor_m"]
+            if touch_n:
+                entry["touching_n"] = touch_n
+            ctx.last_close = entry
+            if isinstance(ratio, (int, float)) and ratio < 0.965:
+                ctx.holding_likely = True
+                ctx.update_held_offset(ee_close, float(obs_robot0.get("tilt_deg") or 0.0))
+            elif isinstance(ratio, (int, float)) and ratio >= 0.965 and touch_n == 0:
+                ctx.clear_hold()
+                ctx.failed_closes.append(entry)
+                del ctx.failed_closes[:-3]
+                ctx.precondition_warning = (
+                    "empty_close: ratio>=0.965 with touching=[]; open and re-center XY+Z"
+                )
+        elif ctx.holding_likely and isinstance(ratio, (int, float)) and ratio >= 0.965 and touch_n == 0:
+            ctx.clear_hold()
+            ctx.precondition_warning = "slipped_or_empty_carry: object dropped; stop carrying and recover"
+        cmd_dp = arm_cmd.get("delta_pos")
+        req_clear = round(max(0.28, ctx.required_tall_clearance() - 0.03), 3)
+        if (
+            ctx.holding_likely
+            and isinstance(cmd_dp, list)
+            and len(cmd_dp) == 3
+            and (abs(float(cmd_dp[0])) > 0.015 or abs(float(cmd_dp[1])) > 0.015)
+            and (obs_robot0.get("tilt_deg") or 0.0) > 20.0
+            and (obs_robot0.get("ee_z_above_floor_m") or 1.0) < req_clear
+        ):
+            ctx.precondition_warning = (
+                f"insufficient_clearance: tall angled carry with ee_z_above_floor_m<{req_clear}; "
+                "lift higher first"
+            )
+    except (TypeError, AttributeError):
+        pass
+
+    compact_arms: dict[str, Any] = {}
+    for arm_id, fb in (feedback.get("arms") or {}).items():
+        merged = dict(fb or {})
+        obs_arm = obs_arms.get(arm_id) or {}
+        for k in ("ee_z_above_floor_m", "tilt_deg"):
+            if obs_arm.get(k) is not None:
+                merged[k] = obs_arm[k]
+        compact_arms[arm_id] = merged
+    content: dict[str, Any] = {
+        "outcome": feedback.get("outcome"),
+        "step": feedback.get("step"),
+        "arms": compact_arms,
+    }
+    if feedback.get("reason") is not None:
+        content["reason"] = feedback["reason"]
+    if touching:
+        content["touching"] = touching
+    if feedback.get("budgets"):
+        budgets = feedback["budgets"]
+        content["budgets"] = (
+            {"model_actions": budgets["model_actions"]}
+            if "model_actions" in budgets
+            else budgets
+        )
+    prev_ee = list(ctx.current_ee_pos) if ctx.current_ee_pos else None
+    post_ee = arm_fb.get("ee_pos")
+    if _is_blocked(prev_ee, post_ee, arm_cmd.get("delta_pos")):
+        content["collision_or_blocked"] = True
+        content["recovery"] = ctx.recovery.advice("stalled")
+    if ctx.effect.intent:
+        content["effect"] = ctx.effect.summary()
+    if not done and (hint := ctx.recovery.advice(ctx.effect.state)):
+        content["recovery"] = hint
+    if arm_fb.get("ee_quat_wxyz"):
+        ctx.current_quat = arm_fb["ee_quat_wxyz"]
+    if isinstance(post_ee, list) and len(post_ee) == 3:
+        ctx.current_ee_pos = [float(v) for v in post_ee]
+        if obs_robot0.get("ee_z_above_floor_m") is not None:
+            ctx.current_floor_z = round(float(post_ee[2]) - float(obs_robot0["ee_z_above_floor_m"]), 4)
+    if obs_robot0.get("tilt_deg") is not None:
+        ctx.current_tilt_deg = float(obs_robot0["tilt_deg"])
+    if obs_robot0.get("gripper_ratio") is not None:
+        ctx.current_gripper_ratio = float(obs_robot0["gripper_ratio"])
+    notes = ctx.state_notes()
+    if notes:
+        content["state_notes"] = notes
+    ctx.note_action(ctx.turns, args, feedback)
+    return content, done
+
+
+def _show_grasp_check(ctx: _DriverContext, phase: str) -> None:
+    """Use the existing act snapshot without a second camera capture or sim step."""
+    obs = ctx.last_act_observation
+    images = obs.get("cameras_b64")
+    if images:
+        meta = {"step": obs["step"], "phase": phase, "cameras": list(images)}
+        ctx.messages.append({"role": "user", "content": _observe_user_content(meta, images)})
+
+
+async def _handle_act(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+    if ctx.direct_control or ctx.effect.intent in ("push", "pull"):
+        content, done = await _step_mcp_act(ctx, args)
+        ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(content)})
+        return done
+    arm_cmd = (args.get("arms") or {}).get("robot0") or {}
+    dq_cmd = arm_cmd.get("delta_quat")
+    dp_cmd = arm_cmd.get("delta_pos")
+    if (
+        isinstance(dq_cmd, list)
+        and len(dq_cmd) == 4
+        and float(dq_cmd[2]) > 0.05
+        and ctx.current_tilt_deg >= 29.0
+        and (
+            dp_cmd is None
+            or (isinstance(dp_cmd, list) and len(dp_cmd) == 3 and all(abs(float(v)) < 1e-4 for v in dp_cmd))
+        )
+    ):
+        ctx.messages.append(
+            {
+                "role": "tool",
+                "tool_call_id": call_id,
+                "content": json.dumps(
+                    {
+                        "outcome": "rejected",
+                        "acts_used": 0,
+                        "reason": (
+                            f"already_tilted (tilt_deg={round(ctx.current_tilt_deg, 1)} is already in "
+                            "the 30-40 deg side-grasp range): do NOT rotate further +Y; proceed directly "
+                            "to servo_to side approach"
+                        ),
+                    },
+                    ensure_ascii=False,
+                ),
+            }
+        )
+        return False
+    if (
+        arm_cmd.get("gripper") == 0.0
+        and ctx.holding_likely
+        and ctx.current_ee_pos
+        and len(ctx.current_ee_pos) == 3
+        and ctx.saved_targets
+    ):
+        ex, ey, _ = ctx.current_ee_pos
+        close_ee = (ctx.last_close or {}).get("ee_pos")
+        dests = [
+            t
+            for t in ctx.saved_targets
+            if t.get("id") != ctx.grasped_target_id
+            and not (
+                ctx.grasped_target_id is None
+                and isinstance(close_ee, list)
+                and len(close_ee) == 3
+                and (float(t["world_xyz"][0]) - close_ee[0]) ** 2
+                + (float(t["world_xyz"][1]) - close_ee[1]) ** 2
+                < 0.10**2
+            )
+        ]
+        if dests:
+            latest_dest = dests[-1]
+            lx, ly = float(latest_dest["world_xyz"][0]), float(latest_dest["world_xyz"][1])
+            dxy_latest = ((lx - ex) ** 2 + (ly - ey) ** 2) ** 0.5
+            min_dxy = min(
+                ((float(t["world_xyz"][0]) - ex) ** 2 + (float(t["world_xyz"][1]) - ey) ** 2) ** 0.5
+                for t in dests
+            )
+            last_act_turn = max((a.get("turn", 0) for a in ctx.action_history), default=0)
+            fresh_dest = latest_dest.get("turn", 0) >= last_act_turn - 1
+            if min_dxy > 0.14 or (dxy_latest > 0.14 and fresh_dest):
+                ctx.messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": call_id,
+                        "content": json.dumps(
+                            {
+                                "outcome": "rejected",
+                                "acts_used": 0,
+                                "reason": (
+                                    f"premature_midair_release: still holding_likely=true and "
+                                    f"dist_xy={round(dxy_latest, 3)}m away from destination "
+                                    f"{[round(lx, 3), round(ly, 3)]}; servo_to over destination XY "
+                                    "and lower BEFORE gripper=0.0"
+                                ),
+                            },
+                            ensure_ascii=False,
+                        ),
+                    }
+                )
+                return False
+    releasing = ctx.holding_likely and arm_cmd.get("gripper") == 0.0
+    content, budget_done = await _step_mcp_act(ctx, args)
+    if releasing and content.get("outcome") != "rejected":
+        content["placement"] = "check status for task completion"
+        _show_grasp_check(ctx, "release")
+    ctx.messages.append(
+        {
+            "role": "tool",
+            "tool_call_id": call_id,
+            "content": json.dumps(content, ensure_ascii=False),
+        }
+    )
+    return budget_done
+
+
+def _defer_macro(ctx, call_id, reason):
+    """Decline only the proposed driver helper. Direct act remains available."""
+    ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps({
+        "outcome": "rejected", "acts_used": 0, "reason": reason,
+        "recovery": ctx.recovery.advice(reason), "alternative": "Use bounded act for direct control.",
+    })})
+    return False
+
+
+async def _handle_servo_to(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+    try:
+        tx, ty, tz = float(args["x"]), float(args["y"]), float(args["z"])
+    except (KeyError, TypeError, ValueError):
+        ctx.messages.append(
+            {
+                "role": "tool",
+                "tool_call_id": call_id,
+                "content": json.dumps({"outcome": "rejected", "reason": "servo_to requires numeric x, y, z"}),
+            }
+        )
+        return False
+    if not ctx.current_ee_pos or len(ctx.current_ee_pos) != 3:
+        ctx.messages.append(
+            {
+                "role": "tool",
+                "tool_call_id": call_id,
+                "content": json.dumps(
+                    {"outcome": "rejected", "reason": "current ee_pos unknown; call observe first"}
+                ),
+            }
+        )
+        return False
+    if ctx.effect.intent in ("push", "pull"):
+        return _defer_macro(ctx, call_id, "direct_contact_motion")
+    if ctx.effect.state == "source_stationary" and ctx.holding_likely:
+        return _defer_macro(ctx, call_id, "source_stationary")
+    if ctx.effect.intent == "transport" and ctx.holding_likely and not ctx.effect.carry_supported:
+        lateral = max(abs(tx - ctx.current_ee_pos[0]), abs(ty - ctx.current_ee_pos[1]))
+        if lateral > 0.012 and ctx.recovery.depth_left != 0:
+            return _defer_macro(ctx, call_id, "uncertain")
+    max_acts = max(1, min(14, int(args.get("max_acts", 8))))
+    if ctx.recovery.remaining is not None:
+        max_acts = min(max_acts, ctx.recovery.remaining)
+    bounds = ctx.grounding.limits.get("robot0", {}).get("max_delta_pos_m", [0.05] * 3)
+    step_lim = max(0.01, min(0.05, float(args.get("step_limit_m", 0.045))))
+    init_z = float(ctx.current_ee_pos[2])
+
+    acts_used = 0
+    reached = False
+    stop_reason = "max_acts"
+    last_content: dict[str, Any] = {}
+    budget_done = False
+    stalled_steps = 0
+    z_trim = 0.0
+    reach_tol = 0.008 if (not ctx.holding_likely and step_lim <= 0.045) else 0.012
+
+    for _ in range(max_acts):
+        cur = ctx.current_ee_pos
+        rem = [tx - cur[0], ty - cur[1], tz - cur[2]]
+        dist = (rem[0] ** 2 + rem[1] ** 2 + rem[2] ** 2) ** 0.5
+        if dist < reach_tol:
+            reached = True
+            stop_reason = "reached"
+            break
+        dp = [
+            round(max(-step_lim, min(step_lim, rem[0])), 4),
+            round(max(-step_lim, min(step_lim, rem[1])), 4),
+            0.0,
+        ]
+        # Integral Z-sag feedforward while carrying against gravity droop; zero when lowering.
+        z_lim = (
+            min(0.05, step_lim + 0.015)
+            if (ctx.holding_likely and z_trim > 0.0 and rem[2] > 0.003)
+            else step_lim
+        )
+        z_cmd = rem[2] + (z_trim if (ctx.holding_likely and rem[2] > -0.005) else 0.0)
+        dp[2] = round(max(-step_lim, min(z_lim, z_cmd)), 4)
+        robot_cmd: dict[str, Any] = {
+            "delta_pos": [max(-lim, min(lim, value)) for value, lim in zip(dp, bounds, strict=True)],
+            "gripper": 1.0 if ctx.holding_likely else 0.0,
+        }
+        supported = ctx.effect.carry_supported
+        last_content, budget_done = await _step_mcp_act(ctx, {"arms": {"robot0": robot_cmd}})
+        acts_used += 1
+        if budget_done or last_content.get("outcome") == "rejected":
+            stop_reason = str(last_content.get("reason") or "rejected")
+            break
+        if supported and not ctx.effect.carry_supported:
+            stop_reason = "lost_hold_evidence"
+            break
+        if last_content.get("collision_or_blocked"):
+            stop_reason = "collision_or_blocked"
+            break
+        if ctx.precondition_warning:
+            stop_reason = ctx.precondition_warning.split(":", 1)[0]
+            break
+        new_cur = ctx.current_ee_pos
+        if ctx.holding_likely and rem[2] >= 0.0:
+            actual_dz = new_cur[2] - cur[2]
+            z_lag = tz - new_cur[2]
+            if actual_dz < dp[2] - 0.003 and z_lag > 0.004:
+                z_trim = min(0.024, z_trim + min(0.008, z_lag * 0.45))
+            elif new_cur[2] >= tz - 0.003:
+                z_trim *= 0.25
+        elif new_cur[2] >= tz:
+            z_trim = 0.0
+        new_dist = ((tx - new_cur[0]) ** 2 + (ty - new_cur[1]) ** 2 + (tz - new_cur[2]) ** 2) ** 0.5
+        if new_dist < reach_tol:
+            reached = True
+            stop_reason = "reached"
+            break
+        if dist - new_dist < 0.004:
+            stalled_steps += 1
+            if stalled_steps >= 2:
+                stop_reason = "stalled_or_blocked"
+                break
+        else:
+            stalled_steps = 0
+
+    out = (
+        dict(last_content)
+        if last_content
+        else {"outcome": "completed", "arms": {"robot0": {"ee_pos": ctx.current_ee_pos}}}
+    )
+    out.update({"acts_used": acts_used, "reached": reached, "stop_reason": stop_reason})
+    if stop_reason in ("collision_or_blocked", "stalled_or_blocked") and "recovery" not in out:
+        out["recovery"] = ctx.recovery.advice("stalled")
+    if (
+        reached
+        and ctx.holding_likely
+        and tz - init_z <= -0.05
+        and any(
+            (float(t["world_xyz"][0]) - tx) ** 2 + (float(t["world_xyz"][1]) - ty) ** 2 <= 0.06**2
+            for t in ctx.saved_targets
+            if t.get("id") != ctx.grasped_target_id
+        )
+    ):
+        out["placement_ready"] = (
+            "Vertical placement descent reached target Z directly over destination XY; call "
+            "act(arms={'robot0': {'delta_pos': [0, 0, 0], 'gripper': 0.0}}) NOW to release "
+            "(do NOT call observe or lift back up)."
+        )
+    if stop_reason in ("collision_or_blocked", "stalled_or_blocked"):
+        arm_fb = (out.get("arms") or {}).get("robot0") or {}
+        cur_p = arm_fb.get("ee_pos") or ctx.current_ee_pos
+        rem_f = [tx - cur_p[0], ty - cur_p[1], tz - cur_p[2]]
+        rem_dist = (rem_f[0] ** 2 + rem_f[1] ** 2 + rem_f[2] ** 2) ** 0.5
+        z_above = arm_fb.get("ee_z_above_floor_m")
+        tilt_val = arm_fb.get("tilt_deg") or 0.0
+        if not ctx.holding_likely and tilt_val > 20.0 and rem_dist <= 0.04:
+            out["recovery_hint"] = (
+                f"tilted_reach_near_target (remaining={round(rem_dist, 3)} m): pre-approach "
+                "reached; keep target Y and slide forward +X into (target_x, target_y, mid_z) "
+                "instead of lifting or backing -X"
+            )
+        elif rem_f[2] < -0.012 and isinstance(z_above, (int, float)) and z_above > 0.04:
+            if ctx.holding_likely:
+                out["recovery_hint"] = (
+                    f"blocked_while_lowering_held (ee_z_above_floor_m={z_above}): held bottom may have "
+                    "reached placement surface — observe() to verify target alignment before gripper=0.0"
+                )
+            elif tilt_val > 20.0:
+                out["recovery_hint"] = (
+                    f"tilted_reach_or_cap_blocked (ee_z_above_floor_m={z_above}): keep target Y and "
+                    "slide forward +X into (target_x, target_y, mid_z) rather than backing further -X"
+                )
+            else:
+                out["recovery_hint"] = (
+                    f"blocked_while_descending (ee_z_above_floor_m={z_above}): hit rim/top above target z; "
+                    "lift +0.03-0.05 m, shift y +-0.03 m for hollow rims or use side-approach if tall"
+                )
+    ctx.messages.append(
+        {"role": "tool", "tool_call_id": call_id, "content": json.dumps(out, ensure_ascii=False)}
+    )
+    return budget_done
+
+
+async def _handle_grasp_and_verify(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+    if ctx.effect.intent in ("push", "pull"):
+        return _defer_macro(ctx, call_id, "direct_contact_motion")
+    if ctx.recovery.repeated(ctx.current_ee_pos, ctx.current_quat):
+        return _defer_macro(ctx, call_id, "repeat")
+    grasp_pose = ctx.current_ee_pos, ctx.current_quat
+    if ctx.current_ee_pos and len(ctx.current_ee_pos) == 3 and ctx.saved_targets:
+        ex, ey, ez = ctx.current_ee_pos
+        near = [
+            t
+            for t in ctx.saved_targets
+            if (float(t["world_xyz"][0]) - ex) ** 2 + (float(t["world_xyz"][1]) - ey) ** 2 < 0.10 * 0.10
+        ]
+        if near:
+            nearest = min(
+                near,
+                key=lambda t: (float(t["world_xyz"][0]) - ex) ** 2
+                + (float(t["world_xyz"][1]) - ey) ** 2,
+            )
+            tx, ty, tz = [float(v) for v in nearest["world_xyz"]]
+            if ez > tz + 0.065:
+                ctx.messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": call_id,
+                        "content": json.dumps(
+                            {
+                                "outcome": "rejected",
+                                "acts_used": 0,
+                                "reason": (
+                                    f"too_high_above_target (ee_z={round(ez, 3)} vs target_z={tz}): "
+                                    "servo_to down to target pinch_z/mid_z before calling grasp_and_verify"
+                                ),
+                            }
+                        ),
+                    }
+                )
+                return False
+            if (
+                ctx.current_tilt_deg > 20.0
+                and 0.032 < (tx - ex) <= 0.075
+                and abs(ty - ey) <= 0.020
+                and nearest.get("tall") is not False
+            ):
+                ctx.messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": call_id,
+                        "content": json.dumps(
+                            {
+                                "outcome": "rejected",
+                                "acts_used": 0,
+                                "reason": (
+                                    f"still_at_side_preapproach (dx={round(tx - ex, 3)} vs "
+                                    f"target_xy={[round(tx, 3), round(ty, 3)]}): "
+                                    f"complete Stage 2 servo_to(x={round(tx, 3)}, y={round(ty, 3)}, "
+                                    f"z={round(ez, 3)}) forward +X BEFORE calling grasp_and_verify"
+                                ),
+                            }
+                        ),
+                    }
+                )
+                return False
+    close_acts = max(1, min(4, int(args.get("close_acts", 3))))
+    if ctx.recovery.remaining is not None and ctx.recovery.remaining < close_acts + 2:
+        return _defer_macro(ctx, call_id, "low_budget")
+    if ctx.recovery.token_headroom is not None and ctx.recovery.token_headroom <= 0:
+        return _defer_macro(ctx, call_id, "low_budget")
+    bounds = ctx.grounding.limits.get("robot0", {}).get("max_delta_pos_m", [0.05] * 3)
+    lift_m = min(bounds[2], max(0.01, min(0.04, float(args.get("lift_m", 0.03)))))
+    acts_used = 0
+    last_content: dict[str, Any] = {}
+    budget_done = False
+    empty = False
+    prev_ratio: float | None = ctx.current_gripper_ratio
+    still_moving = False
+
+    for idx in range(close_acts):
+        last_content, budget_done = await _step_mcp_act(
+            ctx, {"arms": {"robot0": {"delta_pos": [0.0, 0.0, 0.0], "gripper": 1.0}}}
+        )
+        acts_used += 1
+        if budget_done or last_content.get("outcome") == "rejected":
+            still_moving = False
+            break
+        ratio = ((last_content.get("arms") or {}).get("robot0") or {}).get("gripper_ratio")
+        touch = last_content.get("touching")
+        if idx >= 1 and isinstance(ratio, (int, float)) and ratio >= 0.965 and not touch:
+            empty = True
+            still_moving = False
+            break
+        delta_r = (
+            abs(float(ratio) - prev_ratio)
+            if isinstance(ratio, (int, float)) and isinstance(prev_ratio, (int, float))
+            else None
+        )
+        # Only stop closing early once jaw travel actually stalls against an object
+        # (not while jaws are still closing from 0.0 -> 0.13 -> 0.24).
+        if (
+            idx >= 1
+            and isinstance(ratio, (int, float))
+            and delta_r is not None
+            and ratio > 0.08
+            and (ratio < 0.92 or bool(touch))
+            and delta_r <= 0.025
+        ):
+            still_moving = False
+            break
+        still_moving = bool(
+            isinstance(ratio, (int, float))
+            and not touch
+            and float(ratio) < 0.965
+            and delta_r is not None
+            and delta_r > 0.12
+        )
+        if isinstance(ratio, (int, float)):
+            prev_ratio = float(ratio)
+
+    if (
+        still_moving
+        and not budget_done
+        and not empty
+        and close_acts < 4
+        and last_content.get("outcome") != "rejected"
+    ):
+        last_content, budget_done = await _step_mcp_act(
+            ctx, {"arms": {"robot0": {"delta_pos": [0.0, 0.0, 0.0], "gripper": 1.0}}}
+        )
+        acts_used += 1
+        ratio = ((last_content.get("arms") or {}).get("robot0") or {}).get("gripper_ratio")
+        touch = last_content.get("touching")
+        if isinstance(ratio, (int, float)) and ratio >= 0.965 and not touch:
+            empty = True
+        if isinstance(ratio, (int, float)):
+            prev_ratio = float(ratio)
+
+    pre_lift_ratio = prev_ratio
+    if not budget_done and not empty and last_content.get("outcome") != "rejected":
+        last_content, budget_done = await _step_mcp_act(
+            ctx, {"arms": {"robot0": {"delta_pos": [0.0, 0.0, lift_m], "gripper": 1.0}}}
+        )
+        acts_used += 1
+
+    ratio = ((last_content.get("arms") or {}).get("robot0") or {}).get("gripper_ratio")
+    touch = last_content.get("touching")
+    snapped_shut_during_lift = (
+        not touch
+        and isinstance(ratio, (int, float))
+        and isinstance(pre_lift_ratio, (int, float))
+        and float(ratio) >= 0.82
+        and (float(ratio) - pre_lift_ratio) >= 0.25
+    )
+    held = bool(touch) or (
+        isinstance(ratio, (int, float)) and float(ratio) < 0.965 and not snapped_shut_during_lift
+    )
+    if not held:
+        ctx.clear_hold()
+        if ctx.effect.intent == "transport" and ctx.effect.start is not None:
+            ctx.effect.held = ctx.effect.verified = False
+            ctx.effect.mark("slipped" if snapped_shut_during_lift else "empty")
+    out = dict(last_content)
+    out.update({"acts_used": acts_used, "grasp_result": "held" if held else "missed_empty"})
+    if not held and not budget_done and last_content.get("outcome") != "rejected":
+        ctx.recovery.failed_close(*grasp_pose)
+        out["recovery"] = ctx.recovery.advice("empty")
+    out["verification"] = ctx.effect.summary() if ctx.effect.intent else {
+        "state": "unverified_contact" if held else "empty"
+    }
+    if held and not budget_done and last_content.get("outcome") != "rejected":
+        _show_grasp_check(ctx, "lift: verify object identity and motion before carrying")
+    if held and ctx.held_center_offset_xy is not None:
+        out["place_note"] = (
+            f"Pinched off-center: object center offset {ctx.held_center_offset_xy} from gripper XY; "
+            "carry to saved_targets[].place_ee_xy so the HELD OBJECT lands centered on target."
+        )
+    ctx.messages.append(
+        {"role": "tool", "tool_call_id": call_id, "content": json.dumps(out, ensure_ascii=False)}
+    )
+    return budget_done
+
+
+async def _handle_status(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+    st = dict(json_text(await ctx.session.call_tool("status", {})))
+    ctx.log({"type": "status_result", "turn": ctx.turns, "budgets": st.get("budgets")})
+    st.pop("handshake", None)
+    st.pop("result", None)
+    st = _public_feedback(st)
+    notes = ctx.state_notes()
+    if notes:
+        st["driver_memory"] = notes
+    ctx.messages.append(
+        {"role": "tool", "tool_call_id": call_id, "content": json.dumps(st, default=str)}
+    )
+    return st.get("active") is False or bool(st.get("backend", {}).get("success"))
+
+
+async def _handle_finish(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+    fin = json_text(await ctx.session.call_tool("finish", {"reason": args.get("reason")}))
+    ctx.log({"type": "finish", "turn": ctx.turns, "reason": args.get("reason")})
+    ctx.messages.append(
+        {"role": "tool", "tool_call_id": call_id, "content": json.dumps(fin)}
+    )
+    return True
+
+
+async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+    camera, region = args.get("camera"), args.get("region")
+    if args.get("candidate"):
+        tag = str(args["candidate"]).strip().upper()
+        if camera != "birdview" or tag not in ctx.visual_regions:
+            ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content":
+                                 "Expired or unknown candidate. Use an explicit region or observe again."})
+            return False
+        region = ctx.visual_regions[tag]
+        args = {**args, "region": region}
+    if not isinstance(camera, str) or not isinstance(region, Mapping):
+        # malformed arguments: correct the model WITHOUT an MCP call (the
+        # session would reject unknown-camera, but a non-string camera would
+        # surface as a protocol error and crash the loop)
+        ctx.log({"type": "depth_result", "turn": ctx.turns, "outcome": "rejected",
+                 "reason": "malformed_args", "camera": camera, "region": region})
+        ctx.messages.append(
+            {
+                "role": "tool",
+                "tool_call_id": call_id,
+                "content": (
+                    "error: read_depth requires 'camera' (string, one of the observed "
+                    "cameras) and 'region' ({\"x0\", \"y0\", \"x1\", \"y1\"} pixel ints, "
+                    "at most 32x32 px). Check the observe result for camera names."
+                ),
+            }
+        )
+        return False
+    ground = ctx.grounding
+    key = (camera, json.dumps(region, sort_keys=True))
+    cached = key in ground.cache
+    if cached:
+        payload = ground.cache[key]
+    else:
+        raw = await ctx.session.call_tool("read_depth", {"camera": camera, "region": region})
+        payload = _public_feedback(json_text(raw))
+        if (ground.step is not None and payload.get("step") == ground.step
+                and payload.get("outcome") == "completed"):
+            if len(ground.cache) >= 8:
+                ground.cache.pop(next(iter(ground.cache)))
+            ground.cache[key] = payload
+    ctx.log({
+        "type": "depth_result",
+        "cached": cached,
+        "turn": ctx.turns,
+        "camera": camera,
+        "region": region,
+        "outcome": payload.get("outcome"),
+        "reason": payload.get("reason"),
+        "center_3d": payload.get("center_3d"),
+        "closest_3d": payload.get("closest_3d"),
+        "rel": payload.get("rel"),
+    })
+    compact = dict(payload)
+    if not cached:
+        ctx.recovery.update(payload.get("budgets") or {})
+    if cached:
+        compact["cached"] = True
+        compact.pop("budgets", None)
+    pts = compact.pop("points", None)
+    compact.pop("camera_pose", None)
+    if ctx.assisted and payload.get("outcome") == "completed":
+        evidence = ground.measure(args.get("label"), camera, payload)
+        compact["surface"] = evidence
+        if args.get("intent"):
+            default_arm = next(iter(ground.positions)) if len(ground.positions) == 1 else None
+            ctx.effect.select(args["intent"], args.get("arm", default_arm), evidence, ground)
+        elif ctx.effect.intent:
+            ctx.effect.check(evidence, ground.generation)
+        if ctx.effect.intent:
+            compact["effect"] = ctx.effect.summary()
+            ctx.log({"type": "effect_check", "turn": ctx.turns, **ctx.effect.summary()})
+        reason = ctx.effect.state
+        if evidence.get("state") == "occluded":
+            reason = "occluded"
+        elif evidence.get("agreement") == "conflict":
+            reason = "conflict"
+        elif cached:
+            reason = "duplicate"
+        if hint := ctx.recovery.advice(reason):
+            compact["recovery"] = hint
+        if args.get("label") and not cached:
+            crop = crop_image(ground.images.get(camera), region)
+            if crop:
+                ctx.messages.append({"role": "user", "content": [
+                    {"type": "text", "text": f"Detail from {camera}, region {region}. Verify visually."},
+                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{crop}"}},
+                ]})
+    if ctx.direct_control or ctx.effect.intent in ("push", "pull"):
+        ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(compact)})
+        return False
+    anchor_pt: Any = None
+    is_concave_rim = False
+    is_tall_skill = False
+    slanted_uneven = False
+    hit_held = False
+    clipped_edge = False
+    clipped_shift: tuple[int, int] = (0, 0)
+    if isinstance(pts, list) and pts:
+        zs = sorted(float(p["xyz"][2]) for p in pts if isinstance(p, dict) and len(p.get("xyz") or []) >= 3)
+        if zs:
+            span = round(zs[-1] - zs[0], 4)
+            compact["z_summary"] = {
+                "min_z": round(zs[0], 4),
+                "median_z": round(zs[len(zs) // 2], 4),
+                "max_z": round(zs[-1], 4),
+                "n": len(zs),
+            }
+            closest = payload.get("closest_3d")
+            center = payload.get("center_3d")
+            top_z = (
+                float(closest[2])
+                if isinstance(closest, list) and len(closest) == 3
+                else zs[-1]
+            )
+            on_arm = bool(payload.get("center_on_robot") or payload.get("closest_on_robot"))
+            base_z = zs[0]
+            if (
+                not on_arm
+                and not (
+                    ctx.holding_likely
+                    and ctx.current_ee_pos
+                    and top_z >= ctx.current_ee_pos[2] - 0.05
+                )
+                and isinstance(payload.get("full_min_z"), (int, float))
+            ):
+                base_z = min(base_z, float(payload["full_min_z"]))
+                span = round(max(span, top_z - base_z), 4)
+            if (
+                camera == "birdview"
+                and not on_arm
+                and not ctx.holding_likely
+                and ctx.current_floor_z is not None
+                and base_z - ctx.current_floor_z >= 0.06
+                and span >= 0.015
+                and top_z - ctx.current_floor_z >= 0.10
+            ):
+                base_z = ctx.current_floor_z
+                span = round(top_z - base_z, 4)
+            pinch_z = round(max(base_z + 0.015, top_z - 0.02), 4)
+            mid_z = round(min(top_z - 0.02, base_z + 0.58 * span), 4)
+            geom_hint: dict[str, Any] = {
+                "height_span_m": span,
+                "pinch_z": pinch_z,
+                "mid_z": mid_z,
+            }
+            if isinstance(center, list) and len(center) == 3:
+                rim_xy = 0.0
+                if isinstance(closest, list) and len(closest) == 3:
+                    rim_dx = float(closest[0]) - float(center[0])
+                    rim_dy = float(closest[1]) - float(center[1])
+                    rim_xy = (rim_dx * rim_dx + rim_dy * rim_dy) ** 0.5
+                fg_tall = (
+                    [
+                        p["xyz"]
+                        for p in pts
+                        if isinstance(p, dict)
+                        and len(p.get("xyz") or []) >= 3
+                        and float(p["xyz"][2]) >= zs[0] + 0.50 * span
+                    ]
+                    if (
+                        camera == "birdview"
+                        and not ctx.holding_likely
+                        and span >= 0.10
+                        and float(center[2]) <= zs[0] + 0.015
+                        and isinstance(pts, list)
+                        and len(pts) >= 4
+                    )
+                    else []
+                )
+                reg = args.get("region") or {}
+                floor_cnt = sum(1 for v in zs if v <= zs[0] + 0.010)
+                top_cap = (
+                    ctx.current_ee_pos[2] - 0.05
+                    if (ctx.holding_likely and ctx.current_ee_pos is not None)
+                    else zs[-1] + 1.0
+                )
+                fbs = payload.get("fg_border_shift")
+                if (
+                    camera == "birdview"
+                    and not on_arm
+                    and float(center[2]) <= zs[0] + 0.015
+                    and isinstance(fbs, list)
+                    and len(fbs) == 2
+                ):
+                    clipped_edge = True
+                    clipped_shift = (int(fbs[0]), int(fbs[1]))
+                elif (
+                    camera == "birdview"
+                    and len(pts) >= 4
+                    and span >= 0.03
+                    and (
+                        float(center[2]) <= zs[0] + 0.015
+                        or (span >= 0.08 and rim_xy >= 0.045 and floor_cnt >= 0.30 * len(zs))
+                    )
+                ):
+                    fg_uv = [
+                        (float(p["u"]), float(p["v"]))
+                        for p in pts
+                        if isinstance(p, dict)
+                        and len(p.get("xyz") or []) >= 3
+                        and "u" in p
+                        and "v" in p
+                        and zs[0] + 0.018 < float(p["xyz"][2]) < top_cap
+                    ]
+                    x0_r, x1_r = float(reg.get("x0", 0)), float(reg.get("x1", 0))
+                    y0_r, y1_r = float(reg.get("y0", 0)), float(reg.get("y1", 0))
+                    rw_r, rh_r = max(1.0, x1_r - x0_r), max(1.0, y1_r - y0_r)
+                    mid_u, mid_v = 0.5 * (x0_r + x1_r), 0.5 * (y0_r + y1_r)
+                    in_bounds = bool(fg_uv) and all(
+                        x0_r <= u <= x1_r and y0_r <= v <= y1_r for u, v in fg_uv
+                    )
+                    has_fg_center = (
+                        isinstance(payload.get("fg_center_3d"), list)
+                        and len(payload["fg_center_3d"]) == 3
+                    )
+                    fg_not_solid = payload.get("fg_is_solid") is not True
+                    upper_cut = zs[0] + 0.50 * span
+                    border_clipped = any(
+                        isinstance(p, dict)
+                        and len(p.get("xyz") or []) >= 3
+                        and "u" in p
+                        and "v" in p
+                        and upper_cut <= float(p["xyz"][2]) < top_cap
+                        and (
+                            float(p["u"]) <= x0_r
+                            or float(p["u"]) >= x1_r
+                            or float(p["v"]) <= y0_r
+                            or float(p["v"]) >= y1_r
+                        )
+                        for p in pts
+                    )
+                    if (
+                        in_bounds
+                        and x1_r > x0_r
+                        and y1_r > y0_r
+                        and (not has_fg_center or fg_not_solid or border_clipped)
+                    ):
+                        fg_mu = sum(u for u, _ in fg_uv) / len(fg_uv)
+                        fg_mv = sum(v for _, v in fg_uv) / len(fg_uv)
+                        du, dv = fg_mu - mid_u, fg_mv - mid_v
+                        if abs(du) >= 0.22 * rw_r or abs(dv) >= 0.22 * rh_r:
+                            clipped_edge = True
+                            clipped_shift = (round(du * 1.5), round(dv * 1.5))
+                if (
+                    not clipped_edge
+                    and camera == "birdview"
+                    and not on_arm
+                    and len(pts) >= 4
+                    and float(center[2]) <= zs[0] + 0.020
+                    and (span > 0.25 or (span > 0.20 and payload.get("fg_is_solid") is False))
+                ):
+                    clipped_edge = True
+                hollow_deep = (
+                    not clipped_edge
+                    and payload.get("fg_is_solid") is not True
+                    and span >= 0.08
+                    and rim_xy >= 0.045
+                    and float(center[2]) <= zs[0] + 0.25 * span
+                )
+                if clipped_edge:
+                    pass
+                elif (
+                    camera == "birdview"
+                    and not hollow_deep
+                    and not (payload.get("center_on_robot") or payload.get("closest_on_robot"))
+                    and isinstance(payload.get("fg_center_3d"), list)
+                    and len(payload["fg_center_3d"]) == 3
+                ):
+                    fg3 = payload["fg_center_3d"]
+                    anchor_pt = [round(float(fg3[0]), 4), round(float(fg3[1]), 4), pinch_z]
+                    compact["fg_center_xy"] = [anchor_pt[0], anchor_pt[1]]
+                elif len(fg_tall) >= 2:
+                    anchor_pt = [
+                        round(sum(float(p[0]) for p in fg_tall) / len(fg_tall), 4),
+                        round(sum(float(p[1]) for p in fg_tall) / len(fg_tall), 4),
+                        pinch_z,
+                    ]
+                elif (
+                    span < 0.10
+                    or (camera == "birdview" and rim_xy >= 0.045)
+                    or (
+                        camera == "birdview"
+                        and not ctx.holding_likely
+                        and span >= 0.10
+                        and float(center[2]) >= zs[0] + 0.50 * span
+                    )
+                ):
+                    anchor_pt = [round(float(center[0]), 4), round(float(center[1]), 4), pinch_z]
+                if (
+                    camera == "birdview"
+                    and span < 0.10
+                    and len(pts) >= 8
+                    and isinstance(closest, list)
+                    and len(closest) == 3
+                ):
+                    min_z = zs[0]
+                    bg_n = sum(
+                        1
+                        for p in pts
+                        if isinstance(p, dict)
+                        and len(p.get("xyz") or []) >= 3
+                        and float(p["xyz"][2]) <= min_z + 0.0015
+                    )
+                    fg_low = [
+                        p["xyz"]
+                        for p in pts
+                        if isinstance(p, dict)
+                        and len(p.get("xyz") or []) >= 3
+                        and min_z + 0.0015 < float(p["xyz"][2]) <= min_z + 0.025
+                    ]
+                    fg_high_n = sum(
+                        1
+                        for p in pts
+                        if isinstance(p, dict)
+                        and len(p.get("xyz") or []) >= 3
+                        and float(p["xyz"][2]) > min_z + 0.025
+                    )
+                    if (
+                        bg_n / len(pts) >= 0.45
+                        and len(fg_low) >= 3
+                        and fg_high_n <= 2
+                    ):
+                        fg_mx = round(sum(float(p[0]) for p in fg_low) / len(fg_low), 4)
+                        fg_my = round(sum(float(p[1]) for p in fg_low) / len(fg_low), 4)
+                        if (fg_mx - float(center[0])) ** 2 + (fg_my - float(center[1])) ** 2 >= 0.025**2:
+                            anchor_pt = [fg_mx, fg_my, pinch_z]
+                            compact["fg_center_xy"] = [fg_mx, fg_my]
+                if (
+                    not clipped_edge
+                    and span < 0.10
+                    and isinstance(closest, list)
+                    and len(closest) == 3
+                    and rim_xy >= 0.03
+                    and float(closest[2]) - float(center[2]) >= 0.025
+                ):
+                    is_concave_rim = True
+                    geom_hint["concave_rim"] = True
+                    geom_hint["rim_offset_xy_m"] = round(rim_xy, 4)
+                ring = payload.get("raised_ring")
+                # The sparse 4x4 grid can alias a narrow rim. Trust the dense
+                # fit only when both the aim and foreground agree on its center.
+                if ring and clipped_edge and camera == "birdview" and not on_arm:
+                    cx, cy = ring["center_xy"]
+                    fg = payload.get("fg_center_3d")
+                    if fg and all(
+                        (p[0] - cx)**2 + (p[1] - cy)**2 < (ring["radius_m"] / 2)**2
+                        for p in (center, fg)
+                    ):
+                        clipped_edge = False
+                if (
+                    ring and camera == "birdview" and not on_arm and not clipped_edge
+                    and not ctx.holding_likely and span < 0.10
+                ):
+                    radius = ring["radius_m"]
+                    x, y = ring["center_xy"]
+                    is_concave_rim = True
+                    geom_hint["concave_rim"] = True
+                    geom_hint["rim_offset_xy_m"] = radius
+                    compact["fg_center_xy"] = [x, y]
+                    anchor_pt = [x, y, pinch_z]
+                    if args.get("intent") == "transport":
+                        geom_hint["contact_xyz"] = [
+                            x, round(y + 0.62 * radius, 4),
+                            round(max(base_z + 0.015, top_z - span * 0.60), 4),
+                        ]
+            plateau_cnt = sum(1 for v in zs if abs(v - top_z) <= 0.015)
+            flat_top_plateau = (
+                camera == "birdview"
+                and not on_arm
+                and isinstance(center, list)
+                and len(center) == 3
+                and span >= 0.16
+                and float(center[2]) >= top_z - 0.015
+                and zs[len(zs) // 2] >= top_z - 0.015
+                and plateau_cnt >= max(4, int(0.45 * len(zs)))
+            )
+            is_fixture = (
+                not clipped_edge
+                and (span > 0.25 or flat_top_plateau)
+                and isinstance(center, list)
+                and len(center) == 3
+                and not on_arm
+            )
+            slanted_uneven = bool(
+                is_fixture
+                and not ctx.holding_likely
+                and len(pts) >= 4
+                and not flat_top_plateau
+                and top_z - float(center[2]) >= 0.022
+            )
+            if slanted_uneven:
+                geom_hint.pop("mid_z", None)
+                geom_hint.pop("pinch_z", None)
+                geom_hint["slanted_drop_m"] = round(top_z - float(center[2]), 4)
+            elif is_fixture:
+                geom_hint.pop("mid_z", None)
+                geom_hint.pop("pinch_z", None)
+                geom_hint["is_tall_fixture"] = True
+                geom_hint["surface_top_z"] = round(top_z, 4)
+                anchor_pt = [round(float(center[0]), 4), round(float(center[1]), 4), round(top_z, 4)]
+            compact["geom_hint"] = geom_hint
+            hit_held = bool(
+                ctx.holding_likely
+                and ctx.current_ee_pos is not None
+                and top_z >= ctx.current_ee_pos[2] - 0.05
+            )
+            clip_hint = (
+                (
+                    f"clipped_edge_box: box center hit rim/edge while object/container lies toward "
+                    f"(du={clipped_shift[0]:+d}, dv={clipped_shift[1]:+d}) px; re-query a ~24x24 px "
+                    "birdview box shifted there so the target is centered before trusting target XY"
+                )
+                if clipped_shift != (0, 0)
+                else (
+                    "clipped_edge_box: box center hit floor gap between/beside raised structures while "
+                    "tops are >0.20 m higher; re-query a ~24x24 px birdview box centered directly inside "
+                    "the solid target top (away from gaps/edges)"
+                )
+            )
+            if ctx.holding_likely:
+                if hit_held:
+                    compact["warning"] = (
+                        "hit_held_object_or_gripper (z near/above ee_z): DO NOT servo to this point; "
+                        "use existing saved_targets[].place_ee_xy / surface_center_xy instead"
+                    )
+                elif clipped_edge:
+                    compact["warning"] = clip_hint
+                else:
+                    compact["phase_note"] = (
+                        "holding_likely=true (carry/place phase): center held object over target XY "
+                        "and lower vertically before gripper=0.0"
+                    )
+                    hold_notes = ctx.state_notes()
+                    for k in ("carry_step_limit_m", "carry_world_z"):
+                        if k in hold_notes:
+                            compact[k] = hold_notes[k]
+                    if camera == "birdview" and isinstance(center, list) and len(center) == 3:
+                        surf_xy = (
+                            anchor_pt[:2]
+                            if (isinstance(anchor_pt, list) and payload.get("fg_is_solid") is True)
+                            else [round(float(center[0]), 4), round(float(center[1]), 4)]
+                        )
+                        compact["surface_center_xy"] = surf_xy
+                        compact["surface_top_z"] = round(top_z, 4)
+            elif clipped_edge:
+                compact["warning"] = clip_hint
+            elif slanted_uneven:
+                compact["warning"] = (
+                    "uneven_or_slanted_surface: height drops >=0.022 m from top_z to center_3d "
+                    "(not a flat horizontal surface); check agentview to confirm destination identity "
+                    "and re-query a flat fixture top in birdview (FRONT +X is bottom y_px)"
+                )
+            elif not on_arm:
+                if is_fixture:
+                    compact["surface_center_xy"] = [
+                        round(float(center[0]), 4),
+                        round(float(center[1]), 4),
+                    ]
+                    compact["surface_top_z"] = round(top_z, 4)
+                else:
+                    near_tall = False
+                    if camera == "robot0_eye_in_hand":
+                        probe_xy = (
+                            anchor_pt[:2]
+                            if isinstance(anchor_pt, list)
+                            else (center[:2] if isinstance(center, list) else None)
+                        )
+                        near_tall = ctx.current_tilt_deg > 20.0 or (
+                            isinstance(probe_xy, list)
+                            and any(
+                                t.get("tall")
+                                and (t["world_xyz"][0] - float(probe_xy[0])) ** 2
+                                + (t["world_xyz"][1] - float(probe_xy[1])) ** 2
+                                < 0.08**2
+                                for t in ctx.saved_targets
+                            )
+                        )
+                    is_tall_skill = span >= 0.10 or near_tall
+                    if camera == "agentview":
+                        compact["warning"] = (
+                            "oblique_front_view (+X biased surface, rough XY only): DO NOT approach/grasp "
+                            "or infer top-down skill from agentview; move arm clear (>=0.14 m aside and "
+                            "+0.15 m UP), call observe({}), then read_depth birdview. Match foreground "
+                            "(+X = bottom y_px in birdview) vs rear (-X = top y_px in birdview)!"
+                        )
+                    else:
+                        compact["applicable_skill"] = (
+                            _SKILL_CARDS["tall_side"] if is_tall_skill else _SKILL_CARDS["low_or_hollow"]
+                        )
+            else:
+                compact["warning"] = (
+                    "probe_hit_robot_arm (on_robot=true): avoid clicking the grey robot arm; "
+                    "re-aim a tighter ~16x16 px birdview box away from the arm, use agentview visually "
+                    "to disambiguate neighbor objects without moving the arm, and only lift/shift aside "
+                    "if the grasp target itself is completely occluded under the wrist"
+                )
+    if payload.get("outcome") in ("completed", "ok"):
+        on_robot = {
+            k: payload[k]
+            for k in ("center_on_robot", "closest_on_robot")
+            if k in payload
+        } or None
+        conflict = compact.get("surface", {}).get("agreement") == "conflict"
+        if conflict:
+            compact.pop("applicable_skill", None)
+            compact["warning"] = "Views disagree. Re-identify this object before moving."
+        if not (conflict or hit_held or clipped_edge or slanted_uneven) and camera != "agentview":
+            ctx.note_depth(
+                ctx.turns,
+                camera,
+                payload.get("center_3d"),
+                payload.get("closest_3d"),
+                payload.get("rel"),
+                on_robot=on_robot,
+                anchor=anchor_pt,
+                concave_rim=is_concave_rim,
+                tall=is_tall_skill,
+                label=compact.get("surface", {}).get("hypothesis"),
+                contact=compact.get("geom_hint", {}).get("contact_xyz"),
+            )
+    ctx.consecutive_depth_calls += 1
+    if ctx.consecutive_depth_calls >= 4:
+        compact["hint"] = (
+            f"{ctx.consecutive_depth_calls} consecutive read_depth calls without moving; "
+            "use saved_targets/closest_3d to act, or call observe first."
+        )
+    ctx.messages.append(
+        {"role": "tool", "tool_call_id": call_id, "content": json.dumps(compact, ensure_ascii=False)}
+    )
+    return False
+
+
+async def _handle_survey(ctx, call_id, args):
+    """Move an initially empty hand out of the overhead view, then refresh candidates."""
+    if ctx.actions or ctx.holding_likely or ctx.direct_control or not ctx.current_ee_pos:
+        return _defer_macro(ctx, call_id, "survey_requires_initial_free_hand")
+    x, y, z = ctx.current_ee_pos
+    ctx.surveyed = True
+    direction = -1 if args.get("direction") == "-Y" else 1
+    retreat = ctx.requires_container and "direction" not in args
+    done = await _handle_servo_to(
+        ctx,
+        call_id,
+        {
+            "x": x - 0.14 if retreat else x,
+            "y": y if retreat else y + direction * 0.17,
+            "z": z + 0.12,
+            "step_limit_m": 0.05,
+            "max_acts": 5,
+        },
+    )
+    if not done:
+        # Keep one matching tool result and append the new visual observation.
+        previous = len(ctx.messages)
+        await _handle_observe(ctx, call_id, {})
+        del ctx.messages[previous]
+    return done
+
+
+def _container_destination(instruction):
+    # Qualify the placement verb, so e.g. "in the corner" on the source does not count.
+    return bool(re.search(r"\b(?:put|place|drop|set)\b[^.,;]*?\b(?:in|into)\b", instruction, re.I))
+
+
+def _thin_preview(points, ee):
+    """Inspect the closest ambiguous pair from behind, keeping the grasp site visible."""
+    if not ee:
+        return None
+    similar = [k for k, (_, h) in points.items()
+               if any(j != k and abs(h - other) <= h * 0.2 for j, (_, other) in points.items())]
+    return min(similar, key=lambda k: sum((a-b)**2 for a,b in zip(ee, points[k][0], strict=True)),
+               default=None)
+
+
+def _match_region(box, regions):
+    matches = [k for k, b in regions.items()
+               if all(abs(b[d]-box[d]) <= 2 for d in ("x0", "x1", "y0", "y1"))]
+    return matches[0] if len(matches) == 1 else None
+
+
+async def _prepare_transfer(ctx, call_id, args):
+    """Separate visual shape choice from localization, then measure visible candidates."""
+    plan = args.get("grasp")
+    if ctx.actions or ctx.grasp_plan or ctx.direct_control or plan not in ("top", "side", "manual"):
+        return _defer_macro(ctx, call_id, "already prepared or invalid grasp")
+    ctx.grasp_plan = plan
+    ctx.inclined = args.get("inclined") is True
+    if plan == "manual":
+        ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": "Use individual tools."})
+        return False
+    if plan == "side":
+        previous = len(ctx.messages)
+        if await _handle_survey(ctx, call_id, {}):
+            return True
+        del ctx.messages[previous]
+    thin = {}
+    centers = {}
+    # Probe only live regions and leave depth headroom for corrections.
+    regions = ctx.visual_regions.items()
+    if len(ctx.visual_regions) > 8 and (plan == "top" or ctx.requires_container) and not ctx.requires_between:
+        with Image.open(io.BytesIO(base64.b64decode(ctx.grounding.images["birdview"]))) as overhead:
+            w, h = overhead.size
+        regions = sorted(regions, key=lambda pair: (
+            (pair[1]["x0"]+pair[1]["x1"]-w)**2 + (pair[1]["y0"]+pair[1]["y1"]-h)**2
+        ))
+    for tag, region in regions:
+        if ctx.recovery.depth_left is None or ctx.recovery.depth_left <= 4:
+            break
+        if len(ctx.measured_candidates) >= 8:
+            break
+        probe = _DriverContext(ctx.session, [], ctx.log, current_ee_pos=ctx.current_ee_pos)
+        probe.turns, probe.current_floor_z = ctx.turns, ctx.current_floor_z
+        probe.grounding, probe.recovery = ctx.grounding, ctx.recovery
+        await _handle_read_depth(probe, "probe", {"camera": "birdview", "region": region})
+        data = json.loads(probe.messages[-1]["content"])
+        hint = data.get("geom_hint", {})
+        height = hint.get("height_span_m", 0)
+        if data.get("outcome") != "completed" or data.get("center_on_robot") or data.get("closest_on_robot"):
+            kind = "occluded"
+        elif hint.get("slanted_drop_m"):
+            kind = "inclined surface"
+        elif data.get("raised_ring"):
+            kind = "raised ring"
+        elif height < 0.012:
+            kind = "flat"
+        elif height < 0.10:
+            kind = "low"
+        elif height < 0.25 and "mid_z" in hint:
+            kind = "tall"
+        else:
+            kind = "structure"
+        if kind in ("low", "tall") and data.get("center_3d"):
+            point = data["center_3d"]
+            centers[tag] = [*data.get("fg_center_xy", point[:2]), hint.get("mid_z", point[2]-height/2)]
+        if kind == "low" and height <= 0.045 and data.get("fg_center_xy") and "pinch_z" in hint:
+            thin[tag] = ([*data["fg_center_xy"], hint["pinch_z"]], height)
+        ctx.measured_candidates[tag] = {
+            "shape": kind, "height_m": height,
+            "window_px": region["x1"]-region["x0"]+1,
+        }
+    preview = None
+    detail = []
+    if (plan == "top" and not ctx.holding_likely and not ctx.requires_between
+            and "robot0_eye_in_hand" in ctx.grounding.images
+            and (chosen := _thin_preview(thin, ctx.current_ee_pos))):
+        boxes = dict(ctx.visual_regions)
+        measured = dict(ctx.measured_candidates)
+        (x, y, z), _ = thin[chosen]
+        previous = len(ctx.messages)
+        if await _handle_servo_to(ctx, call_id, {
+            "x": x - 0.16, "y": y, "z": z + 0.19, "max_acts": 5, "step_limit_m": 0.05,
+        }):
+            return True
+        await _handle_observe(ctx, call_id, {})
+        detail = [ctx.messages.pop()]
+        del ctx.messages[previous:]
+        ctx.surveyed = True
+        ctx.measured_candidates = {
+            new: measured[k] for k, box in boxes.items()
+            if k in measured and (new := _match_region(box, ctx.visual_regions))
+        }
+        preview = _match_region(boxes[chosen], ctx.visual_regions)
+        wrist = ctx.grounding.images.get("robot0_eye_in_hand")
+        if preview and wrist and abs(ctx.current_ee_pos[1]-y) < 0.015:
+            img = Image.open(io.BytesIO(base64.b64decode(wrist)))
+            w, h = img.size
+            crop = img.crop((w//4, 0, 3*w//4, h//2)).transpose(Image.Transpose.ROTATE_90)
+            buf = io.BytesIO()
+            crop.resize((crop.width*4, crop.height*4)).save(buf, format="PNG")
+            encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+            detail[0]["content"].extend([
+                {"type": "text", "text": f"Wrist detail aimed at {preview}. Read the label first."},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}},
+            ])
+    front = ctx.grounding.images.get("agentview")
+    if (ctx.requires_container and not detail and front and len(centers) >= 2
+            and (ctx.recovery.depth_left or 0) > 4):
+        with Image.open(io.BytesIO(base64.b64decode(front))) as img:
+            u, v = img.width//2, img.height//2
+        region = dict(x0=u-2, y0=v-2, x1=u+2, y1=v+2)
+        await _handle_read_depth(probe, "calibrate", {"camera": "agentview", "region": region})
+        key = ("agentview", json.dumps(region, sort_keys=True))
+        pose = ctx.grounding.cache.get(key, {}).get("camera_pose")
+        sheet = front_sheet(front, pose, centers)
+        if sheet:
+            detail.append({"role": "user", "content": [
+                {"type": "text", "text": "Front crops by current letter. Read labels first. Check shape "
+                 "at each crop center. Check for occlusion."},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{sheet}"}},
+            ]})
+    evidence = {
+        "preview": preview,
+        "grasp": plan,
+        "inclined": ctx.inclined,
+        "current_candidates": dict(ctx.measured_candidates),
+        "next": "Match appearance and measured shape. Use transfer with refreshed letters.",
+    }
+    ctx.log({"type": "prepared", "turn": ctx.turns, **evidence})
+    ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(evidence)})
+    if plan == "side" and ctx.messages[-2]["role"] == "user":
+        refreshed = ctx.messages.pop(-2)
+        if detail:
+            refreshed["content"].extend(detail[0]["content"])
+        detail = [refreshed]
+    ctx.messages.extend(detail)
+    return False
+
+
+def _release_incomplete(ratio, outcome):
+    return outcome == "completed" and isinstance(ratio, (int, float)) and ratio > 0.15
+
+
+async def _handle_transfer(ctx, call_id, args):
+    """Compose existing assisted tools. A failed precondition returns control immediately."""
+    source, dest = (str(args.get(k, "")).upper() for k in ("source", "destination"))
+    start = ctx.actions
+
+    def finish(reason, done=False):
+        report = {
+            "stage": reason,
+            "accepted_actions": ctx.actions - start,
+            "state_notes": ctx.state_notes(),
+            "ee_pos": ctx.current_ee_pos,
+        }
+        ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(report)})
+        ctx.log(
+            {"type": "transfer_result", "stage": reason, "turn": ctx.turns, "actions": ctx.actions - start}
+        )
+        if ctx.actions > start and not done:
+            _show_grasp_check(ctx, reason)
+        return done
+
+    if (
+        ctx.direct_control
+        or ctx.holding_likely
+        or ctx.current_tilt_deg > 15
+        or source == dest
+        or not {source, dest}.issubset(ctx.visual_regions)
+    ):
+        return finish("need two distinct current candidates and a free top-down gripper")
+    if ctx.grasp_plan == "side" and ctx.measured_candidates:
+        tall = [k for k, item in ctx.measured_candidates.items() if item["shape"] == "tall"]
+        if tall and source not in tall:
+            return finish(f"Expected an upright item. Check tall candidates {tall} before transfer.")
+    if ctx.measured_candidates.get(dest,{}).get("shape") == "inclined surface":
+        widths = {tag: item["window_px"] for tag,item in ctx.measured_candidates.items()
+                  if item["shape"] == "inclined surface"}
+        largest = max(widths, key=widths.get)
+        if widths[dest] < 0.5 * widths[largest]:
+            return finish(f"Selected a narrow edge. Inspect the broader supporting surface {largest}.")
+    if ctx.requires_between or args.get("between"):
+        relations = between_candidates(ctx.visual_regions)
+        refs = args.get("between")
+        if (
+            not isinstance(refs, list)
+            or len(refs) != 2
+            or source not in relations
+            or sorted(str(x).upper() for x in refs) != relations[source]
+        ):
+            return finish(f"check source relation. Middle letter and bracketing pair: {relations}")
+    if ctx.recovery.depth_left is not None and ctx.recovery.depth_left < 2:
+        return finish("insufficient depth budget")
+
+    async def invoke(handler, params):
+        # Internal calls must not produce unmatched model-facing tool replies.
+        prior = ctx.messages
+        ctx.messages = []
+        try:
+            done = await handler(ctx, call_id, params)
+            reply = next(m["content"] for m in ctx.messages if m["role"] == "tool")
+            return done, json.loads(reply)
+        finally:
+            ctx.messages = prior
+
+    readings = []
+    inclined = args.get("inclined", ctx.inclined) is True
+    for tag in (source, dest):
+        request = {"camera": "birdview", "candidate": tag, "label": f"selection {tag}"}
+        if tag == source:
+            request["intent"] = "transport"
+        done, data = await invoke(_handle_read_depth, request)
+        warning = str(data.get("warning", ""))
+        if warning.startswith("probe_hit_robot_arm") and not ctx.actions:
+            return finish("Wrist occlusion. Call survey({}) now, then transfer with the refreshed letters.")
+        if tag == dest and warning.startswith("uneven_or_slanted_surface") and not inclined:
+            return finish(
+                f"Destination is sloped. If intended, retry transfer source={source}, "
+                f"destination={dest}, inclined=true. Keep these letters."
+            )
+        slope = tag == dest and inclined and str(data.get("warning")).startswith("uneven_or_slanted_surface")
+        if (
+            done
+            or data.get("outcome") != "completed"
+            or (data.get("warning") and not slope)
+            or data.get("surface", {}).get("state") != "measured"
+        ):
+            return finish(data.get("warning") or "unreliable depth", done)
+        readings.append(data)
+    obj, goal = readings
+    hint = obj.get("geom_hint", {})
+    side = 0.10 <= hint.get("height_span_m", 0) < 0.25
+    if ctx.grasp_plan == "side" and not side:
+        return finish("height does not support the requested side grasp")
+    if not 0.012 <= hint.get("height_span_m", 0) < 0.25 or "pinch_z" not in hint:
+        return finish("source needs manual approach or side grasp")
+    goal_span = goal.get("geom_hint", {}).get("height_span_m", 0)
+    if ctx.requires_container and goal_span < 0.012 and not goal.get("raised_ring"):
+        return finish("No container detected at destination. Check refreshed letters and depth.")
+    if goal_span > 0.40 or (goal_span > 0.30 and not slope):
+        return finish("inspect destination clearance")
+    contact = hint.get("contact_xyz")
+    if side and "mid_z" in hint:
+        contact = [*obj.get("fg_center_xy", obj["closest_3d"][:2]), hint["mid_z"]]
+    if contact is None:
+        if hint.get("concave_rim") or "fg_center_xy" not in obj:
+            return finish("inspect contact point")
+        contact = [*obj["fg_center_xy"], hint["pinch_z"]]
+    x, y, z = contact
+    if ctx.recovery.repeated(contact, ctx.current_quat):
+        return finish("change contact point")
+
+    async def travel(target, step):
+        return await invoke(
+            _handle_servo_to, dict(zip(("x", "y", "z"), target, strict=True), max_acts=12, step_limit_m=step)
+        )
+
+    if side:
+        for _ in range(2):
+            done, rotation = await invoke(
+                _handle_act,
+                {
+                    "arms": {
+                        "robot0": {"gripper": 0.0, "delta_pos": [0, 0, 0], "delta_quat": [0.987, 0, 0.16, 0]}
+                    }
+                },
+            )
+            if done or rotation.get("outcome") == "rejected":
+                return finish("rotation interrupted", done)
+        if not 25 <= ctx.current_tilt_deg <= 42:
+            return finish("inspect approach angle")
+    approach = [(x - 0.055, y, z), (x, y, z)] if side else [(x, y, z + 0.10), (x, y, z)]
+    for waypoint in approach:
+        done, motion = await travel(waypoint, 0.05 if side and not ctx.requires_container else 0.04)
+        # A staging waypoint only establishes clearance for horizontal entry.
+        # The actual grasp waypoint must still converge at normal tolerance.
+        px, py, pz = ctx.current_ee_pos
+        staged = (
+            side
+            and waypoint == approach[0]
+            and x - px >= 0.04
+            and abs(py - y) <= 0.012
+            and abs(pz - z) <= 0.014
+            and not motion.get("touching")
+            and motion.get("outcome") != "rejected"
+        )
+        if done or not (motion.get("reached") or staged):
+            return finish("episode ended" if done else "approach interrupted", done)
+    lift = 0.035 if side and ctx.requires_container else 0.03
+    done, grasp = await invoke(_handle_grasp_and_verify, {"close_acts": 3, "lift_m": lift})
+    if done or grasp.get("grasp_result") != "held" or not ctx.effect.carry_supported:
+        return finish("inspect lift before transport", done)
+    target = next(
+        (
+            t
+            for t in ctx.state_notes().get("saved_targets", [])
+            if t.get("label") == f"selection {dest}".casefold()
+        ),
+        None,
+    )
+    if slope:
+        target = {"world_xyz": goal["center_3d"], "id": "inclined"}
+    if not target or target["id"] == ctx.grasped_target_id:
+        return finish("remeasure destination")
+    tx, ty = target.get("place_ee_xy", target["world_xyz"][:2])
+    if ctx.requires_container and goal.get("raised_ring"):
+        # The visible foreground may contain only the near wall.
+        tx, ty = goal["raised_ring"]["center_xy"]
+        dx, dy = ctx.held_center_offset_xy or (0, 0)
+        tx, ty = tx - dx, ty - dy
+    tz = goal["closest_3d"][2] if goal_span >= 0.10 else goal["center_3d"][2]
+    safe = max(z, tz) + 0.15
+    release_z = (goal["center_3d"][2] if slope else tz) + (0.10 if side else 0.04)
+    if side and ctx.requires_container:
+        x, y = ctx.current_ee_pos[:2]
+    for waypoint in ((x, y, safe), (tx, ty, safe), (tx, ty, release_z)):
+        done, motion = await travel(waypoint, 0.05 if side else 0.035)
+        if done or not motion.get("reached") or not ctx.holding_likely or not ctx.effect.carry_supported:
+            return finish("episode ended" if done else "transport interrupted", done)
+    opening = {"arms": {"robot0": {"gripper": 0.0, "delta_pos": [0, 0, 0]}}}
+    done, release = await invoke(_handle_act, opening)
+    if not done and _release_incomplete(ctx.current_gripper_ratio, release.get("outcome")):
+        done, release = await invoke(_handle_act, opening)
+    return finish("release refused" if release.get("outcome") == "rejected" else "check placement", done)
+
+
+async def _handle_get_briefing(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+    payload = json_text(await ctx.session.call_tool("get_briefing", {}))
+    ctx.messages.append(
+        {"role": "tool", "tool_call_id": call_id, "content": json.dumps(payload, ensure_ascii=False)}
+    )
+    return False
+
+
+async def _handle_read_reference(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+    payload = json_text(await ctx.session.call_tool("read_reference", {}))
+    ctx.log(
+        {
+            "type": "reference_result",
+            "turn": ctx.turns,
+            "outcome": payload.get("outcome"),
+            "reason": payload.get("reason"),
+        }
+    )
+    ctx.messages.append(
+        {"role": "tool", "tool_call_id": call_id, "content": json.dumps(payload, ensure_ascii=False)}
+    )
+    return False
+
+
+TOOL_HANDLERS: dict[str, Handler] = {
+    "observe": _handle_observe,
+    "act": _handle_act,
+    "status": _handle_status,
+    "finish": _handle_finish,
+    "read_depth": _handle_read_depth,
+    "get_briefing": _handle_get_briefing,
+    "read_reference": _handle_read_reference,
+}
+
+DRIVER_MACRO_HANDLERS: dict[str, Handler] = {
+    "transfer": _handle_transfer,
+    "survey": _handle_survey,
+    "prepare_transfer": _prepare_transfer,
+    "servo_to": _handle_servo_to,
+    "grasp_and_verify": _handle_grasp_and_verify,
+}
+
+
+def unknown_tool_message(name: str, tool_names: tuple[str, ...]) -> str:
+    """Strict correction for an unregistered tool name (never a substitute)."""
+    return f"error: unknown tool {name!r}. Available tools: {', '.join(tool_names)}. Call one of those."
+
+
+def _selection_context(ctx, instruction, messages, schemas):
+    """Use current images and a short decision prompt before any contact motion."""
+    if (
+        ctx.direct_control
+        or not ctx.visual_regions
+        or ctx.turns >= 5
+        or ctx.grasp_plan == "manual"
+        or (ctx.actions and not ctx.surveyed)
+        or "transfer" not in ctx.tool_names
+        or "read_reference" in ctx.tool_names
+    ):
+        return messages, schemas
+    prompt = (
+        f"Task: {instruction}\n"
+        "You select objects for a robot. Use transfer(source, destination) with letters from the "
+        "LATEST birdview sheet. Call a single tool. Match the source in the front image by its "
+        "shape, appearance and location relative to neighbors. Match it to the overhead view "
+        "(rear is up, front down, left stays left). Ignore background and arm parts. "
+        "If the task says between, use the middle candidate with the two landmark letters "
+        "in the between array. Otherwise omit between. For an inclined support use inclined=true. "
+        "A tall narrow item appears as a small circular cap from above. "
+        "For packages use color, form and markings to identify the item. Choose the broad "
+        "supporting surface rather than its edge. Check the measured heights and window sizes. "
+        "Use read_depth for ambiguous cases. Use direct actions for tasks other than transfer."
+    )
+    if ctx.requires_container:
+        prompt += " A container needs a visible rim. Match the raised ring to the destination."
+    if ctx.turns == 0 and "prepare_transfer" in ctx.tool_names:
+        prompt = (
+            f"Task: {instruction}\nCall prepare_transfer first. Decide from agentview, without "
+            "choosing letters yet. Use side for a tall upright source, top for low objects. "
+            "Use inclined=true if the intended supporting surface slopes. Choose manual "
+            "for a task other than pick and place."
+        )
+        schemas = [t for t in schemas if t["function"]["name"] in ("prepare_transfer", "read_depth")]
+    elif ctx.grasp_plan:
+        prompt += " Preparation complete. Prefer measured shape over apparent crop size. Call transfer now."
+    elif ctx.surveyed:
+        prompt += " Survey complete. Select from the refreshed sheet now."
+    else:
+        prompt += " For tall or occluded sources, call survey({}) BEFORE transfer to get a clear view."
+    brief = [{"role": "system", "content": prompt}, *messages[1:]]
+    # Omit the older overview after a survey so that stale letters cannot compete.
+    if ctx.surveyed:
+        brief = [m for i, m in enumerate(brief) if i != 1 or m["role"] != "user"]
+    return brief, schemas
+
+
+def _assisted_history(messages, ctx, image_window):
+    """Bound old exchanges as complete groups. Keep current images and explicit memory."""
+    pruned = prune_image_history(messages, max_recent_obs=image_window)
+    # Candidate letters describe only the live snapshot. Keep the initial
+    # overview for context, but remove stale sheets including their captions.
+    sheets = [
+        (i, j) for i, msg in enumerate(pruned)
+        if msg["role"] == "user" and isinstance(msg.get("content"), list)
+        for j, block in enumerate(msg["content"])
+        if block.get("text", "").startswith("Birdview candidates (")
+    ]
+    for i, j in sheets[:-1] if ctx.visual_regions else sheets:
+        blocks = list(pruned[i]["content"])
+        del blocks[j:j+2]
+        pruned[i] = {**pruned[i], "content": blocks}
+    turns = [i for i, msg in enumerate(pruned) if msg["role"] == "assistant"]
+    if len(turns) <= 4:
+        return pruned
+    # Keep instructions and reference, plus images surviving the image window.
+    # The server supplies the briefing in the system message.
+    out = []
+    for i, msg in enumerate(pruned):
+        content = msg.get("content")
+        if turns[0] <= i < turns[-4]:
+            if msg["role"] != "user" or not isinstance(content, list):
+                continue
+            if not any(block.get("type") == "image_url" for block in content):
+                continue
+        if msg["role"] == "tool" and isinstance(content, str):
+            try:
+                data = json.loads(content)
+            except ValueError:
+                data = None
+            if isinstance(data, dict):
+                data.pop("state_notes", None)
+                data.pop("driver_memory", None)
+                msg = {**msg, "content": json.dumps(data, separators=(",", ":"), ensure_ascii=False)}
+        out.append(msg)
+    notes = ctx.state_notes()
+    if notes:
+        notes.pop("recent_actions", None)
+        notes.pop("recent_depth_reads", None)
+        out.append({"role": "user", "content": "Current state_notes: " + json.dumps(
+            notes, separators=(",", ":"), ensure_ascii=False
+        )})
+    return out
+
+
+def _image_reserve(part: dict[str, Any], model: str) -> int:
+    """Keep the large fallback outside the calibrated Luna 256px camera path."""
+    url = (part.get("image_url") or {}).get("url", "")
+    prefix = "data:image/png;base64,"
+    if model == "gpt-6-luna" and url.startswith(prefix):
+        try:
+            header = base64.b64decode(url[len(prefix):len(prefix) + 32], validate=True)
+            if len(header) == 24 and header[12:16] == b"IHDR" and struct.unpack(">II", header[16:]) == (
+                256, 256
+            ):
+                return 1024
+        except ValueError:
+            pass
+    return 16384
+
+
+def _prompt_reserve(
+    messages: list[dict[str, Any]], schemas: list[dict[str, Any]], model: str = ""
+) -> int:
+    """Conservative local estimate, not provider-side multimodal metering."""
+    reserve = 1024 + len(json.dumps(schemas).encode())
+    for message in messages:
+        content = message.get("content")
+        if isinstance(content, list):
+            text_parts = [part for part in content if part.get("type") != "image_url"]
+            reserve += sum(
+                _image_reserve(part, model) for part in content if part.get("type") == "image_url"
+            )
+            message = {**message, "content": text_parts}
+        reserve += 32 + len(json.dumps(message).encode())
+    return reserve
+
+
+async def run_llm_episode(
+    server_args: list[str],
+    base_url: str,
+    model: str,
+    api_key: str,
+    task_instruction: str | None = None,
+    max_turns: int | None = None,
+    transcript_path: str | None = None,
+    max_image_obs: int | None = None,
+    policy: str = "assisted",
+) -> dict[str, Any]:
+    """Drive one episode: MCP server subprocess + OpenAI-compatible chat loop."""
+    token_limit = int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000"))
+    per_call = int(os.environ.get("PAI_LLM_MAX_TOKENS", "4096"))
+    if min(token_limit, per_call) <= 0:
+        raise ValueError("Episode and completion token limits must be positive")
+    params = server_parameters(server_args)
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+
+            status = json_text(await session.call_tool("status", {}))
+            instruction = task_instruction
+            if not instruction:
+                backend = status.get("backend") or {}
+                instruction = backend.get("language_instruction") or status["handshake"]["identity"].get(
+                    "task_name"
+                ) or status["handshake"]["identity"].get("task", "complete the task")
+            budget = status["budgets"]["model_actions"]["limit"]
+            arms = status["handshake"]["control_profile"]["arms"]
+            wall = status["budgets"].get("wall_seconds", {})
+            deadline = time.monotonic() + wall.get("limit", 600) - wall.get("elapsed", 0)
+            direct = policy == "minimal" or set(arms) != {"robot0"}
+            tool_schemas = _tool_schemas(
+                await session.list_tools(), macros=not direct, grounding=policy == "assisted"
+            )
+            transcript: list[dict[str, Any]] = []
+
+            def _log(entry: dict[str, Any]) -> None:
+                transcript.append(entry)
+                if transcript_path is None:
+                    return
+                try:
+                    with open(transcript_path, "w", encoding="utf-8") as f:
+                        json.dump(transcript, f, indent=2, ensure_ascii=False, default=str)
+                except OSError:
+                    pass
+
+            # v1.1 (D-020): inject the robot briefing BEFORE the first tool call
+            briefing = None
+            try:
+                b = json_text(await session.call_tool("get_briefing", {}))
+                briefing = b.get("briefing")
+            except Exception:
+                briefing = status["handshake"].get("briefing")
+            system_text = SYSTEM_PROMPT.format(task=instruction)
+            if direct:
+                system_text = (
+                    f"Task: {instruction}\nControl all arms together using act(arms=...). "
+                    "Include every arm ID on each call. Use {} for an arm holding position. "
+                    "Use bounded world delta_pos [x,y,z] in meters and gripper 0=open, 1=closed. "
+                    "Use observe for images, read_depth for localization and status to verify success. "
+                    "Check each arm's feedback before moving again. Finish when successful. "
+                    f"Arm IDs and limits: {json.dumps(arms)}"
+                )
+            if policy == "assisted" and any(t["function"]["name"] == "read_depth" for t in tool_schemas):
+                system_text += (
+                    "\nFor read_depth, set label and intent (transport, push or pull) on the source "
+                    "before interaction. Specify arm for multiple arms. Recheck that label without intent "
+                    "after moving, from two views if possible. Verify identity visually. A held result "
+                    "indicates jaw evidence only. If source_stationary, suspect a miss or wrong object. "
+                    "If uncertain, inspect before carrying. For pushing or pulling use bounded act, "
+                    "skip irrelevant grasp or release phases and check the requested effect via status."
+                )
+            if briefing:
+                brief_clean = dict(briefing)
+                scene = brief_clean.get("scene")
+                if isinstance(scene, dict) and isinstance(scene.get("camera_parameters"), dict):
+                    scene = dict(scene)
+                    scene["camera_parameters"] = {
+                        cam: {
+                            k: v
+                            for k, v in (params or {}).items()
+                            if k in ("pos", "image_right_world", "image_up_world")
+                        }
+                        for cam, params in scene["camera_parameters"].items()
+                        if isinstance(params, dict)
+                    }
+                    brief_clean["scene"] = scene
+                system_text += "\n\nRobot briefing (read before planning):\n" + json.dumps(
+                    brief_clean, separators=(",", ":"), ensure_ascii=False, default=str
+                )
+
+            if briefing and not direct:
+                tool_schemas = [t for t in tool_schemas if t["function"]["name"] != "get_briefing"]
+            messages: list[dict[str, Any]] = [{"role": "system", "content": system_text}]
+            _log({"type": "system", "content": system_text})
+            tool_names = tuple(s["function"]["name"] for s in tool_schemas)
+            ctx = _DriverContext(
+                session=session, messages=messages, log=_log, tool_names=tool_names, direct_control=direct
+            )
+            ctx.assisted = policy == "assisted"
+            words = instruction.casefold().split()
+            ctx.requires_between = "between" in words
+            ctx.requires_container = _container_destination(instruction)
+            ctx.grounding.limits = arms
+            ctx.recovery.update(status["budgets"])
+            turns = 0
+            turn_limit = max_turns or (budget * 3)
+
+            # v1.3 (D-024): pre-fetch the initial observation — the model never
+            # starts blind (GPT-GEAR Algorithm 1 step 1). Direct fetch: a
+            # bootstrap tool-role message would have no matching assistant
+            # tool_call, so only the user message is appended.
+            obs_result = await ctx.session.call_tool("observe", {})
+            obs_payload = _public_feedback(json_text(obs_result))
+            boot_ee = (
+                ((obs_payload.get("proprio") or {}).get("arms") or {}).get("robot0") or {}
+            ).get("ee_pos")
+            if isinstance(boot_ee, list) and len(boot_ee) == 3:
+                ctx.current_ee_pos = [float(v) for v in boot_ee]
+            obs_meta = {
+                "step": obs_payload["step"],
+                "frame": obs_payload["frame"],
+                "proprio": obs_payload["proprio"],
+                "cameras": list((obs_payload.get("cameras") or {}).keys()),
+            }
+            obs_images = observe_images_b64(obs_result, obs_meta)
+            if not obs_images and obs_payload.get("cameras_b64"):
+                obs_images = dict(obs_payload["cameras_b64"])
+            ctx.grounding.snapshot(obs_meta, obs_images)
+            messages.append(
+                {"role": "user", "content": _indexed_observation(ctx, obs_meta, obs_images)}
+            )
+            _log({"type": "observe_result", "turn": 0, "bootstrap": True, "meta": obs_meta,
+                  "images": len(obs_images),
+                  "image_bytes": {k: len(v) for k, v in obs_images.items()}})
+
+            # v1.3 (D-025): deliver the reference AFTER the initial observation,
+            # BEFORE the first act (GPT-GEAR Algorithm 1 step 2)
+            if "read_reference" in tool_names:
+                ref = json_text(await ctx.session.call_tool("read_reference", {}))
+                if ref.get("outcome") == "completed":
+                    text = format_reference_text(ref["reference"])
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                "Reference (prevalidated demonstration context for this "
+                                "task — follow the steps in order, adapting to the live "
+                                "scene):\n" + text
+                            ),
+                        }
+                    )
+                    _log({"type": "reference_delivered", "turn": 0,
+                          "steps": len((ref.get("reference") or {}).get("steps") or [])})
+
+            image_window = (
+                max_image_obs
+                if max_image_obs is not None
+                else int(os.environ.get("PAI_LLM_IMAGE_WINDOW", "1"))
+            )
+            vlm_ms_samples: list[float] = []
+            prompt_tokens_total = 0
+            completion_tokens_total = 0
+            total_tokens_total = 0
+            driver_stop = None
+
+            async with httpx.AsyncClient() as client:
+                initially_active = status.get("active", True) and not status.get("backend", {}).get("success")
+                while turns < turn_limit and initially_active:
+                    pruned = (
+                        prune_image_history(messages, max_recent_obs=image_window)
+                        if direct else _assisted_history(messages, ctx, image_window)
+                    )
+                    pruned, request_tools = _selection_context(ctx, instruction, pruned, tool_schemas)
+                    reserve = _prompt_reserve(pruned, request_tools, model)
+                    available = token_limit - total_tokens_total - reserve
+                    if available <= 0:
+                        driver_stop = "token_budget_exhausted"
+                        break
+                    turns += 1
+                    ctx.turns = turns
+                    t0 = time.monotonic()
+                    try:
+                        resp = await asyncio.wait_for(
+                            _chat(
+                                client, base_url, model, api_key, pruned, request_tools,
+                                max_tokens=min(per_call, available),
+                            ),
+                            timeout=deadline - t0,
+                        )
+                    except RuntimeError as exc:
+                        if not str(exc).startswith("chat failed (status "):
+                            raise
+                        driver_stop = "chat_http_" + str(exc).split("status ")[1].split(")")[0]
+                        break
+                    except asyncio.TimeoutError:
+                        driver_stop = "wall_clock_budget_exhausted"
+                        break
+                    vlm_ms = round((time.monotonic() - t0) * 1000.0, 2)
+                    vlm_ms_samples.append(vlm_ms)
+                    usage = resp.get("usage") or {}
+                    p_tok = int(usage.get("prompt_tokens") or 0)
+                    c_tok = int(usage.get("completion_tokens") or 0)
+                    t_tok = int(usage.get("total_tokens") or 0)
+                    if t_tok <= 0 and (p_tok <= 0 or "completion_tokens" not in usage):
+                        driver_stop = "token_usage_unavailable"
+                        break
+                    t_tok = max(t_tok, p_tok + c_tok)
+                    prompt_tokens_total += p_tok
+                    completion_tokens_total += c_tok
+                    total_tokens_total += t_tok
+                    ctx.recovery.token_headroom = token_limit - total_tokens_total - reserve
+                    choice = (resp.get("choices") or [{}])[0]
+                    calls = _tool_calls(choice)
+                    phase = _turn_phase(calls, ctx.holding_likely, direct)
+                    ctx.phase_tokens[phase] += t_tok
+                    ctx.phase_turns[phase] += 1
+                    if total_tokens_total >= token_limit:
+                        driver_stop = "token_budget_exhausted"
+                        break
+                    _log({
+                        "phase": phase,
+                        "request_system_sha256": hashlib.sha256(pruned[0]["content"].encode()).hexdigest(),
+                        "type": "assistant",
+                        "turn": turns,
+                        "vlm_ms": vlm_ms,
+                        "usage": {"prompt_tokens": p_tok, "completion_tokens": c_tok, "total_tokens": t_tok},
+                        "tool_calls": [
+                            {"name": c["function"]["name"], "arguments": c["function"].get("arguments")}
+                            for c in calls
+                        ],
+                        "content": (choice.get("message") or {}).get("content"),
+                    })
+                    if not calls:
+                        text = (choice.get("message") or {}).get("content") or ""
+                        messages.append({"role": "assistant", "content": text or "(no tool call)"})
+                        messages.append(
+                            {
+                                "role": "user",
+                                "content": "You did not call a tool. Call observe/act/status/finish.",
+                            }
+                        )
+                        continue
+                    messages.append(
+                        {
+                            "role": "assistant",
+                            "content": choice.get("message", {}).get("content"),
+                            "tool_calls": calls,
+                        }
+                    )
+                    stop = False
+                    replies_start = len(messages)
+                    for call in calls:
+                        fn = call["function"]
+                        name = fn["name"]
+                        raw_args = fn.get("arguments") or "{}"
+                        try:
+                            args = json.loads(raw_args)
+                        except ValueError:
+                            args = {}
+                        if not isinstance(args, dict):
+                            args = {}
+                        call_id = call.get("id", name)
+
+                        handler = TOOL_HANDLERS.get(name)
+                        if handler is None and name in tool_names:
+                            handler = DRIVER_MACRO_HANDLERS.get(name)
+                        if handler is None:
+                            # v1.2 (D-021): strict dispatch — unknown tool names
+                            # get an explicit corrective message, never a silent
+                            # substitute (the v1.1 `else: status` fallback once
+                            # swallowed read_depth calls that way).
+                            ctx.log({"type": "unknown_tool", "turn": ctx.turns, "name": name})
+                            ctx.messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": call_id,
+                                    "content": unknown_tool_message(name, ctx.tool_names),
+                                }
+                            )
+                            continue
+                        try:
+                            if await handler(ctx, call_id, args):
+                                stop = True
+                                break
+                        except RuntimeError as exc:
+                            # v1.5 (D-035): a tool-level failure (e.g. acting
+                            # into a natively-terminated episode) must end the
+                            # loop GRACEFULLY — crashing the driver loses the
+                            # session's recorded result (g3/g4: a successful
+                            # run recorded as a crash).
+                            ctx.log({"type": "tool_error", "turn": ctx.turns,
+                                     "tool": name, "error": str(exc)[:200]})
+                            ctx.messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": call_id,
+                                    "content": (
+                                        f"error: {str(exc)[:200]} — the episode has ended; "
+                                        f"call status to see the final result."
+                                    ),
+                                }
+                            )
+                            stop = True
+                            break
+                    if stop:
+                        break
+                    # An observe handler also appends a user image message. Keep all
+                    # tool replies contiguous before delivering any images in this turn.
+                    messages[replies_start:] = sorted(
+                        messages[replies_start:], key=lambda message: message["role"] != "tool"
+                    )
+
+            if driver_stop:
+                _log({"type": "driver_stop", "reason": driver_stop, "total_tokens": total_tokens_total})
+            await session.call_tool("finish", {"reason": driver_stop or "driver_loop_end"})
+            final = json_text(await session.call_tool("status", {}))
+            result = final.get("result", {})
+            mean_vlm_ms = (
+                round(sum(vlm_ms_samples) / len(vlm_ms_samples), 2) if vlm_ms_samples else None
+            )
+            metrics = {
+                "turns": turns,
+                "prompt_tokens": prompt_tokens_total,
+                "completion_tokens": completion_tokens_total,
+                "total_tokens": total_tokens_total,
+                "token_limit": token_limit,
+                "model": _wire_model(model),
+                "system_prompt_sha256": hashlib.sha256(system_text.encode()).hexdigest(),
+                "image_window": image_window,
+                "completion_limit": per_call,
+                "policy": policy,
+                "direct_control": direct,
+                "driver_stop_reason": driver_stop,
+                "phase_actions": dict(ctx.phase_actions),
+                "phase_tokens": dict(ctx.phase_tokens),
+                "phase_turns": dict(ctx.phase_turns),
+                "rejected_actions": ctx.rejected,
+                "effect_transitions": dict(ctx.effect.evidence),
+                "recovery_events": dict(ctx.recovery.events),
+                "final_effect": ctx.effect.summary(),
+                "native_success": bool(result.get("success", False)),
+                "mean_vlm_ms": mean_vlm_ms,
+            }
+            if transcript_path is not None:
+                try:
+                    mpath = Path(transcript_path).parent / "driver_metrics.json"
+                    mpath.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+                except OSError:
+                    pass
+            return {
+                "success": bool(result.get("success", False)),
+                "reason": result.get("reason"),
+                "stop_reason": driver_stop or final.get("stop_reason"),
+                "model_actions_used": final["budgets"]["model_actions"]["used"],
+                "model_actions_limit": final["budgets"]["model_actions"]["limit"],
+                **metrics,
+            }
+
+
+def main() -> int:
+    """CLI entry (called from `pai drive`)."""
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    print("use: pai drive ...", file=sys.stderr)
+    raise SystemExit(2)

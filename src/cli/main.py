@@ -1,0 +1,743 @@
+"""`pai` command-line interface.
+
+Commands:
+  pai run        -- drive one episode end-to-end via MCP with the scripted client
+  pai mcp        -- launch the MCP server (stdio or streamable-http)
+ pai summarize   -- print an episode's result.json summary
+  pai doctor     -- preflight: load configs, build the backend, print the handshake
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+from collections import Counter
+from importlib import metadata
+from pathlib import Path
+from typing import Any
+
+from cli.envfile import load_env_file
+from environments.registry import load_episode
+from recording.artifacts import RESULT_SCHEMA_VERSION, RecordingSink, write_json_atomic
+from recording.events import EventEmitter
+from recording.frames import frames_to_png
+from session.reference import load_reference
+from session.session import Budgets, Session
+
+
+def _positive_seconds(value: str) -> int:
+    seconds = int(value)
+    if seconds <= 0:
+        raise argparse.ArgumentTypeError("expected a positive number of seconds")
+    return seconds
+
+
+def _build_session(
+    env: str | None,
+    task: str | None,
+    seed: int,
+    out_dir: Path | None,
+    max_model_actions: int | None,
+    init_state_index: int = 0,
+    reference: str | None = None,
+    depth_images: bool | None = None,
+    remote_url: str | None = None,
+    live: bool = False,
+    live_port: int = 8780,
+    idle_timeout_s: float | None = None,
+    max_wall_seconds: int | None = None,
+):
+    if remote_url:
+        from environments.remote_backend import RemoteBackend
+
+        backend = RemoteBackend(remote_url)
+        raw_budgets = backend.budgets or {"model_actions": 40, "native_steps": 600, "wall_seconds": 600.0}
+        briefing = backend.briefing
+        cam_names = backend.observation_profile.camera_names
+        resolved_task = str(task or backend.identity.get("task", ""))
+    else:
+        if not env or not task:
+            raise ValueError("--env and --task are required unless --remote-url is set")
+        bundle = load_episode(
+            env, task, seed=seed, init_state_index=init_state_index, depth_images=depth_images
+        )
+        backend = bundle.backend
+        raw_budgets = bundle.budgets
+        briefing = bundle.briefing
+        cam_names = bundle.observation_profile.camera_names
+        resolved_task = task
+
+    budgets = Budgets(
+        model_actions=max_model_actions or int(raw_budgets.get("model_actions", 40)),
+        native_steps=int(raw_budgets.get("native_steps", 600)),
+        wall_seconds=min(float(raw_budgets.get("wall_seconds", 600.0)), max_wall_seconds or float("inf")),
+        depth_queries=int(raw_budgets.get("depth_queries", 0)),
+    )
+    ref_package = load_reference(reference, resolved_task) if reference else None
+    emitter = EventEmitter()
+    sink = None
+    if out_dir is not None:
+        video_camera = cam_names[0] if cam_names else None
+        sink = RecordingSink(out_dir, video_camera=video_camera)
+        emitter.subscribe(sink.on_event)
+        if not remote_url:
+            versions = {}
+            for package in ("mujoco", "robosuite", "libero", "numpy", "Pillow"):
+                try:
+                    versions[package] = metadata.version(package)
+                except metadata.PackageNotFoundError:
+                    continue
+            write_json_atomic(out_dir / "runtime.json", {
+                "config_sha256": bundle.config_sha256,
+                "python": sys.version.split()[0],
+                "packages": versions,
+            })
+
+    viewer = None
+    if live:
+        from recording.live_viewer import LiveViewerServer
+
+        viewer = LiveViewerServer(port=live_port)
+        viewer.start()
+        emitter.subscribe(viewer.on_event)
+        print(f"Live viewer: {viewer.url}", file=sys.stderr, flush=True)
+
+    session = Session(
+        backend=backend,
+        budgets=budgets,
+        emitter=emitter,
+        sink=sink,
+        renderer=frames_to_png,
+        briefing=briefing,
+        reference=ref_package,
+        on_frames=viewer.on_frames if viewer is not None else None,
+        on_live_rgb=viewer.on_rgb_frames if viewer is not None else None,
+    )
+    from session.watchdog import EpisodeWatchdog
+
+    watchdog = EpisodeWatchdog(
+        session,
+        wall_seconds=budgets.wall_seconds,
+        idle_timeout_s=idle_timeout_s,
+    )
+    session.attach_watchdog(watchdog)
+    watchdog.start()
+    return session, sink, viewer
+
+
+def _drive_leg(args: argparse.Namespace, out_dir: Path) -> dict:
+    """One LLM episode: the MCP server subprocess + the driver. Returns the
+    driver summary; the recorded result.json is reconciled here."""
+    base_url = args.base_url or os.environ.get("PAI_LLM_BASE_URL", "https://api.openai.com/v1")
+    model = args.model or os.environ.get("PAI_LLM_MODEL", "")
+    api_key = (
+        os.environ.get(args.api_key_env)
+        or os.environ.get("PAI_LLM_API_KEY")
+        or os.environ.get("OPENAI_API_KEY")
+        or ""
+    )
+    if not api_key:
+        print(
+            f"error: no API key; set {args.api_key_env}, PAI_LLM_API_KEY, "
+            "or OPENAI_API_KEY in the environment",
+            file=sys.stderr,
+        )
+        return {"success": False, "reason": "no_api_key"}
+    if not model:
+        print("error: no model; pass --model or set PAI_LLM_MODEL", file=sys.stderr)
+        return {"success": False, "reason": "no_model"}
+
+    server_args = [
+        sys.executable,
+        "-m",
+        "cli.main",
+        "mcp",
+        "--seed",
+        str(args.seed),
+        "--init-state-index",
+        str(args.init_state_index),
+        "--transport",
+        "stdio",
+        "--out-dir",
+        str(out_dir),
+    ]
+    if getattr(args, "remote_url", None):
+        server_args += ["--remote-url", args.remote_url]
+    else:
+        server_args += ["--env", args.env, "--task", args.task]
+    if args.max_model_actions is not None:
+        server_args += ["--max-model-actions", str(args.max_model_actions)]
+    if args.max_wall_seconds is not None:
+        server_args += ["--max-wall-seconds", str(args.max_wall_seconds)]
+    if args.reference:
+        server_args += ["--reference", args.reference]
+    if getattr(args, "depth_images", False):
+        server_args += ["--depth-images"]
+    if getattr(args, "live", False):
+        server_args += ["--live", "--live-port", str(getattr(args, "live_port", 8780))]
+
+    from driver.llm_agent import run_llm_episode
+
+    try:
+        summary = asyncio.run(
+            run_llm_episode(
+                server_args,
+                base_url=base_url,
+                model=model,
+                api_key=api_key,
+                task_instruction=args.instruction or None,
+                policy=args.policy,
+                transcript_path=str(out_dir / "transcript.json"),
+            )
+        )
+    except Exception as exc:  # noqa: BLE001 - report and reconcile below
+        import traceback
+
+        traceback.print_exc()
+        print(f"error: episode failed: {exc}", file=sys.stderr)
+        summary = {"success": False, "reason": f"episode_failed: {exc}"}
+
+    if not (out_dir / "result.json").exists():
+        write_json_atomic(
+            out_dir / "result.json",
+            {
+                "schema_version": RESULT_SCHEMA_VERSION,
+                "success": False,
+                "reason": "no_result_recorded",
+                "written_by": "cli_reconcile",
+            },
+        )
+    return summary
+
+
+def cmd_drive(args: argparse.Namespace) -> int:
+    out_dir = Path(args.out_dir)
+    if out_dir.exists():
+        print(f"error: output directory must not already exist: {out_dir}", file=sys.stderr)
+        return 2
+
+    summary = _drive_leg(args, out_dir)
+
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    return 0 if summary.get("success") else 1
+
+
+def aggregate_bench_legs(legs: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any]:
+    """Aggregate per-leg records into a GPT-GEAR-style bench summary."""
+    n = len(legs)
+    successes = sum(1 for leg in legs if leg.get("success"))
+    acts_list = [leg["model_actions"] for leg in legs if leg.get("model_actions") is not None]
+    toks_list = [leg["total_tokens"] for leg in legs if leg.get("total_tokens") is not None]
+    vlm_list = [leg["mean_vlm_ms"] for leg in legs if leg.get("mean_vlm_ms") is not None]
+    sim_list = [leg["mean_sim_ms"] for leg in legs if leg.get("mean_sim_ms") is not None]
+    walls = [leg["wall_seconds"] for leg in legs if leg.get("wall_seconds") is not None]
+
+    stop_reasons: dict[str, int] = {}
+    for leg in legs:
+        sr = str(leg.get("stop_reason") or "unknown")
+        stop_reasons[sr] = stop_reasons.get(sr, 0) + 1
+
+    out: dict[str, Any] = {
+        "schema_version": RESULT_SCHEMA_VERSION,
+        **meta,
+        "legs": n,
+        "success_rate": round(successes / n, 4) if n else 0.0,
+        "successes": successes,
+        "mean_model_actions": round(sum(acts_list) / len(acts_list), 1) if acts_list else None,
+        "mean_tokens": round(sum(toks_list) / len(toks_list), 1) if toks_list else None,
+        "mean_vlm_ms": round(sum(vlm_list) / len(vlm_list), 2) if vlm_list else None,
+        "mean_sim_ms": round(sum(sim_list) / len(sim_list), 2) if sim_list else None,
+        "total_wall_seconds": round(sum(walls), 1) if walls else None,
+        "stop_reasons": stop_reasons,
+        "legs_detail": legs,
+    }
+    for metric in ("phase_actions", "phase_turns", "phase_tokens"):
+        totals = Counter()
+        for leg in legs:
+            totals.update(leg.get(metric) or {})
+        out[metric] = dict(totals)
+    tasks_seen = sorted({str(leg["task"]) for leg in legs if leg.get("task")})
+    if len(tasks_seen) > 1:
+        by_task: dict[str, Any] = {}
+        for t in tasks_seen:
+            sub = [leg for leg in legs if str(leg.get("task")) == t]
+            t_succ = sum(1 for leg in sub if leg.get("success"))
+            t_acts = [leg["model_actions"] for leg in sub if leg.get("model_actions") is not None]
+            t_toks = [leg["total_tokens"] for leg in sub if leg.get("total_tokens") is not None]
+            by_task[t] = {
+                "legs": len(sub),
+                "successes": t_succ,
+                "success_rate": round(t_succ / len(sub), 4) if sub else 0.0,
+                "mean_model_actions": round(sum(t_acts) / len(t_acts), 1) if t_acts else None,
+                "mean_tokens": round(sum(t_toks) / len(t_toks), 1) if t_toks else None,
+            }
+        out["by_task"] = by_task
+    return out
+
+
+LIBERO_THREE_SCENES = ("libero_spatial/0", "libero_object/1", "libero_90/27")
+
+
+def cmd_bench(args: argparse.Namespace) -> int:
+    """D-054/roadmap: the GPT-GEAR-style aggregate — N legs across tasks, one report."""
+    out_root = Path(args.out_root)
+    if out_root.exists():
+        print(f"error: output root must not already exist: {out_root}", file=sys.stderr)
+        return 2
+    task_list = (
+        [t.strip() for t in args.tasks.split(",") if t.strip()]
+        if getattr(args, "tasks", None)
+        else [args.task]
+    )
+    if args.three_scenes:
+        if args.env != "libero" or args.remote_url or args.tasks or args.task or args.reference:
+            raise SystemExit("--three-scenes requires --env libero and no task, reference or remote URL")
+        task_list = list(LIBERO_THREE_SCENES)
+    if args.require_streak and (
+        args.legs < 1 or not task_list or not all(task_list) or args.reference or args.remote_url
+        or len(set(task_list)) != len(task_list)
+    ):
+        raise SystemExit("--require-streak needs unique local tasks, positive legs and no references")
+    out_root.mkdir(parents=True)
+
+    legs = []
+    leg_idx = 0
+    for task_name in task_list:
+        for i in range(1, args.legs + 1):
+            leg_idx += 1
+            leg_dir = (
+                out_root / f"leg_{leg_idx:02d}"
+                if len(task_list) == 1
+                else out_root / f"{str(task_name).replace('/', '_')}_leg_{i:02d}"
+            )
+            args_for_leg = argparse.Namespace(**vars(args))
+            args_for_leg.task = task_name
+            if args.three_scenes or args.require_streak:
+                args_for_leg.init_state_index += i - 1
+            print(f"--- bench [{task_name}] leg {i}/{args.legs} -> {leg_dir} ---", flush=True)
+            summary = _drive_leg(args_for_leg, leg_dir)
+            result: dict[str, Any] = {}
+            metrics: dict[str, Any] = {}
+            try:
+                result = json.loads((leg_dir / "result.json").read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001 - the aggregate tolerates a missing result
+                pass
+            try:
+                metrics = json.loads((leg_dir / "driver_metrics.json").read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001
+                pass
+            budgets = result.get("budgets", {})
+            telemetry = result.get("telemetry") or {}
+            acts = budgets.get("model_actions", {}).get("used")
+            native = budgets.get("native_steps", {}).get("used")
+            wall = budgets.get("wall_seconds", {}).get("elapsed")
+            if args.require_streak:
+                identity = result.get("identity") or {}
+                success = (
+                    result.get("success") is True
+                    and identity.get("task") == task_name
+                    and identity.get("init_state_index") == args_for_leg.init_state_index
+                    and identity.get("seed") == args.seed
+                )
+            else:
+                success = bool(result.get("success", summary.get("success", False)))
+            legs.append(
+                {
+                    "leg": leg_idx,
+                    "init_state_index": args_for_leg.init_state_index,
+                    "task": task_name,
+                    "dir": str(leg_dir),
+                    "success": success,
+                    "stop_reason": (
+                        metrics.get("driver_stop_reason")
+                        or result.get("stop_reason")
+                        or summary.get("reason")
+                    ),
+                    "model_actions": acts,
+                    "native_steps": native,
+                    "wall_seconds": wall,
+                    "total_tokens": metrics.get("total_tokens", summary.get("total_tokens")),
+                    "mean_vlm_ms": metrics.get("mean_vlm_ms", summary.get("mean_vlm_ms")),
+                    "mean_sim_ms": telemetry.get("mean_sim_ms"),
+                    "phase_actions": metrics.get("phase_actions"),
+                    "phase_turns": metrics.get("phase_turns"),
+                    "phase_tokens": metrics.get("phase_tokens"),
+                }
+            )
+            print(
+                f"    leg {leg_idx}: success={legs[-1]['success']} stop={legs[-1]['stop_reason']}"
+                f" acts={acts} native={native}",
+                flush=True,
+            )
+
+            if args.require_streak and not success:
+                break
+        if args.require_streak and not success:
+            break
+
+    aggregate = aggregate_bench_legs(
+        legs,
+        {
+            "task": task_list[0] if len(task_list) == 1 else task_list,
+            "reference": args.reference,
+            "policy": args.policy,
+            "model": args.model or os.environ.get("PAI_LLM_MODEL"),
+            "max_model_actions": args.max_model_actions,
+            "max_wall_seconds": args.max_wall_seconds,
+            "episode_tokens": int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000")),
+            "seed": args.seed,
+            "init_state_index": args.init_state_index,
+        },
+    )
+    if args.require_streak:
+        aggregate["required_per_task"] = args.legs
+        aggregate["streak_passed"] = aggregate["successes"] == len(task_list) * args.legs
+    write_json_atomic(out_root / "bench_summary.json", aggregate)
+
+    print(json.dumps({k: v for k, v in aggregate.items() if k != "legs_detail"}, indent=2))
+    return 0 if aggregate.get("streak_passed", True) else 1
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    out_dir = Path(args.out_dir)
+    if out_dir.exists():
+        print(f"error: output directory must not already exist: {out_dir}", file=sys.stderr)
+        return 2
+
+    server_args = [
+        sys.executable,
+        "-m",
+        "cli.main",
+        "mcp",
+        "--seed",
+        str(args.seed),
+        "--init-state-index",
+        str(args.init_state_index),
+        "--transport",
+        "stdio",
+        "--out-dir",
+        str(out_dir),
+    ]
+    if getattr(args, "remote_url", None):
+        server_args += ["--remote-url", args.remote_url]
+    else:
+        server_args += ["--env", args.env, "--task", args.task]
+    if args.max_model_actions is not None:
+        server_args += ["--max-model-actions", str(args.max_model_actions)]
+    if getattr(args, "depth_images", False):
+        server_args += ["--depth-images"]
+    if getattr(args, "live", False):
+        server_args += ["--live", "--live-port", str(getattr(args, "live_port", 8780))]
+
+    from driver.replay import run_scripted_episode
+
+    try:
+        summary = asyncio.run(run_scripted_episode(server_args))
+    except Exception as exc:  # noqa: BLE001 - report and reconcile below
+        print(f"error: episode failed: {exc}", file=sys.stderr)
+        summary = {"success": False, "reason": f"episode_failed: {exc}"}
+
+    # Reconciliation: the server writes result.json when the episode ends; if
+    # the client never got that far, record an explicit failure result.
+    if not (out_dir / "result.json").exists():
+        write_json_atomic(
+            out_dir / "result.json",
+            {
+                "schema_version": RESULT_SCHEMA_VERSION,
+                "success": False,
+                "reason": "no_result_recorded",
+                "written_by": "cli_reconcile",
+            },
+        )
+
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    return 0 if summary.get("success") else 1
+
+
+def cmd_mcp(args: argparse.Namespace) -> int:
+    out_dir = Path(args.out_dir) if args.out_dir else None
+    session, sink, viewer = _build_session(
+        args.env,
+        args.task,
+        args.seed,
+        out_dir,
+        args.max_model_actions,
+        args.init_state_index,
+        reference=args.reference,
+        max_wall_seconds=args.max_wall_seconds,
+        depth_images=True if getattr(args, "depth_images", False) else None,
+        remote_url=getattr(args, "remote_url", None),
+        live=bool(getattr(args, "live", False)),
+        live_port=int(getattr(args, "live_port", 8780)),
+    )
+    from server.mcp_server import build_mcp, serve
+
+    mcp = build_mcp(session)
+    try:
+        serve(mcp, transport=args.transport, host=args.host, port=args.port, log_level=args.log_level)
+    finally:
+        if session.active:
+            session.finish("mcp_server_exit")
+        if viewer is not None:
+            viewer.stop()
+        if sink is not None:
+            sink.close()
+    return 0
+
+
+def cmd_sim_serve(args: argparse.Namespace) -> int:
+    from environments.remote_backend import SimBridgeServer
+
+    bundle = load_episode(
+        args.env,
+        args.task,
+        seed=args.seed,
+        init_state_index=args.init_state_index,
+        depth_images=True if getattr(args, "depth_images", False) else None,
+    )
+    bridge = SimBridgeServer(
+        bundle.backend,
+        briefing=bundle.briefing,
+        budgets=bundle.budgets,
+        host=args.host,
+        port=args.port,
+    )
+    url = bridge.start()
+    print(f"Sim bridge serving {args.env}/{args.task} at {url}", flush=True)
+    try:
+        bridge.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        bridge.stop()
+        bundle.backend.close()
+    return 0
+
+
+def cmd_replay(args: argparse.Namespace) -> int:
+    from driver.trajectory import replay_recording
+
+    if args.report and args.report.exists():
+        print(f"report already exists: {args.report}", file=sys.stderr)
+        return 2
+    reports = []
+    for path in args.recordings:
+        try:
+            report = replay_recording(path, legacy_measured_gripper=args.legacy_measured_gripper)
+        except (KeyError, ValueError, OSError, RuntimeError) as exc:
+            report = {"matched": False, "error": str(exc)}
+        reports.append({"recording": str(path), **report})
+        print(f"{path}: matched={report['matched']}", file=sys.stderr, flush=True)
+    if args.report:
+        args.report.write_text(json.dumps(reports, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(reports, indent=2))
+    return 0 if all(report["matched"] for report in reports) else 1
+
+
+def cmd_summarize(args: argparse.Namespace) -> int:
+    out_dir = Path(args.out_dir)
+    result_path = out_dir / "result.json"
+    if not result_path.exists():
+        print(f"error: no result.json under {out_dir}", file=sys.stderr)
+        return 2
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+
+    decisions = out_dir / "decisions.jsonl"
+    n_events = 0
+    if decisions.exists():
+        with decisions.open("r", encoding="utf-8") as f:
+            n_events = sum(1 for line in f if line.strip())
+
+    obs_dir = out_dir / "observations"
+    n_obs = len(list(obs_dir.iterdir())) if obs_dir.is_dir() else 0
+
+    print(json.dumps(
+        {
+            "identity": result.get("identity"),
+            "success": result.get("success"),
+            "reason": result.get("reason"),
+            "stop_reason": result.get("stop_reason"),
+            "budgets": result.get("budgets"),
+            "counts": result.get("counts"),
+            "events": n_events,
+            "observations_saved": n_obs,
+            "artifacts": result.get("artifacts"),
+        },
+        indent=2,
+        ensure_ascii=False,
+    ))
+    return 0 if result.get("success") else 1
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    bundle = load_episode(args.env, args.task, seed=0, init_state_index=0)
+    backend = bundle.backend
+    obs = backend.observe()
+    print(json.dumps(
+        {
+            "ok": True,
+            "identity": dict(backend.identity),
+            "protocol_version": "pai-control-v1",
+            "arms": bundle.control_profile.arm_ids,
+            "cameras": bundle.observation_profile.camera_names,
+            "budgets": bundle.budgets,
+            "observation_shapes": {k: list(v.shape) for k, v in obs.frames.items()},
+        },
+        indent=2,
+        ensure_ascii=False,
+    ))
+    backend.close()
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="pai", description="Physical AI Harness")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_run = sub.add_parser("run", help="run one episode end-to-end via MCP (scripted client)")
+    p_run.add_argument("--env", default=None, help="environment name, e.g. mock")
+    p_run.add_argument("--task", default=None, help="task name, e.g. mock_pick_place")
+    p_run.add_argument("--remote-url", default=None, help="connect to a running `pai sim-serve` URL")
+    p_run.add_argument("--out-dir", required=True, help="episode output directory (must not exist)")
+    p_run.add_argument("--seed", type=int, default=0)
+    p_run.add_argument("--init-state-index", type=int, default=0)
+    p_run.add_argument("--max-model-actions", type=int, default=None)
+    p_run.add_argument("--depth-images", action="store_true", help="attach colorized depth maps to observe")
+    p_run.add_argument("--live", action="store_true", help="start localhost MJPEG + SSE live viewer")
+    p_run.add_argument("--live-port", type=int, default=8780)
+    p_run.set_defaults(func=cmd_run)
+
+    p_drive = sub.add_parser("drive", help="run one episode with an LLM policy (OpenAI-compatible API)")
+    p_drive.add_argument("--env", default=None)
+    p_drive.add_argument("--task", default=None)
+    p_drive.add_argument("--remote-url", default=None, help="connect to a running `pai sim-serve` URL")
+    p_drive.add_argument("--out-dir", required=True, help="episode output directory (must not exist)")
+    p_drive.add_argument("--seed", type=int, default=0)
+    p_drive.add_argument("--init-state-index", type=int, default=0)
+    p_drive.add_argument("--max-model-actions", type=int, default=None)
+    p_drive.add_argument("--base-url", default=None, help="default: PAI_LLM_BASE_URL or https://api.openai.com/v1")
+    p_drive.add_argument("--model", default=None, help="default: PAI_LLM_MODEL")
+    p_drive.add_argument(
+        "--api-key-env",
+        default="PAI_LLM_API_KEY",
+        help="env var holding the API key (default PAI_LLM_API_KEY; OPENAI_API_KEY also checked)",
+    )
+    p_drive.add_argument(
+        "--instruction", default=None, help="override the task instruction sent to the model"
+    )
+    p_drive.add_argument(
+        "--reference",
+        default=None,
+        help="reference package name (configs/references/<name>.json) or path; enables read_reference",
+    )
+    p_drive.add_argument("--depth-images", action="store_true", help="attach colorized depth maps to observe")
+    p_drive.add_argument("--live", action="store_true", help="start localhost MJPEG + SSE live viewer")
+    p_drive.add_argument("--live-port", type=int, default=8780)
+    p_drive.set_defaults(func=cmd_drive)
+
+    # D-054/roadmap: the aggregate bench — N legs, one report
+    p_bench = sub.add_parser("bench", help="run N LLM legs and aggregate the rate")
+    p_bench.add_argument("--env", default=None)
+    p_bench.add_argument("--task", default=None)
+    p_bench.add_argument(
+        "--three-scenes", action="store_true",
+        help="LIBERO bowl, cream cheese and wine rack, consecutive initial states per task",
+    )
+    p_bench.add_argument("--tasks", default=None, help="comma-separated task list for multi-task bench")
+    p_bench.add_argument("--remote-url", default=None, help="connect to a running `pai sim-serve` URL")
+    p_bench.add_argument("--out-root", required=True, help="parent dir; legs land in leg_01..leg_N")
+    p_bench.add_argument("--require-streak", action="store_true",
+                         help="Advance initial states and stop on the first unconfirmed native success")
+    p_bench.add_argument("--legs", type=int, default=3)
+    p_bench.add_argument("--seed", type=int, default=0)
+    p_bench.add_argument("--init-state-index", type=int, default=0)
+    p_bench.add_argument("--max-model-actions", type=int, default=None)
+    p_bench.add_argument("--base-url", default=None, help="default: PAI_LLM_BASE_URL or https://api.openai.com/v1")
+    p_bench.add_argument("--model", default=None, help="default: PAI_LLM_MODEL")
+    p_bench.add_argument(
+        "--api-key-env",
+        default="PAI_LLM_API_KEY",
+        help="env var holding the API key (default PAI_LLM_API_KEY; OPENAI_API_KEY also checked)",
+    )
+    p_bench.add_argument(
+        "--instruction", default=None, help="override the task instruction sent to the model"
+    )
+    p_bench.add_argument(
+        "--reference",
+        default=None,
+        help="reference package name (configs/references/<name>.json) or path; enables read_reference",
+    )
+    p_bench.add_argument("--depth-images", action="store_true", help="attach colorized depth maps to observe")
+    p_bench.add_argument("--live", action="store_true", help="start localhost MJPEG + SSE live viewer")
+    p_bench.add_argument("--live-port", type=int, default=8780)
+    p_bench.set_defaults(func=cmd_bench)
+
+    p_mcp = sub.add_parser("mcp", help="launch the MCP server")
+    p_mcp.add_argument("--env", default=None)
+    p_mcp.add_argument("--task", default=None)
+    p_mcp.add_argument("--remote-url", default=None, help="connect to a running `pai sim-serve` URL")
+    p_mcp.add_argument("--out-dir", default=None, help="enable recording when given")
+    p_mcp.add_argument("--seed", type=int, default=0)
+    p_mcp.add_argument("--init-state-index", type=int, default=0)
+    p_mcp.add_argument("--max-model-actions", type=int, default=None)
+    p_mcp.add_argument(
+        "--reference",
+        default=None,
+        help="reference package name (configs/references/<name>.json) or path; enables read_reference",
+    )
+    p_mcp.add_argument("--depth-images", action="store_true", help="attach colorized depth maps to observe")
+    p_mcp.add_argument("--live", action="store_true", help="start localhost MJPEG + SSE live viewer")
+    p_mcp.add_argument("--live-port", type=int, default=8780)
+    p_mcp.add_argument("--transport", choices=["stdio", "streamable-http"], default="stdio")
+    p_mcp.add_argument("--host", default="127.0.0.1")
+    p_mcp.add_argument("--port", type=int, default=8765)
+    p_mcp.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR"], default="WARNING")
+    for command in (p_drive, p_bench):
+        command.add_argument("--policy", choices=("assisted", "minimal"), default="assisted")
+    for command in (p_drive, p_bench, p_mcp):
+        command.add_argument("--max-wall-seconds", type=_positive_seconds, default=None)
+    p_mcp.set_defaults(func=cmd_mcp)
+
+    p_sim = sub.add_parser("sim-serve", help="serve an EpisodeBackend over localhost HTTP")
+    p_sim.add_argument("--env", required=True)
+    p_sim.add_argument("--task", required=True)
+    p_sim.add_argument("--seed", type=int, default=0)
+    p_sim.add_argument("--init-state-index", type=int, default=0)
+    p_sim.add_argument("--depth-images", action="store_true")
+    p_sim.add_argument("--host", default="127.0.0.1")
+    p_sim.add_argument("--port", type=int, default=8795)
+    p_sim.set_defaults(func=cmd_sim_serve)
+
+    p_replay = sub.add_parser("replay", help="check recorded actions offline in the local simulator")
+    p_replay.add_argument("recordings", type=Path, nargs="+")
+    p_replay.add_argument("--report", type=Path)
+    p_replay.add_argument(
+        "--legacy-measured-gripper", action="store_true",
+        help="diagnostic only: substitute measured opening for omitted gripper commands",
+    )
+    p_replay.set_defaults(func=cmd_replay)
+
+    p_sum = sub.add_parser("summarize", help="print an episode summary")
+    p_sum.add_argument("out_dir")
+    p_sum.set_defaults(func=cmd_summarize)
+
+    p_doc = sub.add_parser("doctor", help="preflight check for an environment/task")
+    p_doc.add_argument("--env", required=True)
+    p_doc.add_argument("--task", required=True)
+    p_doc.set_defaults(func=cmd_doctor)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    load_env_file()
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

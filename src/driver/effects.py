@@ -1,0 +1,236 @@
+"""Evaluate a requested effect from paired depth measurements and measured arm motion."""
+
+from __future__ import annotations
+
+import base64
+import io
+import math
+from collections import Counter
+from dataclasses import dataclass, field
+
+import numpy as np
+from PIL import Image
+
+from driver.grounding import xyz
+
+
+def _wrist_tiles(encoded):
+    """Normalize wrist RGB to an 8 by 8 grid of grayscale texture patches."""
+    if not encoded:
+        return None
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(encoded, validate=True))) as image:
+            if min(image.size) < 64:
+                return None
+            small = image.convert("RGB").resize((128, 128))
+            pixels = np.asarray(small.convert("L"), dtype=float), np.asarray(small, dtype=float)
+    except (ValueError, TypeError, OSError):
+        return None
+    return pixels
+
+
+def _tiles(pixels):
+    return pixels.reshape(8, 16, 8, 16).transpose(0, 2, 1, 3).reshape(8, 8, -1)
+
+
+def _stable_silhouette(before, after):
+    """A colored foreground between the jaws stays fixed against moving surroundings."""
+    if before is None or after is None:
+        return False
+    a, b = before[56:96, 40:88], after[56:96, 40:88]
+    masks = [np.ptp(p, axis=2) > 65 for p in (a, b)]
+    common = masks[0] & masks[1]
+    if not (250 <= common.sum() <= 1050 and common[20:, 18:30].any()):
+        return False
+    if common.sum() < 0.88 * (masks[0] | masks[1]).sum():
+        return False
+    sides = np.r_[0:36, 92:128]
+    moving = np.abs(before[:96, sides] - after[:96, sides]).mean(axis=2) > 25
+    return bool(moving.sum() > 300 and np.abs(a[common] - b[common]).mean() < 9)
+
+
+def _wrist_supports_lift(before, after):
+    """Require persistent texture near the grasp and parallax elsewhere.
+
+    Exclude the bottom quarter occupied by the hand. Uniform backgrounds,
+    frozen images and the arm's own motion cannot alone support a lift.
+    """
+    if before is None or after is None:
+        return False
+    changed = _tiles(np.abs(before - after)).mean(axis=2) > 20
+    if changed[:3].sum() < 3:
+        return False
+    a = _tiles(before)[2:6, 1:7]
+    a = a - a.mean(axis=2, keepdims=True)
+    # Small shifts accommodate jaw settling. A rigid grasp needs one common
+    # shift. For slight rotation require broader texture support across both axes.
+    tracked = np.zeros(a.shape[:2], dtype=bool)
+    for dy in range(-4, 5):
+        for dx in range(-4, 5):
+            b = _tiles(np.roll(after, (dy, dx), axis=(0, 1)))[2:6, 1:7]
+            b = b - b.mean(axis=2, keepdims=True)
+            contrast = np.sqrt((a * a).mean(axis=2) * (b * b).mean(axis=2))
+            stable = (contrast > 15**2) & ((a * b).mean(axis=2) > 0.8 * contrast)
+            tracked |= stable
+            if (stable[:-1, :-1] & stable[1:, :-1] & stable[:-1, 1:] & stable[1:, 1:]).any():
+                return True
+    return bool(tracked.sum() >= 6 and tracked.any(0).sum() >= 3 and tracked.any(1).sum() >= 3)
+
+
+@dataclass
+class EffectCheck:
+    """A label is a model hypothesis. Motion agreement cannot establish semantic identity."""
+
+    source: dict = field(default_factory=dict)
+    start: list | None = None
+    last: list | None = None
+    arm: str | None = None
+    intent: str = ""
+    state: str = "unknown"
+    evidence: Counter = field(default_factory=Counter)
+    held: bool = False
+    verified: bool = False
+    generation: int = -1
+
+    wrist_reference: tuple | None = field(default=None, repr=False, compare=False)
+    lift_ratio: float | None = None
+
+    @property
+    def carry_supported(self):
+        return self.verified or self.state == "lift_supported"
+
+    def _observe_lift(self, cmd, pos, ratio, feedback):
+        if self.state == "lift_supported":
+            if not isinstance(ratio, (float, int)) or not abs(ratio - self.lift_ratio) <= 0.08:
+                self.mark("uncertain")
+            return
+        if self.state != "awaiting_observation" or self.verified or cmd.get("gripper") != 1:
+            return
+        if not isinstance(ratio, (int, float)) or not 0 < ratio < 0.965:
+            self.wrist_reference = None
+            return
+        images = (feedback.get("observation") or {}).get("cameras_b64") or {}
+        tiles = _wrist_tiles(images.get(f"{self.arm}_eye_in_hand"))
+        if pos[2] - self.start[2] < 0.01 and not any(cmd.get("delta_pos") or []):
+            self.wrist_reference = (pos, ratio, tiles)
+        elif self.wrist_reference:
+            origin, aperture, previous = self.wrist_reference
+            if (
+                pos[2] - origin[2] >= 0.02
+                and math.dist(pos[:2], origin[:2]) <= 0.015
+                and abs(ratio - aperture) <= 0.05
+                and previous is not None and tiles is not None
+                and (_wrist_supports_lift(previous[0], tiles[0])
+                     or _stable_silhouette(previous[1], tiles[1]))
+            ):
+                self.lift_ratio = ratio
+                self.mark("lift_supported")
+
+    def mark(self, state):
+        if self.state != state:
+            self.evidence[state] += 1
+        self.state = state
+        return state
+
+    def select(self, intent, arm, point, ground):
+        """Remember an intended source before approach. No labels from the simulator."""
+        if intent not in ("transport", "push", "pull") or not isinstance(arm, str):
+            return
+        if self.held or arm not in ground.positions:
+            return
+        if not point.get("hypothesis") or point.get("agreement") == "conflict":
+            self.source.clear()
+            self.mark("uncertain")
+            return
+        self.verified = False
+        self.wrist_reference = None
+        self.source = dict(point)
+        self.intent, self.arm = intent, arm
+        self.start = None
+        self.generation = ground.generation
+        self.mark("localized")
+
+    def motion(self, commands, before, feedback):
+        """Capture measured travel from the beginning of contact or closing."""
+        if not self.source or feedback.get("outcome") == "rejected":
+            return
+        arm = self.arm
+        cmd = commands.get(arm) or {}
+        fb = (feedback.get("arms") or {}).get(arm) or {}
+        pos = xyz(fb.get("ee_pos"))
+        if pos is None or arm not in before:
+            self.verified = False
+            self.mark("uncertain")
+            return
+        self.last = pos
+        if self.intent == "transport":
+            if self.start is not None and cmd.get("gripper") == 0:
+                self.held = False
+                self.start = None
+                self.verified = False
+                self.source.clear()
+                self.mark("released_unverified")
+                return
+            if self.start is None and cmd.get("gripper") != 1:
+                return
+        elif self.start is None and not any(cmd.get("delta_pos") or []):
+            return
+        if self.start is None:
+            self.start = list(before[arm])
+            self.mark("awaiting_observation")
+        if self.intent == "transport":
+            contacts = (feedback.get("observation") or {}).get("proprio", {}).get("touching") or []
+            if isinstance(contacts, dict):
+                contacts = contacts.get(arm, [])
+            ratio = fb.get("gripper_ratio")
+            if isinstance(ratio, (int, float)) and ratio >= 0.965 and not contacts:
+                carried = self.verified or (self.held and math.dist(self.start, pos) > 0.005)
+                self.mark("slipped" if carried else "empty")
+                self.verified = False
+                self.held = False
+            elif self.state not in ("empty", "slipped"):
+                self.held = bool(contacts) or isinstance(ratio, (int, float))
+                self._observe_lift(cmd, pos, ratio, feedback)
+                if self.state == "motion_supported" and math.dist(before[arm], pos) > 0.001:
+                    self.mark("awaiting_observation")
+
+    def check(self, point, generation):
+        if not self.source or self.start is None or self.last is None or generation <= self.generation:
+            return self.state
+        if self.state in ("empty", "slipped"):
+            return self.state
+        if point.get("hypothesis") != self.source.get("hypothesis"):
+            return self.state
+        if point.get("agreement") == "conflict":
+            self.verified = False
+            return self.mark("uncertain")
+        shift = [x - y for x, y in zip(self.last, self.start, strict=True)]
+        travel = math.hypot(*shift)
+        origin = self.source["xyz"]
+        predicted = [x + dx for x, dx in zip(origin, shift, strict=True)]
+        moved = math.dist(point["xyz"], origin)
+        residual = math.dist(point["xyz"], predicted)
+        uncertainty = max(0.002, self.source["radius_m"] + point["radius_m"])
+        if travel <= 2 * uncertainty:
+            self.verified = False
+            return self.mark("uncertain")
+        if moved <= uncertainty:
+            self.verified = False
+            return self.mark("source_stationary")
+        if self.intent != "transport":
+            return self.mark("source_displaced")
+        if self.held and residual <= uncertainty and point.get("agreement") == "overlap":
+            self.verified = True
+            return self.mark("motion_supported")
+        self.verified = False
+        return self.mark("uncertain")
+
+    def summary(self):
+        return {
+            "state": self.state,
+            "intent": self.intent,
+            "arm": self.arm,
+            "label": self.source.get("hypothesis"),
+            "carry_supported": self.carry_supported,
+            "source_motion_verified": self.verified,
+        }

@@ -1,0 +1,143 @@
+{
+  "schema_version": "pai-reference-v1",
+  "task": "libero_object/0",
+  "kind": "text_steps+trajectory",
+  "source": "authored from verified scene probes (scripts/wsl_probe_objgt.sh, wsl_probe_camaxes.sh, wsl_probe_grasp.sh, wsl_probe_place.sh — the place probe completed the task end-to-end deterministically); prevalidated against seed 0 / init-state 0",
+  "trajectory": [
+    {
+      "target": [
+        -0.119,
+        -0.24,
+        0.22
+      ],
+      "gripper": 0.0,
+      "note": "hover above the target bowl centre; verify with a birdview depth probe (bowl surface ~0.95, table ~0.90)"
+    },
+    {
+      "target": [
+        -0.119,
+        -0.19,
+        0.22
+      ],
+      "gripper": 0.0,
+      "note": "step +5 cm along the closing axis (world Y): the rim edge must land between the jaw tips (WEDGE-CATCH geometry)"
+    },
+    {
+      "target": [
+        -0.119,
+        -0.19,
+        0.12
+      ],
+      "gripper": 0.0,
+      "note": "descend to rim depth z~0.93: jaw tips 3-4 cm below the rim top (~0.97); do NOT go to 0.90 (a deep-centred close ejects on lift - verified)"
+    },
+    {
+      "target": [
+        -0.119,
+        -0.19,
+        0.12
+      ],
+      "gripper": 1.0,
+      "note": "GUIDED CLOSE (the PRIMARY close): position the gripper here (bowl centre +5 cm along Y), call guided_close(bowl_center_xy = your measured bowl centre); on caught -> go straight to the CRADLE LIFT waypoint below; on rejected_catch or oscillated -> the walk found jaw jams that did not hold: re-localize (the bowl may have been nudged), re-approach, call again; on exhausted -> shift the start offset or re-localize and call again; on aborted_tilt -> finish honestly. (The hand-close fallback below closes TWO consecutive acts before reading - the jaws need ~2 acts to finish their sweep.)"
+    },
+    {
+      "target": [
+        -0.119,
+        -0.19,
+        0.18
+      ],
+      "gripper": 1.0,
+      "note": "CRADLE LIFT: raise in ~1 cm deltas PER ACT with gripper=1.0 held - NEVER a single 5+ cm act (it jerks the hold apart - verified). After the first lift the ratio reads ~0.95 = the CRADLE RIDE (bowl rests in the closed jaws ~4 cm below you), NOT closed-on-nothing; verify by DEPTH after each 1 cm: bowl centre elevated and tracking ~4 cm below your height"
+    },
+    {
+      "target": [
+        0.015,
+        0.282,
+        0.18
+      ],
+      "gripper": 1.0,
+      "note": "CARRY: FIRST take ONE wrist-view depth read of the riding bowl - (reading xy - your ee xy) = THIS catch hang offset (it varies per catch, 0 to +/-5cm!); then carry the GRIPPER to (plate centre - that offset) in 1-2 cm deltas; verify by depth probe that the bowl stays with you and ends over the plate centre (0.053, 0.205)"
+    },
+    {
+      "target": [
+        0.015,
+        0.282,
+        0.14
+      ],
+      "gripper": 1.0,
+      "note": "descend in 1 cm acts, DEPTH-PROBING the bowl centre after each descent: when the bowl reading stops dropping between two 1 cm descents (it reads ~0.93-0.94 = resting on the plate), STOP descending - that is the release height; opening higher drops the bowl and has bounced it off the plate (verified)"
+    },
+    {
+      "target": [
+        0.015,
+        0.282,
+        0.14
+      ],
+      "gripper": 0.0,
+      "note": "GUIDED RELEASE (the PRIMARY release): carrying the bowl over the plate, call guided_release(plate_center_xy = your measured plate centre) - it descends until the bowl RESTS (depth-verified), opens, settles, and verifies the placement; on placed -> check status, hold the settle window, finish only when the status reports the episode ended; on not_placed -> re-localize and retry the carry+release; on aborted_tilt -> finish honestly. (The hand-release below is the fallback when the tool is unavailable.)"
+    },
+    {
+      "target": [
+        0.015,
+        0.282,
+        0.24
+      ],
+      "gripper": 0.0,
+      "note": "retreat upward ONLY after the status reports the episode ended or the settle window passed; then check status"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Identify the target by the spatial relation, not the color name",
+      "detail": "The instruction targets 'the black bowl between the plate and the ramekin' — akita bowls render metallic-silver here. On the tabletop row at y≈0.2: the plate (large flat disc) is at x≈+0.05, the small porcelain ramekin at x≈−0.20, and the TARGET bowl sits between them at x≈−0.06. A second identical-looking bowl is further back at y≈0.32 — never target that one. All objects rest with their bases at z≈0.90 (they settle onto the table at episode start)."
+    },
+    {
+      "title": "Move above the target bowl — on a descending diagonal",
+      "detail": "From the start pose, approach on a DESCENDING DIAGONAL: travel and descend together (e.g. delta [0.05, 0.05, -0.03] repeatedly), arriving to hover above the bowl at approximately (x=−0.06, y=0.20, z≈1.05). Do NOT traverse flat at the initial height (z≈1.17) — the bowl row sits near the arm's reach edge and flat travel there degrades the servo (the wrist drifts). Verify with a birdview depth probe on the bowl patch before descending: its surface should read ≈0.95 m."
+    },
+    {
+      "title": "Descend INTO the bowl's opening — one rim-height below the surface",
+      "detail": "Lower straight down in small steps (≤0.05 m each). CRITICAL LOCALIZATION RULE: a small region's center_3d reads the surface point under the centre pixel — for a bowl that is the NEAR RIM EDGE, ~5 cm off the bowl's centre (the rim occludes the centre from the oblique camera). To find the bowl's CENTRE: probe a MAX-SIZE region (32×32) centred roughly on the bowl, and average the xyz of the returned points whose z is ELEVATED (≥0.93) — that centroid is the bowl's centre. Re-center with delta = centroid − your ee_pos (2 iterations converges). Then descend until your EE is ≈4-6 cm below the measured surface reading (EE z≈0.89-0.92) so the fingertips enter the bowl's opening — closing with the EE at or above the surface reading catches only the rim EDGE and slips on lift (verified across many runs)."
+    },
+    {
+      "title": "Close ONE act at a time and check contacts — never sweep",
+      "detail": "BEFORE ANY close act, read your EE z from proprio: if z is above 0.94, DESCEND first — never close from above the rim (verified: legs j3/j5/j6 all closed at z 0.96-0.98 and read empty or pushed the bowl). AT THE CLOSE DEPTH the hand/palm MAY read contact with the table — that is EXPECTED (the jaw tips reach past the hand) and is NOT a safety stop: judge every close ONLY by the ratio and the FINGER contacts, never by hand/table contact. Then command gripper=1.0 for ONE act, and read BOTH the ratio and the `touching` contact list before the next close act. READ THE TREND FIRST: the jaws travel for 1-2 acts to full closure, and the observed ratio RISES toward 1.0 as they close — a RISING ratio across close acts (e.g. 0.6→0.78→0.9) means the jaws are STILL TRAVELING: keep closing one act at a time, no verdict yet; a STABLE ratio across two close acts is the verdict: a sudden STOP low (≈0.03-0.12, jaws jammed barely closed) = the CATCH (go to the CRADLE LIFT, never reopen — opening destroys the catch); ≈0.56-0.68 stable with both-finger contacts = a real pinch (keep pressure and lift); ≈0.85-0.99 stable with no contacts = closed on nothing — open, step 5 mm toward the bowl (−Y), re-close; ≈0.70-0.85 STABLE at the same position = the jaws are pressing the bowl's side (this PUSHES it) — descend to 0.93 if higher, step 5 mm toward the bowl, re-close. Never judge a close from a single act unless the ratio has already stopped low (the stall)."
+    },
+    {
+      "title": "RE-LOCALIZE after any failed close — retreat first, the tilt settles",
+      "detail": "A close that misses can PUSH the bowl several centimetres (it weighs little) — after any failed close, the original coordinates are STALE. Recovery cycle: (1) open fully and RETREAT UP to the hover height (z≈1.05) — observing there, tilt_deg settles back toward vertical (verified: 42° recovered to 4.6° once the arm cleared the target); only re-descend when tilt_deg < ~40. (2) Re-localize with a small cross-pattern scan of birdview depth probes (centre + 4 patches at ±5 cm in x and y): close only where center_3d.z reads ELEVATED (≈0.93-0.97 — the bowl sits proud of the ≈0.90 table). If every patch reads ≈0.90, widen the scan. The birdview centre may be occluded by your own arm (on_robot) — the side-view agentview camera is not; use whichever camera sees the patch."
+    },
+    {
+      "title": "Wrist orientation is automatic — do not rotate",
+      "detail": "ORIENTATION IS LOCKED for this task: the servo holds the orientation passively, and acts containing delta_quat are REJECTED (no budget consumed — just resend without it). proprio.tilt_deg may drift a few tens of degrees over the episode — that is normal and the grasp tolerates it. All your acts should be pure delta_pos translations (zero delta_pos components to hold position)."
+    },
+    {
+      "title": "Lift straight up and confirm the bowl follows",
+      "detail": "Raise ~10 cm (two 0.05 m acts). Observe: if the bowl did not move with the gripper, open, re-center, and repeat steps 3-4. Do not carry an unverified grasp."
+    },
+    {
+      "title": "Carry above the plate",
+      "detail": "With the grasp verified, travel to hover above the plate at approximately (x=+0.05, y=0.20), keeping z≈1.05 (well above the plate surface). Move in large deltas while high; the plate surface is at table level ≈0.90 plus its own rim height."
+    },
+    {
+      "title": "Descend and release gently — with placement verification",
+      "detail": "Carry with gripper=1.0 maintained (jaw pressure kept). BEFORE OPENING, verify in the birdview that the held BOWL visibly overlaps the plate's white disc (not its edge) — adjust XY until it does, then descend until the held bowl is just above the plate surface. Only then set gripper=0.0 with the arm perfectly still — zero lateral motion during release. Never release from high up or while moving."
+    },
+    {
+      "title": "Confirm placement before finishing",
+      "detail": "After opening, call status. If the environment has NOT reported success, the bowl is not correctly placed (it may have tipped beside the plate) — re-grasp it (a tipped bowl is still graspable from directly above), re-verify the bowl-over-plate alignment, and place again. Never finish on a belief that it worked."
+    }
+  ],
+  "notes": [
+    "CLOSING AXIS (verified by the rim-pinch sweep): the jaws close along world Y at the locked orientation — offsetting the gripper along Y relative to the bowl produces jaw-rim contact (the close ratio stalls, the jaws wedge); offsetting along X closes on nothing. When re-positioning for a close, place the bowl's edge along the Y axis between the jaws.",
+    "WEDGE-CATCH (verified END-TO-END by probes, 2/2 seeds: catch, lift, carry, release ON THE PLATE): the PRIMARY close. From the bowl centre, step +5 cm along the closing axis (world Y) and descend to rim depth z≈0.93 (max 0.94). Then the TOUCH-SERVO loop, ONE act at a time: (1) close ONE act, read the ratio and the touching list. (2) Ratio ≈0.85-0.91 (empty, no contacts): open, step the gripper 5 mm TOWARD the bowl (−Y), re-close — the walk converges in 4-8 close acts. (3) Ratio STALLS below ≈0.1 (jaws jam nearly open) = CATCH — STOP closing (continuing to close ejects the bowl - verified) and go to the CRADLE LIFT. LIFT: raise the gripper in deltas of at most ~1 cm per act with gripper=1.0 held (a 5 cm act-delta jerks the hold apart — verified). After the first 1 cm lift the ratio WILL read ~0.95 — that is the CRADLE RIDE (the bowl now rests in the closed-jaw cradle ~4 cm below the jaw centre), NOT 'closed on nothing'. Verify the ride by DEPTH, not ratio: the bowl centre must read elevated (≈0.94+) and tracking ~4 cm below your height after each 1 cm of lift. CARRY: the cradle holds the bowl at a fixed offset of about (+4.5 cm, −4.5 cm) from the gripper, so bring the GRIPPER to plate centre minus that offset — approximately (+0.01, +0.25) — in deltas of 1-2 cm per act, verifying by depth probe that the bowl stays with you and ends over the plate centre (0.053, 0.205). RELEASE: descend the gripper to z≈0.96, hold still ONE act, then open fully — the bowl drops ~4 cm out of the cradle onto the plate. Verify with a final depth probe (bowl centre z ≈0.90).",
+    "TILT GUARD: tilt_deg read DURING a move is transient - hold still ONE act and re-read the settled value before acting. Then: below ~50 = grasp normally (guided_close compensates the jaw-tip positions for the tilt); 50-75 = the episode is compromised - ONE more guided-close attempt after a settle, then stop; above ~75 = stop grasping and finish with an honest report. Never stop grasping on a mid-motion reading.",
+    "REPLAY PROCEDURE: the demonstrated waypoints are a verified solution — follow them IN ORDER; for each waypoint compute delta_pos = waypoint − your current ee_pos (from proprio) and act in ≤0.05 m steps. The waypoints encode the verified grasp geometry (close INSIDE the bowl opening, carry with the hang offset). Verify at the marked checkpoints (depth probe before the close; ratio band after; bowl-over-plate overlap before release) and adapt only if the live scene disagrees.",
+    "Budget guidance: the full procedure fits in ~25 acts out of 80; retries after failed closes are expected and cheap — but re-localize with a cross-scan before each retry.",
+    "Birdview image directions (verified): image-UP = world −X, image-DOWN = +X, image-RIGHT = +Y. The image center shows your own gripper — probe off-center patches.",
+    "The wrist camera pose changes with the arm; its live pose arrives with every read_depth response.",
+    "read_depth's rel.center_3d_rel_ee / rel.closest_3d_rel_ee are directly usable as act delta_pos while the arm has not moved since that observation.",
+    "LOCALIZATION TRUST: your EARLIEST clean depth read of the target centre (taken before the arm occludes the scene) is usually the most reliable - later re-estimates taken through partially-occluded patches drift several centimetres (verified: k1 re-estimated the bowl 4.5 cm from its own earlier confirmed read and closed into the wrong bowl). Re-localize only when you have positive evidence the object MOVED (a failed close that pushed it, or a depth read that disagrees by more than ~3 cm from an unoccluded earlier read); otherwise keep acting on the earlier confirmed coordinates and verify closeness with the rel block instead of re-estimating the absolute position.",
+    "SQUEEZE CARRY (D-052, measured): after guided_close returns caught, the bowl is held by the wall squeeze of the vertical parallel pinch. LIFT AND CARRY WITH THE JAWS SQUEEZED: omit gripper (hold) or command 1.0 on every lift and carry act, and NEVER open between the catch and the release - opening mid-carry drops the bowl straight down (measured 5/5). Move the carry in small XY steps (<=1 cm per act) at constant height; guided_release descends, rests, opens and verifies the placement itself. HANG RE-MEASURE (measured, t3): the squeeze is a friction hold and the bowl SLIDES in the jaws during the carry (up to ~5 cm) - right before calling guided_release, take ONE wrist depth read of the bowl; if its centre is now more than ~2 cm from where the catch-time measurement put it, shift the gripper by exactly that difference before releasing (the two reads share the same gripper bias, so their DIFFERENCE is the true slide).\nFINISH RULE (measured, m1+m2): guided_release returning placed means the bowl is ON or at the plate - give the settle window (~6 hold acts), call status ONCE. If success is true: finish('task_complete'). If placed but the predicate is still false: the bowl is perched near the plate, not seated - re-run guided_release (the descend-until-resting plus open seats it; measured), re-check status, and only finish when the predicate confirms or the release's retry budget is exhausted. Never RE-GRASP a placed bowl (m1 burned 30+ acts of the env horizon re-grasping and ended with the bowl off the plate), and never finish on a false predicate without at least one re-release attempt (m2 finished honestly but left a seatable bowl unseated).\nRECOVERY RULE (measured, m3): if guided_release returns not_placed or not_carrying, the bowl is NOT held - it is on the table or plate somewhere near the carry path. Do NOT hand-close (m3 burned 40+ acts of the horizon on unverified hand grasps that never held): re-run guided_close at the bowl's freshly measured centre - it re-catches in 3-4 acts ride-verified - then re-carry (the squeeze rule) and re-release. One full guided loop costs ~300 native steps and fits the horizon from ~600 used; hand-closing does not.\nGUIDED CLOSE (D-040, the PRIMARY close now): position the gripper at the close waypoint (bowl centre +5 cm along Y, near z~0.95-1.0), then call guided_close with bowl_center_xy = your MEASURED bowl centre. The harness runs the verified touch-servo walk itself (descend to the taught depth, close one act at a time, step toward the bowl on non-stall reads) and returns caught (the CATCH is made - proceed immediately to the CRADLE LIFT waypoints: 1 cm lifts, depth-verify, carry, release), exhausted (no catch - re-localize and retry the call, or shift the start offset), or aborted_tilt (finish honestly). Do NOT hand-close while guided_close is available; hand-closing is only for micro-corrections when the tool is unavailable."
+  ]
+}

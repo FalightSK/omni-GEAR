@@ -1,0 +1,84 @@
+"""Registry: YAML loading, boundary checks, budgets defaults."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from environments.backend import ConfigError
+from environments.registry import load_episode
+
+pytestmark = pytest.mark.unit
+
+CONFIG_ROOT = Path(__file__).resolve().parents[2] / "configs"
+
+
+def test_load_mock_bundle():
+    bundle = load_episode("mock", "mock_pick_place", seed=0, config_root=CONFIG_ROOT)
+    assert bundle.backend.identity["benchmark"] == "mock"
+    assert bundle.control_profile.arm_ids == ("robot0",)
+    assert bundle.observation_profile.camera_names == ("third_person", "wrist")
+    assert bundle.budgets == {
+        "model_actions": 40,
+        "native_steps": 600,
+        "wall_seconds": 600.0,
+        "depth_queries": 40,
+    }
+
+
+def test_unknown_env_rejected():
+    with pytest.raises(ConfigError):
+        load_episode("nonexistent_env", "mock_pick_place", seed=0, config_root=CONFIG_ROOT)
+
+
+def test_unknown_task_rejected():
+    with pytest.raises(ConfigError):
+        load_episode("mock", "nonexistent_task", seed=0, config_root=CONFIG_ROOT)
+
+
+def test_task_env_mismatch_rejected(tmp_path):
+    tasks = tmp_path / "tasks"
+    tasks.mkdir(parents=True)
+    (tasks / "wrong_home.yaml").write_text("env: robodojo\ntask: wrong_home\n", encoding="utf-8")
+    with pytest.raises(ConfigError):
+        load_episode("mock", "wrong_home", seed=0, config_root=tmp_path)
+
+
+def test_t701_depth_helpers_and_missing_runtime_error():
+    import numpy as np
+
+    from environments.t701.backend import _fg_metrics, _pixel_rays_world
+
+    # Back-projection of center pixel (0.5 height, 0.5 width) at 1 m depth looks along -Z_cam = world -Z
+    cam_pos = np.array([0.2, -0.2, 1.0])
+    cam_mat = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+    depth = np.ones((10, 10), dtype=float)
+    pts = _pixel_rays_world(cam_pos, cam_mat, 45.0, 10, 10, depth, np.array([5]), np.array([5]))
+    assert abs(pts[0, 2] - 0.0) < 1e-6
+
+    # Foreground mask detects object centroid and border clip direction
+    grid = np.zeros((16, 16, 3), dtype=float)
+    grid[:4, :, 2] = 0.04
+    fg_c, solid, shift = _fg_metrics(grid, 256, 256, floor_z=0.0)
+    assert fg_c is not None and solid is True and shift == [0, -128]
+
+    with pytest.raises(ConfigError):
+        load_episode("t701", "t701_pick_place", seed=0, config_root=CONFIG_ROOT)
+
+
+def test_config_fingerprint_tracks_effective_depth():
+    plain = load_episode("mock", "mock_pick_place", seed=0)
+    other = load_episode("mock", "mock_pick_place", seed=1, depth_images=False)
+    depth = load_episode("mock", "mock_pick_place", seed=0, depth_images=True)
+    assert len(plain.config_sha256) == 64
+    assert plain.config_sha256 == other.config_sha256 != depth.config_sha256
+
+
+def test_libero_camera_dimensions_follow_each_profile_entry(monkeypatch):
+    from environments.libero import backend
+
+    monkeypatch.setattr(backend, "LiberoBackend", lambda **kwargs: kwargs)
+    bundle = load_episode("libero", "libero_object/1", seed=0, config_root=CONFIG_ROOT)
+    assert bundle.backend["camera_heights"] == [512, 256, 256]
+    assert bundle.backend["camera_widths"] == [512, 256, 256]

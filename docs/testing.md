@@ -1,0 +1,132 @@
+# Testing Strategy
+
+## Current verification checkpoint
+
+[Step 19 report and videos](rollout-report.md) records 167 unit/mock tests and 43 LIBERO checks passing across targeted runs. The 18 scripted placements test execution under supplied selections. Only native model-driven runs count toward the four-task gate. Maintain the dated evidence bundle when adding new reports.
+
+Run deterministic tiers in conda. Paid evaluations use the built-in driver through MCP and require the authorization described in [AGENTS.md](../AGENTS.md).
+
+## Test tiers
+
+| Tier | Marker | Driver | Environment | Merge gate? |
+|---|---|---|---|---|
+| 1 — Unit | `unit` | none (pure Python) | none | ✅ |
+| 2 — Contract E2E | `e2e_mock` | scripted fake-model client (in-repo) | mock env via `--mock-env` | ✅ |
+| 3 — Sim integration | `sim` | scripted client, fixed seed/init state | real LIBERO / RoboDojo under WSL2; skipped when absent | ✅ (when sim available) |
+| 4 — LLM smoke | `smoke_llm` | Orca subagent as robot policy (Phase 1+), built-in driver (Phase 2+) | real sim | ❌ on-demand |
+
+Rules:
+
+- Tier 4 is **never a merge gate** — LLM output is non-deterministic and costs money. The merge gate must be reproducible on any machine without the Orca platform.
+- The **scripted replay client** is a first-class in-repo artifact, reused by Tiers 2 and 3.
+- The MCP server needs a `--mock-env` launch path with selectable stdio/HTTP transport, so tests can start and stop it (a Phase 0 requirement).
+- The output-directory contract — `result.json`, `episode.mp4`, `observations/`, `decisions.jsonl` — is stable and machine-readable: the watchdog, the monitor analyst, and the live viewer all consume it.
+
+CI selection:
+
+```bash
+pytest -m unit                  # fast, runs everywhere
+pytest -m "unit or e2e_mock"    # the Phase 0 gate
+pytest -m sim                   # only with WSL2 sims installed
+pytest -m smoke_llm             # on demand, never in CI
+```
+
+## Model-in-the-loop smoke run (Tier 4)
+
+How an LLM smoke run is orchestrated once Phase 1 lands:
+
+```mermaid
+sequenceDiagram
+    participant O as Operator browser
+    participant P as Policy agent (Orca subagent / built-in driver)
+    participant H as Harness MCP server (episode with --live)
+    participant E as Environment (WSL2 sim)
+    participant W as Watchdog (in-repo script)
+    participant M as Monitor agent (Orca subagent / automation)
+
+    O->>H: open localhost viewer (MJPEG + SSE)
+    W->>H: watch timeout, budget exhaustion, hangs
+    loop until finish or budget exhausted
+        P->>H: observe / act (bounded deltas)
+        H->>E: execute bounded action
+        E-->>H: feedback + camera frames
+        H-->>P: outcome + new observation
+        H-->>O: live frame + decision event
+        H->>H: append decisions.jsonl
+    end
+    Note over H,W: episode ends; result.json + episode.mp4 written
+    W->>M: outputs ready
+    M->>M: classify results, review episode.mp4, summarize anomalies
+    M-->>O: report
+```
+
+Notes:
+
+- The policy agent is prompted with the task instruction and an explicit **action budget**, on a cheap/fast model. Its session transcript doubles as a prompt-ergonomics artifact.
+- From Phase 2, the **built-in driver** (any text+image provider) takes over repeatable Tier-4 runs; Orca subagents remain as independent, zero-prior-knowledge usability probes — an honest test of whether a fresh agent can figure out the tools.
+- Smoke runs are launched with `--live`, so the episode is watchable in real time (video + decision timeline) and fully recorded for replay.
+
+## Monitoring: script + agent analyst
+
+- **Watchdog (in-repo, deterministic):** timeouts, budget exhaustion, hang detection, `result.json` presence. Plain code — an LLM never decides whether a test hung.
+- **Monitor/analyst (Orca subagent or automation):** spawned after runs to classify result categories, review the episode video, summarize anomalies, and report back. Automations can schedule nightly smoke runs.
+
+## Live viewer protocol (Phase 1 minimal)
+
+| Piece | Choice | Why |
+|---|---|---|
+| Video | MJPEG over localhost HTTP | no codec dependencies, any browser, crosses the WSL2 boundary |
+| Decisions | SSE event feed | one event per tool call, trivial to consume |
+| UI | single bundled HTML page | no build tooling, no framework |
+| Sync | by step index | video file stays clean — no burned-in overlay |
+
+Reasoning text is captured at tool-call level for external MCP clients; full model reasoning appears in the timeline once the built-in driver (Phase 2) makes the API calls itself.
+
+## The change-to-rollout discipline (way of work, 2026-12-08)
+
+Learned the hard way in consistency rounds j/k (34 legs in two days, most spent debugging single changes): **rollout legs are the final gate, not the debugging instrument.** Every change climbs the tier ladder; a leg is never the first thing a change touches.
+
+**The ladder for any mechanics/harness change:**
+
+1. **Tier 0-1 (seconds):** ruff + the unit/e2e suite; a scripted-backend test for new tool logic (the `ScriptedBackend` pattern in `tests/unit/test_guided_close.py`) in the same commit.
+2. **Tier 2.5 — the offline session probe (minutes, NO LLM):** exercise the change end-to-end through the REAL session + sim with a scripted client, deterministic seeds, n≥3-5 trials. The reference implementation is `scripts/wsl_probe_gcrate.sh` (the offline catch-rate test). This is THE debugging loop: it reproduces leg failures (approach tilt, phase ordering, camera-name bugs) in minutes without model tokens, and its 5-trial rate is a real measurement, not a coin flip.
+3. **Tier 3+ rollout legs — the final gate only:** run on a **batch** of changes that passed 1-2.5, minimum **3-5 legs**, as a **rate measurement** — one pass of the parameterized reader (`scripts/read_kleg.py` pattern; never a new per-leg script), one rate number recorded in the roadmap.
+
+**Hard rules:**
+
+- **No hotfix legs.** A failed leg first goes to the offline probe: if it reproduces there, fix it there; if it does not, it is model variance — the response is more legs for the rate, never an immediate code change.
+- **No rollout after a 1-2 line change.** One leg is a coin flip at the current success rate; accept/reject verdicts on single legs are noise. Batch validated changes, then roll out the batch.
+- **Failures that reveal genuinely new mechanisms** (e.g. the settle-before-finish predicate miss, D-035-class) get an offline reproduction attempt first; only what cannot reproduce offline is debugged from leg artifacts — in batch, not per-leg.
+- **Legs measure rates; probes find causes.** Per-leg forensics is allowed only when a leg surfaces a mechanism with no offline reproduction.
+
+Rationale: an LLM rollout leg costs the episode's own tokens plus per-leg analysis tokens and 10-30 wall-clock minutes; the offline probe costs minutes and no model tokens. The k-round demonstrated the ratio: two of its three successes came after the offline loop was adopted.
+
+
+## Offline trajectory regression
+
+Run `pai replay <run-directory> [more-directories ...] --report <new-report.json>` inside the matching simulator conda environment. Replay opens a fresh local simulator per run. It uses the original seed, initial state, observation profile and budgets, then submits the recorded accepted actions through the current Session. No policy is queried. Keep recordings out of model prompts and training inputs. The CLI never writes into the recording unless explicitly given a new report path there.
+
+- A match requires the same number of accepted actions, native step indices, action outcomes, recorded contact checkpoints, final success flag and arm measurements within 1 mm, 0.1 degrees and 0.001 gripper ratio. Exit code 1 reports any discrepancy or invalid input. A replayed failure can match. The original client termination reason is not a physics predicate.
+- Compare initial camera PNG hashes separately from decoded mean absolute pixel differences in 8-bit channel units. Missing archived images have no pixel measurement. Camera diagnostics and configuration hashes do not determine the motion verdict.
+- Use `--legacy-measured-gripper` only to test recordings made before omitted gripper fields retained the previous command. It fills an omitted field with the current replay measurement. It never reads target poses from historical feedback. Run the unchanged controller first.
+- New local CLI runs record the parsed environment and task configuration hash, depth-image setting in the hash, Python version and installed package versions in `runtime.json`. Model runs record model ID, system prompt hash, image window and completion limit in `driver_metrics.json`. Remote clients do not claim knowledge of server packages. Historical missing values remain unknown.
+
+## Offline transfer checks
+
+Run `python -m pytest tests/sim/test_transfer.py -q` in the WSL2 LIBERO conda environment with the same rendering settings as the simulator suite. The test replaces the chat call and runs the real driver, MCP server and physics backend. It requires no model credentials. The four tasks use initial states 3 through 5. Keep these fixtures separate from tuning data.
+
+The scripted client reads a stationary reference twice, moves the arm in free space and rechecks the same patch. Each case should use two depth queries and one accepted action. The duplicate read should reuse the first measurement, and the post-motion read should be fresh. The driver should withhold a positive motion claim and provide a recovery suggestion. Native task success would invalidate this negative control. Reported token usage is synthetic.
+
+Run `python -m pytest tests/unit/test_grounding.py tests/unit/test_effects.py tests/unit/test_recovery.py -q` in the pai environment for complementary checks of conflicting views, label changes, missing measurements, occlusion, motion evidence, independent arm commands and recovery limits. Neither these checks nor recorded-action replay measures autonomous success on unseen tasks.
+
+## Lift evidence regression
+
+In the LIBERO environment run `python -m pytest tests/sim/test_libero_via_mcp.py -k lift_allows -q`. The fixture reproduces the Step 18 approach, runs the assisted grasp helper and requests one lateral step. The test checks for `lift_supported`, measured lateral travel above 1 cm and no extra depth requests. The initial birdview read is the only depth query. This is a development regression and does not score policy success or placement.
+
+The wrist check uses RGB from `<arm>_eye_in_hand`. It expects a view of the grasp near the center and background above it. When this framing is unavailable or the object lacks texture, use the existing labeled depth checks. Repeated patterns and moving backgrounds may give misleading evidence. A lift alone cannot establish which object was grasped.
+
+## Consecutive native success
+
+Use `pai bench --require-streak --legs 3 --tasks ...` with approved budgets and a fresh output root. The driver advances the initial state per task. A missing, unsuccessful or mismatched native result stops the campaign with a nonzero exit code. Inspect `streak_passed`, `legs_detail` and per-leg metrics. A successful contact can terminate LIBERO before release. Exclude replays, scripted runs and earlier revisions from the streak.
+
+The eighteen development cases in `tests/sim/test_libero_via_mcp.py -k indexed_transfer` use scripted visual choices. They measure execution from specified selections with the real MCP server. These fixtures never supply training examples or target locations to a live model. The assisted selection prompt uses only the instruction, current images and current tool feedback. Attempt 09 exposed `libero_object/4`, now a regression fixture. Attempt 10 exposed `libero_object/2`, also a regression fixture. Attempt 11 exposed `libero_object/3`. All three exposed tasks are now development fixtures. Choose an unused task for future live verification.
