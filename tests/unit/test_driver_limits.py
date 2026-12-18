@@ -281,11 +281,15 @@ async def test_preparation_checks_identity_across_shapes_before_actuation():
     assert ctx.actions == 0
 
 
-def test_preview_requires_similar_thickness_and_unique_fresh_region():
+def test_preview_compares_similar_thickness_or_footprint_and_requires_unique_region():
     points = {"A": ([1, 0, 0], .02), "B": ([0, 0, 0], .04)}
     assert driver._thin_preview(points, [0, 0, 0]) is None
     same_width = {k: {"window_px": 9, "shape": "low"} for k in "AB"}
     assert driver._thin_preview({"A": points["A"]}, [0, 0, 0], same_width) == "A"
+    assert driver._thin_preview(points, [0, 0, 0], same_width) == "B"
+    assert driver._thin_preview(points, [1, 0, 0], same_width) == "A"
+    unequal = {**same_width, "B": {"window_px": 23, "shape": "low"}}
+    assert driver._thin_preview(points, [0, 0, 0], unequal) is None
     points["C"] = ([.2, 0, 0], .021)
     assert driver._thin_preview(points, [0, 0, 0]) == "C"
     box = dict(x0=1, x1=9, y0=0, y1=8)

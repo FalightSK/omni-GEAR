@@ -1,0 +1,25 @@
+{
+  "algorithm": "SHA-256",
+  "text": "UTF-8 with LF line endings",
+  "files": {
+    "configs/environments/libero.yaml": "51b2e337f0b4b6957429c7ab6ee62e98b835fe166bdd3b10153ae8234f2fd533",
+    "src/cli/main.py": "4d78a18e3cdd1dc6e1a58849f2251d805ff455b4c8309b480de1be689b21ccfc",
+    "src/driver/llm_agent.py": "3970976c77c933f62a442ddbd0cb0b4593a2bb983b2cfcef1c32088614954f24",
+    "src/driver/effects.py": "28996b74e40f2f6dc3f966761cb2e1800651a5ef701d451bedccc6af1fbb8228",
+    "src/driver/grounding.py": "4e4d90515a537a1494a172227eaf2f4ab53731c5758a92d078a23bd428c538d4",
+    "src/driver/recovery.py": "7ad5d8e3709545bf90d9467eb82ac191032db20694bf76c6975a7806d1cabc03",
+    "src/environments/libero/backend.py": "1a234e333fd34a14e66f8b495be91f9241a9df1d76a8ac91a966cb0909041808",
+    "src/driver/evaluation.py": "edd5bdddcf4a9c6d1b0138113f9e87630b9e3a67f340c0a1a7de1fb13c4003fd",
+    "src/driver/coordinated.py": "38720e8eda2b99d24f66d9b9483e25d1e7e4db3e4c0233a6e8dc79ee86231d92",
+    "src/environments/registry.py": "ea882907c90e80eaa3bb8250e538aa87a09faf05bcfbbaca2c61af280a514f8d",
+    "src/session/session.py": "03d774ce9828fb4295971baf1c617d2a06fbc9737564b8a900d95133b9e71d7c",
+    "src/control/pose.py": "3c39b2a4af7723863423d5688cda16ce0dc863ab21bdd21444f0ec9eacea18ed",
+    "docs/evidence/19h/protocol.json": "3aa9451ca7dc1e3f15a1fe9b78be7c64227ed5f1ad28e63c9f11f6009c789d4f"
+  },
+  "prompt_sources": {
+    "base_template": "8aae7134ae018e27a0360e8f0999a284284637550fa08f69585b4e70760c9c6f",
+    "selection_function": "e0fe8ac82c8d586b77ee3f8d717ddeceb26d156beda45eb8f765f7c5c62bbe20",
+    "schema_function": "e1526c9ab6f330e0e7c2352843191976783d9990634ed891d999d01205b9f364"
+  },
+  "note": "Template and function digests precede exposure. Per-request digests include the instruction and are recorded at execution."
+}

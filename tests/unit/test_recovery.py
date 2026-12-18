@@ -314,6 +314,25 @@ def test_wider_probe_cannot_redirect_to_a_neighbor():
     assert not driver._same_container(original, wider)
 
 
+def test_small_rim_at_a_wall_needs_an_overlapping_enclosing_fit_for_release():
+    inner = {"center_xy": [0.06, 0], "radius_m": 0.031, "top_z": 0.142}
+    original = {"center_3d": [0.05, 0.03, 0.06], "raised_ring": inner}
+    ring = {"center_xy": [0, 0], "radius_m": 0.075, "top_z": 0.14}
+    wider = {"outcome": "completed", "surface": {"state": "measured"}, "raised_ring": ring}
+    assert not driver._same_container(original, wider)
+    assert driver._same_container(original, wider, fragment=True)
+    for example in (
+        dict(original, center_3d=[0.07, 0, 0.06]), dict(original, center_3d=[0.06, 0, 0.14]),
+        dict(original, raised_ring=dict(inner, top_z=0.12)),
+        dict(original, raised_ring=dict(inner, center_xy=[0.04, 0])),
+        dict(original, raised_ring=dict(inner, center_xy=[0.12, 0])),
+        dict(original, raised_ring=dict(inner, radius_m=0.07)),
+        dict(original, raised_ring=None),
+    ):
+        assert not driver._same_container(example, wider, fragment=True)
+    assert not driver._same_container(original, dict(wider, warning="conflict"), fragment=True)
+
+
 def test_pitch_guard_allows_reducing_a_tilt_in_either_direction():
     for sign in (-1, 1):
         current = [0.955, 0, sign*0.296, 0]

@@ -269,6 +269,21 @@ The [offline sample ledger](evidence/19g/scripted-samples.json) records the last
 | Cream cheese to basket | 3/3 | 35, 35, 35 | 20, 20, 20 | Opened in all three |
 | Wine to rack | 3/3 | 37, 36, 37 | 9, 9, 10 | Still gripping in all three |
 
+### Step 19H preregistration
+
+Commit `139c960` reserved `libero_spatial/5` by index before accessing its instruction or scene. The [protocol](evidence/19h/protocol.json) has SHA-256 `3aa9451ca7dc1e3f15a1fe9b78be7c64227ed5f1ad28e63c9f11f6009c789d4f` with LF endings. Verify the [source and prompt digests](evidence/19h/fingerprints.json) and the spending allowance before launch. Use the WSL2 exports above. Stop at the first Luna failure. Run SOL once on that state, or on the first holdout state if Luna passes all twelve.
+
+```bash
+~/miniconda3/envs/libero/bin/python -m cli.main bench --env libero \
+  --tasks libero_spatial/5,libero_spatial/0,libero_object/1,libero_90/27 \
+  --require-streak --verify-sol --legs 3 --model gpt-6-luna --policy assisted --seed 0 --init-state-index 0 \
+  --max-model-actions 40 --max-wall-seconds 180 --depth-images --out-root outputs/gate19h_01
+```
+
+The exposed [package regressions](verification-19g.md#offline-package-checks) use the same observation and depth path as the policy. They require a fresh wrist crop, a measured destination and native success on three scripted transfers. A separate wrong-package test must stop before closing and without a request for another transfer. The rim check rejects displaced neighbors, different elevations and unverified surfaces.
+
+The [nine repeated sample checks](evidence/19h/scripted-samples.json) matched all recorded fields from [Step 19G](evidence/19g/scripted-samples.json), including depth queries, commanded and measured grip, and terminal world height. These runs supply the image choices. They test controller repeatability only.
+
 ## Operating surface calibration
 
 `test_libero_multitask_zero_shot_readiness` checks the tabletop, floor and kitchen configurations. Compare the world Z of the pinch center minus `ee_z_above_floor_m` to an independent depth reading on a bare patch before and after motion. Tolerance is 2 mm. The initial floor test failed at a world Z of 0.270843 m. Feedback reported 0.3058 m of height but depth measured the surface at −0.000001 m. The fixed floor plane replaces the object placement offset. All three scenes then passed.

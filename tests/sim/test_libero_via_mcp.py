@@ -927,11 +927,11 @@ async def test_local_height_of_raised_object(tmp_path, state):
 @pytest.mark.parametrize("task", [
     "libero_object/1", "libero_object/4", "libero_object/2", "libero_object/3",
     "libero_90/27", "libero_spatial/0", "libero_spatial/1", "libero_spatial/2", "libero_object/5",
-    "libero_spatial/3", "libero_spatial/4",
+    "libero_spatial/3", "libero_spatial/4", "libero_object/6",
 ])
 async def test_indexed_transfer(tmp_path, state, task):
     """Scripted RGB candidate choices for development, never sent to the live policy."""
-    side = task != "libero_object/1" and not task.startswith("libero_spatial/")
+    side = task not in ("libero_object/1", "libero_object/6") and not task.startswith("libero_spatial/")
     await _indexed_transfer(tmp_path, state, task, side)
 
 
@@ -964,6 +964,11 @@ async def test_indexed_transfer_reconsider(tmp_path):
 async def test_indexed_transfer_failed_source(tmp_path, retry):
     """The same blocked source cannot loop or silently change into another source."""
     await _indexed_transfer(tmp_path, 0, "libero_spatial/3", False, retry=retry)
+
+
+async def test_indexed_transfer_blocked_descent(tmp_path):
+    """Reproduce the exposed package error. Never close on an obstructed approach."""
+    await _indexed_transfer(tmp_path, 1, "libero_object/6", False, retry="blocked")
 
 
 async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reconsider=False,
@@ -1007,6 +1012,12 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                                    if m["role"] == "tool") == 1
                     if task == "libero_object/1":
                         assert "Wrist detail" in images and "Front crops" in images
+                    if task == "libero_object/6" and "Wrist detail" in images:
+                        parts = messages[-1]["content"]
+                        label = next(i for i, part in enumerate(parts)
+                                     if part.get("text", "").startswith("Wrist detail"))
+                        photo = parts[label + 1]["image_url"]["url"].split(",", 1)[1]
+                        (tmp_path / "label.png").write_bytes(base64.b64decode(photo))
                     if task == "libero_spatial/3":
                         assert images == ["agentview", "Birdview candidates"]
                         front = messages[-1]["content"][1]["image_url"]["url"].split(",", 1)[1]
@@ -1081,6 +1092,28 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 }
             elif task == "libero_spatial/1":
                 request = {"source": nearest(175, 129), "destination": nearest(156, 167)}
+            elif task == "libero_object/6":
+                packet, carton = nearest(103, 136), nearest(107, 159)
+                preparation = next(e for e in events if e["type"] == "prepared")
+                assert packet != carton and preparation["preview"] in (packet, carton)
+                assert (tmp_path / "label.png").is_file()
+                # A textured rim may have multiple visible fragments. Use the
+                # measured one, as in the instruction to the selector.
+                rim, = [k for k, v in ctx.measured_candidates.items() if v["shape"] == "raised ring"]
+                request = {
+                    "source": packet, "destination": rim,
+                    "cue": "small orange package with blue panel",
+                    "alternative": carton, "contrast": "long brown package at front left",
+                }
+                if retry == "blocked":
+                    request.update(source=carton, alternative=packet,
+                                   cue="brown rectangular package", contrast="small orange packet")
+                ctx.turns = 2
+                ctx.messages.append({"role": "assistant", "tool_calls": [{
+                    "id": "move", "type": "function", "function": {
+                        "name": "transfer", "arguments": json.dumps(request)
+                    }
+                }]})
             elif task == "libero_spatial/4":
                 request = {
                     "source": nearest(106, 174), "destination": nearest(159, 165),
@@ -1190,7 +1223,18 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 box = ctx.visual_regions[request["destination"]]
                 u, v = (box["x0"] + box["x1"]) // 2, (box["y0"] + box["y1"]) // 2
                 ctx.visual_regions[request["destination"]] = dict(x0=u-2, y0=v-2, x1=u+2, y1=v+2)
-            await driver._handle_transfer(ctx, "move", request)
+            stopped = await driver._handle_transfer(ctx, "move", request)
+            if task == "libero_object/6":
+                if retry == "blocked":
+                    assert ctx.action_history and all(a["gripper"] == 0 for a in ctx.action_history)
+                    assert not any(e.get("phase") == "close" for e in events)
+                    assert stopped and ctx.recovery.stop_reason == "insufficient_transfer_budget", (
+                        ctx.actions, ctx.recovery.remaining,
+                        [e for e in events if e["type"] == "approach_stop"],
+                    )
+                    return
+                if state == 2:
+                    assert any(e["type"] == "rim_check" and e["confirmed"] for e in events)
             if task == "libero_spatial/4" and ctx.recovery.refresh_used and not ctx.actions:
                 check_budget()
                 ctx.turns += 1
@@ -1211,7 +1255,7 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
             report = next(m["content"] for m in reversed(ctx.messages) if m["role"] == "tool")
             choices = [e for e in events if e["type"] == "grasp_choice"]
             checks = [e for e in events if e["type"] in (
-                "route", "wrist_depth_lift", "carry_check", "approach_stop"
+                "route", "wrist_depth_lift", "carry_check", "approach_stop", "rim_check"
             )]
             assert status["backend"]["success"], (
                 json.dumps(checks), report, choices, request, json.dumps(ctx.measured_candidates)

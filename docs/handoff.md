@@ -4,7 +4,7 @@ Start with the [progress tracker](plan.md#progress-tracker), [verification repor
 
 ## Resume point
 
-The [latest paid check](verification-19g.md) used `libero_object/6`. Luna scored 1/2 on butter, SOL 1/1. The 90 actions replayed. This task, [the drawer](verification-19f.md), [the bowl on a package](verification-19e.md) and [the center bowl](verification-19d.md) are exposed. Check the progress tracker for the next reservation.
+The [latest paid check](verification-19g.md) used `libero_object/6`. Luna scored 1/2 on butter, SOL 1/1. The 90 actions replayed. This task, [the drawer](verification-19f.md), [the bowl on a package](verification-19e.md) and [the center bowl](verification-19d.md) are exposed. [Step 19H](testing.md#step-19h-preregistration) reserves the next index.
 
 ## Invariants
 

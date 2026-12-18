@@ -22,6 +22,7 @@ import base64
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import struct
@@ -2588,17 +2589,20 @@ def _container_destination(instruction):
 
 
 def _thin_preview(points, ee, candidates=None):
-    """Inspect the closest ambiguous pair from behind, keeping the grasp site visible."""
+    """Pick a viewing position for flat items, never an object identity."""
     if not ee:
         return None
-    if len(points) == 1 and candidates:
-        tag = next(iter(points))
-        width = candidates[tag]["window_px"]
-        if any(k != tag and item["shape"] == "low" and abs(item["window_px"] - width) <= 2
-               for k, item in candidates.items()):
-            return tag
     similar = [k for k, (_, h) in points.items()
                if any(j != k and abs(h - other) <= h * 0.2 for j, (_, other) in points.items())]
+    if not similar and candidates:
+        # Packages with the same visible footprint can differ in thickness.
+        similar = [
+            k for k in points if k in candidates and any(
+                j != k and item["shape"] == "low"
+                and abs(item["window_px"] - candidates[k]["window_px"]) <= 2
+                for j, item in candidates.items()
+            )
+        ]
     return min(similar, key=lambda k: sum((a-b)**2 for a,b in zip(ee, points[k][0], strict=True)),
                default=None)
 
@@ -2810,7 +2814,8 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False):
     preview = None
     wrist_refreshed = False
     detail = []
-    if (args.get("inspect_thin") is True and not ctx.holding_likely and not ctx.requires_between
+    inspect_flat = args.get("inspect_thin") is True or (plan == "top" and ctx.requires_container)
+    if (inspect_flat and not ctx.holding_likely and not ctx.requires_between
             and (ctx.recovery.remaining is None or ctx.recovery.remaining >= 36)
             and "robot0_eye_in_hand" in ctx.grounding.images
             and (chosen := _thin_preview(thin, ctx.current_ee_pos, ctx.measured_candidates))):
@@ -2845,7 +2850,8 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False):
             crop.resize((256, 256)).save(buf, format="PNG")
             encoded = base64.b64encode(buf.getvalue()).decode("ascii")
             detail[0]["content"].extend([
-                {"type": "text", "text": f"Wrist detail aimed at {preview}. Read the label first."},
+                {"type": "text", "text": f"Wrist detail aimed at {preview}. It may be a rival. "
+                 "Quote readable text in your cue or contrast. Do not invent text."},
                 {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}},
             ])
     ctx.candidate_centers = centers
@@ -3027,16 +3033,32 @@ def _rim_window(box, overhead):
     return expanded if expanded != box else None
 
 
-def _same_container(original, wider):
+def _same_container(original, wider, *, fragment=False):
     ring = wider.get("raised_ring")
     aim = original.get("center_3d")
     if (not ring or not aim or wider.get("outcome") != "completed" or wider.get("warning")
             or wider.get("surface", {}).get("state") != "measured"):
         return False
     # A neighboring rim cannot replace the selected destination.
-    return sum((a-b)**2 for a, b in zip(aim[:2], ring["center_xy"], strict=True)) < (
-        0.5 * ring["radius_m"]
-    )**2
+    radius, center = ring["radius_m"], ring["center_xy"]
+    offset = math.dist(aim[:2], center)
+    inner = original.get("raised_ring")
+    if fragment and inner and abs(inner["top_z"] - ring["top_z"]) > 0.005:
+        return False
+    if offset < 0.5 * radius:
+        return True
+    # A clipped arc can look like a small ring near the wall. The two
+    # fitted walls must overlap at the same height. Both original points
+    # must be inside the broader depression, away from its boundary.
+    if not fragment or not inner or len(aim) != 3:
+        return False
+    gap = math.dist(inner["center_xy"], center)
+    return (
+        inner["radius_m"] < radius * 0.75
+        and aim[2] <= ring["top_z"] - 0.025
+        and gap + inner["radius_m"] >= radius
+        and max(gap, offset) + 0.01 < radius
+    )
 
 
 async def _inspect_stack(ctx, tag, original):
@@ -3286,17 +3308,24 @@ async def _handle_transfer(ctx, call_id, args):
             return finish(data.get("warning") or "unreliable depth", done)
         readings.append(data)
     obj, goal = readings
-    if ctx.requires_container and not goal.get("raised_ring"):
-        # A tight detection can clip the rim. Recheck the same aim once.
+    rim = goal.get("raised_ring")
+    if ctx.requires_container and (not rim or 2 * rim["radius_m"] < (ctx.jaw_travel or 0)):
+        # A small window can fit a partial wall. Require a wider measurement
+        # enclosing the selected point before using it for release.
+        confirmed = False
         region = _rim_window(ctx.visual_regions[dest], ctx.grounding.images.get("birdview"))
         if region and (ctx.recovery.depth_left or 0) > 2:
             done, wider = await invoke(_handle_read_depth, {
                 "camera": "birdview", "region": region, "label": f"selection {dest}"
             })
             ctx.recovery.events["rim_check"] += 1
-            if not done and _same_container(goal, wider):
+            confirmed = not done and _same_container(goal, wider, fragment=True)
+            ctx.log({"type": "rim_check", "turn": ctx.turns, "selected": dest,
+                     "aim": goal.get("center_3d"), "inner": rim, "outer": wider.get("raised_ring"),
+                     "warning": wider.get("warning"), "confirmed": confirmed})
+            if confirmed:
                 goal = wider
-        if not goal.get("raised_ring"):
+        if not confirmed:
             ctx.recovery.stop_reason = "unverified_container"
             return finish("No measured container rim at destination.", True)
     hint = obj.get("geom_hint", {})
@@ -3378,6 +3407,13 @@ async def _handle_transfer(ctx, call_id, args):
                 "residual_m": [round(a-b, 4) for a, b in zip(waypoint, (px, py, pz), strict=True)],
                 "contact_parts": [t.get("part") for t in motion.get("touching") or [] if isinstance(t, dict)],
             })
+            if (not done and motion.get("stop_reason") == "collision_or_blocked"
+                    and not any(ctx.recovery.fits(g, ctx.requires_container, reserve=1)
+                                for g in ("side", "top"))):
+                # Even the cheapest restart would need to back out of contact
+                # before approaching again. Do not spend a model call on it.
+                ctx.recovery.stop_reason = "insufficient_transfer_budget"
+                return finish("approach interrupted", True)
             return finish("episode ended" if done else "approach interrupted", done)
     lift = 0.035 if side and ctx.requires_container else 0.03
     done, grasp = await invoke(_handle_grasp_and_verify, {"close_acts": 3, "lift_m": lift}, transferring=True)

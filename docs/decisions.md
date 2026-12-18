@@ -457,3 +457,9 @@ Impact. LIBERO reads fixed workcell calibration without movable-object poses. De
 Decision. Fit the first ridge around a measured depression independently of the highest edge. Require agreement across two windows and room for the open gripper. A partially rising rim can use a third vertical segment for lift evidence.
 Why. The top edge of a drawer biased the grasp outward. A rotating bowl then moved out of the first wrist patch.
 Impact. An optional depth diagnostic preserves both heights. Additional measurements and vertical actions count toward the episode limits. Only fresh lift evidence permits a carry. The evaluator and bounded action interface are unchanged.
+
+## D-076 - Check labels and partial container walls before approach
+
+Decision. Before a top-down container transfer, consider low objects with similar visible widths or heights for one close-up. Verify a destination rim narrower than the gripper travel in a wider window with the same aim.
+Why. Two differently shaped packages looked alike at a distance. A fragment of one basket also produced an off-center fit.
+Impact. The model sees a fresh letter and a possible rival. Only overlapping walls at consistent height can qualify an off-center destination. A blocked approach ends when retreat and a new transfer cannot fit. The same camera, depth and action budgets apply.

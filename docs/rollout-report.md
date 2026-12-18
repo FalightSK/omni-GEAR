@@ -1,14 +1,23 @@
 # omni-GEAR | LIBERO rollout report
 
-**[Step 19G](verification-19g.md)** includes the full three-episode butter test. Luna passed state 0, failed state 1 and SOL passed state 1. The report shows each rollout and the wrist view at the failed approach.
+## Verification since the original campaign
 
-**[Step 19F](verification-19f.md)** recorded both models stopping before motion on the drawer task. Luna's choice was correct. The depth check rejected its window. Both sensor replays matched.
+**Through Step 19G, 36 paid episodes used 1,856,937 reported tokens.** The latest autonomous run stopped on the second butter state. The [package follow-up](verification-19g.md#offline-package-checks) shows the new wrist detail and a scripted release. The [progress tracker](plan.md#progress-tracker) records the remaining work.
 
-**Historical ledger.** The 22 runs below document the initial Luna campaign. The [center-bowl verification](verification-19d.md) and [bowl on a cookie box](verification-19e.md) cover subsequent holdouts and sensor corrections. The [progress tracker](plan.md#progress-tracker) records the current status.
+| Episodes | Report | Luna | SOL | Tokens across both models | Decisive observation |
+|---|---|---:|---:|---:|---|
+| 1–22 | [Original campaign](#complete-episode-ledger) | 11/22 | — | 1,759,439 | Three sample streaks came from different revisions |
+| 23 | [BBQ sauce](evidence/sol/bbq-state-0.json) | — | 1/1 | 4,320 | Already exposed, with a larger front view |
+| 24–25 | [19A · Tomato sauce](verification-19a.md) | 0/1 | 0/1 | 14,643 | Both stopped before grasping |
+| 26–27 | [19B · Tomato sauce](verification-19a.md#step-19b-live-check) | 0/1 | 1/1 | 8,973 | SOL picked the can in the exposed scene |
+| 28–29 | [19D · Center bowl](verification-19d.md) | 0/1 | 0/1 | 12,020 | Two objects shared one region |
+| 30–31 | [19E · Bowl on a box](verification-19e.md) | 0/1 | 1/1 | 23,832 | Luna chose the upper bowl on the cabinet |
+| 32–33 | [19F · Drawer bowl](verification-19f.md) | 0/1 | 0/1 | 10,788 | Luna chose correctly but depth blocked motion |
+| 34–36 | [19G · Butter](verification-19g.md) | 1/2 | 1/1 | 22,922 | Luna succeeded on state 0 and approached a pudding box on state 1 |
 
-[Step 19B live check](verification-19a.md#step-19b-live-check) on exposed tomato sauce state 0 scored Luna 0/1 and SOL 1/1.
+Each fraction counts native successes among attempted episodes. Skipped episodes have no score. The policy changed between checks. The SOL diagnostics use selected states and never count toward a Luna streak.
 
-[Step 19A verification](verification-19a.md) failed on tomato sauce to basket. Luna and the single SOL diagnostic each scored 0/1 before grasping. The sample tasks were skipped under the stop rule.
+## Original campaign
 
 **18 December 2026 · Step 19 · Verification incomplete**
 

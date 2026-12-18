@@ -33,3 +33,13 @@ Height above the operating surface was available to both models. It helped locat
 ## Reproduction
 
 [Ruff, 249 unit/mock checks, 71 LIBERO and 6 T701-HT checks](evidence/19g/offline.json) passed before launch. The [nine scripted sample successes](evidence/19g/scripted-samples.json) used supplied choices. The three wine episodes ended before release. All 90 recorded autonomous actions and three native results replayed successfully. The butter task is now exposed.
+
+## Offline package checks
+
+| New model-facing wrist view, state 1 | Scripted transfer, state 2 |
+|---|---|
+| ![Farm Fresh Butter is readable on the small packet](evidence/19g/wrist-preview.png) | ![The gripper releases the packet over the basket after the wider depth check](evidence/19g/scripted-release.gif) |
+
+The original wrong selection reproduced the blocked approach in 15 actions. A restart needed at least 25 actions plus a retreat, with only 25 remaining. The revised driver stops at that point instead of asking again. In the new test it first takes five actions for a close-up. Supplying the wrong letter still produces an open-hand stop after 20 actions.
+
+On state 2 the image index split the basket into fragments. One fragment yielded a 31 mm radius and a release outside the goal. Sampling the same aim over a wider region measured a 74 mm radius with a center 61 mm away. The wall heights differed by less than 1 mm. Both original points were inside that rim. The [wider check](decisions.md#d-076---check-labels-and-partial-container-walls-before-approach) corrected the drop location. Each of the three scripted transfers took 39 actions and 21 depth reads and ended with the gripper opening and native success. The wrist preview showed the butter label in all three states. These checks do not establish whether Luna would choose the right packet again.
