@@ -79,6 +79,36 @@ def confirm_place(ctx):
     return bool(ctx.grasp_plan == "side" or state.slope or state.small_receiver)
 
 
+def rim_fragments(ctx):
+    """Detect a small partial window nested in a measured rim of the same height."""
+    if ctx.requires_between or ctx.adaptive.pick != "top_rim":
+        return {}
+    boxes = ctx.visual_regions
+    measured = ctx.measured_candidates
+    rings = [k for k, v in measured.items() if k in boxes and v["shape"] == "raised ring"]
+    fragments = {}
+    for key, item in measured.items():
+        if item["shape"] != "low" or key not in boxes:
+            continue
+        small = boxes[key]
+        parents = [
+            k for k in rings
+            if abs(measured[k]["height_m"] - item["height_m"]) <= 0.002
+            and all(boxes[k][a+"0"] <= small[a+"0"] <= small[a+"1"] <= boxes[k][a+"1"]
+                    and 2*(small[a+"1"] - small[a+"0"] + 1) <= boxes[k][a+"1"] - boxes[k][a+"0"] + 1
+                    for a in ("x", "y"))
+        ]
+        if len(parents) == 1:
+            fragments[key] = parents[0]
+    return fragments
+
+
+def comparisons(ctx, fragments):
+    """A robot hit or an inset crop cannot provide an independent comparison."""
+    return [k for k in ctx.visual_regions if k not in fragments
+            and ctx.measured_candidates.get(k, {}).get("shape") != "occluded"]
+
+
 def compact_receiver(ctx, source, dest):
     """Two small raised patches are ambiguous evidence for a level landing area."""
     if (not ctx.adaptive or ctx.adaptive.place != "on_surface" or ctx.requires_between
@@ -125,6 +155,13 @@ def expand(ctx, args):
             if not isinstance(relation, str) or relation not in state.relations:
                 raise Interrupted("Please check source relation. Choose a listed middle and endpoints.")
             fields["source"], fields["between"] = state.relations[relation]
+        elif ctx.measured_candidates:
+            fragments = rim_fragments(ctx)
+            visible = comparisons(ctx, fragments)
+            if isinstance(fields["source"], str) and fields["source"] in fragments:
+                raise Interrupted(f"The proposed region lies inside a measured rim. Check {fragments}.")
+            if "alternative" in fields and fields["alternative"] not in visible:
+                raise Interrupted(f"Choose a different visible comparison from {visible} or inspect again.")
         if state.alternatives:
             key = fields["source"]
             if not isinstance(key, str) or fields.get("grasp") not in state.alternatives.get(key, ()):
@@ -232,13 +269,21 @@ def decision(ctx, instruction, messages, schemas):
         elif ctx.grasp_plan in ("top", "side"):
             letter = {"type": "string", "enum": list(ctx.visual_regions)}
             fields = {
-                "frame": frame, "source": letter, "alternative": letter,
+                "frame": frame, "source": letter,
                 "destination": {**letter, "description": "Where the object must END UP after moving"},
                 "cue": {"type": "string", "description": "Distinctive visible feature of the source"},
                 "contrast": {"type": "string", "description": "How the rival differs from the source"},
                 "under_source": {"type": "string", "description": "What is below the source BEFORE pickup"},
             }
             required = ["frame", "source", "destination"]
+            fragments = rim_fragments(ctx)
+            visible = comparisons(ctx, fragments)
+            if ctx.requires_between or visible:
+                fields["alternative"] = (letter if ctx.requires_between else
+                                         {"type": "string", "enum": visible})
+            if fragments:
+                fields["source"] = {"type": "string",
+                                    "enum": [k for k in ctx.visual_regions if k not in fragments]}
             prompt = (
                 "Inspection complete. Call manipulate once. Choose the source and destination on the latest "
                 "birdview letter sheet. Match shapes, markings and neighbors with the front view. "
@@ -272,6 +317,11 @@ def decision(ctx, instruction, messages, schemas):
                 rims = [k for k, shape in measured.items() if shape == "raised ring"]
                 prompt += (f" Raised rings measured at {rims}. For an open source check these first. "
                            "A circular pattern on a flat surface cannot be grasped by its rim.")
+                if fragments:
+                    prompt += f" These small patches lie inside larger measured rims: {fragments}."
+            if not ctx.requires_between and visible and len(visible) < len(ctx.visual_regions):
+                prompt += (" Compare against a visible, distinct object. If there is only one "
+                           "matching object, compare it with a clearly different item.")
             if confirm_place(ctx):
                 fields["place"] = placement()
                 required.append("place")

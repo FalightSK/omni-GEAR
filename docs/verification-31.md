@@ -151,3 +151,10 @@ All 20 strict replays matched. The 20 episodes together used 50,393 tokens. The 
 
 
 The [decision replays](evidence/31f/reproduction.json) reproduced all 686 commands from 34 recorded replies and all 20 outcomes.
+
+
+## Invalid comparisons
+
+The comparison menu now excludes known robot hits. When the model asks for a rim pinch, a small window entirely inside one verified rim counts as a fragment if it is at most half the size in each dimension and the heights agree within 2 mm. A distinct height, partial overlap, multiple possible parent rims or a request for a spatial relation keeps the original candidates available. The driver never substitutes a different grasp point.
+
+The [two scripted corrections](evidence/31f/contrast-checks.json) exercise the 31E and 31F failures. The original 31E regression expected a rejection at the rim check. The new menu caught the repeated crop earlier. The revised test corrects only that comparison first and still requires the driver to refuse the wrong source. On the 31F episode the driver declines the small patch and the occluded rival. Both traces have 4 survey actions, zero actions on each invalid decision, and 31 actions after the final scripted selection. Neither trace counts as a Luna success.

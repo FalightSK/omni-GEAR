@@ -414,7 +414,13 @@ def test_libero_role_conflict(tmp_path, monkeypatch, case):
             if case == "wine":
                 first["place"] = "on_surface"
             return "manipulate", {**first, "frame": _frame(messages)}
-        assert i == 2 and reason in str(messages)
+        if case == "cabinet" and i == 2:
+            # I is a fragment inside H. Keep the original false source E
+            # and correct only the rival before testing the rim guard.
+            assert "visible comparison" in str(messages)
+            return "manipulate", {**first, "frame": _frame(messages), "alternative": "J",
+                                  "contrast": "small blue rectangular package"}
+        assert i == (3 if case == "cabinet" else 2) and reason in str(messages)
         if case == "cheese":
             return "finish", {}
         if case == "wine":
@@ -425,11 +431,39 @@ def test_libero_role_conflict(tmp_path, monkeypatch, case):
                               "under_source": "bare tabletop"}
 
     result, events, native = run_offline(monkeypatch, tmp_path / "roles", "libero",
-                                         record["task"], 0, script, turns=3)
-    rejected = next(e for e in events if e["type"] == "adaptive_event" and e["turn"] == 2)
+                                         record["task"], 0, script, turns=4 if case == "cabinet" else 3)
+    stop_turn = 3 if case == "cabinet" else 2
+    rejected = next(e for e in events if e["type"] == "adaptive_event" and e["turn"] == stop_turn)
     assert rejected["actions"] == 0 and reason in rejected["stage"]
-    assert not any(e["type"] == "act_result" and e["turn"] == 2 for e in events)
+    assert not any(e["type"] == "act_result" and 2 <= e["turn"] <= stop_turn for e in events)
     assert result["native_success"] == native["success"] == (case != "cheese")
     if case == "cheese":
         assert result["model_actions_used"] == 4
         assert not any(e["type"] == "grasp_choice" for e in events)
+
+
+def test_libero_occluded_comparison(tmp_path, monkeypatch):
+    """Keep the intended rim and destination while revising only an occluded comparison."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence/31f/regression31f_a_cabinet"
+    turns = json.loads((root / "choices.json").read_bytes())["records"][0]["turns"]
+    old = [json.loads(turn["tool_calls"][0]["arguments"]) for turn in turns]
+
+    def script(i, messages, tools):
+        if not i:
+            return "inspect_scene", old[0]
+        if i == 1:
+            assert "inside larger measured rims" in messages[0]["content"]
+            return "manipulate", old[1]
+        if i == 2:
+            assert "inside a measured rim" in str(messages)
+            return "manipulate", old[2]
+        assert i == 3 and "visible comparison" in str(messages)
+        return "manipulate", {**old[2], "alternative": "J", "contrast": "small blue rectangular package"}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "contrast", "libero",
+                                      "libero_goal/4", 0, script, turns=4)
+    assert run["native_success"] and native["success"]
+    assert [e["actions"] for e in events if e["type"] == "adaptive_event"][:3] == [4, 0, 0]
+    assert not any(e["turn"] in (2, 3) for e in events if e["type"] == "act_result")

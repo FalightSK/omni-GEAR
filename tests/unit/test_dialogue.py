@@ -19,7 +19,7 @@ def ctx():
              for k, cam in zip("ABCD", ["birdview", "birdview", "x_eye_in_hand", "y_eye_in_hand"],
                                strict=True)}
     state.menu = menus(tuple(limits), index)
-    return SimpleNamespace(adaptive=state, paired_regions=index,
+    return SimpleNamespace(adaptive=state, paired_regions=index, measured_candidates={},
                            grounding=SimpleNamespace(limits=limits, generation=1))
 
 
@@ -154,6 +154,7 @@ def test_compact_receiver_requires_distinct_intent_and_allows_stacking(ctx):
     ctx.adaptive.place = "on_surface"
     ctx.measured_candidates = {k: {"shape": "low", "height_m": 0.018, "window_px": 9} for k in "FI"}
     ctx.measured_candidates["T"] = dict(ctx.measured_candidates["I"], window_px=27)
+    ctx.visual_regions = dict.fromkeys(ctx.measured_candidates, {})
     assert compact_receiver(ctx, "F", "I")
     assert not compact_receiver(ctx, "F", "T")
     assert not compact_receiver(ctx, "F", "A")
@@ -221,3 +222,42 @@ def test_focused_tools_never_assign_roles_from_the_instruction(ctx):
     assert "take_control" in first and "finish" in first
     ctx.adaptive.manual = True
     assert decision(ctx, "Direct motion", history, tools) == (history, tools)
+
+
+def test_rim_fragments_require_containment_and_agreeing_heights(ctx):
+    from driver.dialogue import comparisons, rim_fragments
+
+    ctx.requires_between = False
+    ctx.adaptive.pick = "top_rim"
+    ctx.visual_regions = {
+        "A": dict(x0=10, y0=10, x1=30, y1=30),
+        "B": dict(x0=13, y0=17, x1=19, y1=23),
+        "C": dict(x0=29, y0=20, x1=35, y1=26),
+        "D": dict(x0=14, y0=13, x1=21, y1=20),
+        "E": dict(x0=40, y0=10, x1=48, y1=18),
+    }
+    ctx.measured_candidates = {
+        "A": {"shape": "raised ring", "height_m": 0.051},
+        "B": {"shape": "low", "height_m": 0.050},
+        "C": {"shape": "low", "height_m": 0.051},
+        "D": {"shape": "low", "height_m": 0.035},
+        "E": {"shape": "occluded"},
+    }
+    fragments = rim_fragments(ctx)
+    assert fragments == {"B": "A"}
+    assert comparisons(ctx, fragments) == ["A", "C", "D"]
+    ctx.grounding.limits.pop("y")
+    ctx.adaptive.menu.clear()
+    ctx.grasp_plan = "top"
+    choice = {"frame": 2, "source": "A", "alternative": "C", "destination": "D"}
+    with pytest.raises(Interrupted, match="inside a measured rim"):
+        expand(ctx, {**choice, "source": "B"})
+    for alt in ("B", "E"):
+        with pytest.raises(Interrupted, match="visible comparison"):
+            expand(ctx, {**choice, "alternative": alt})
+    assert expand(ctx, choice)["steps"][0]["region"] == "A"
+    ctx.measured_candidates["D"] = ctx.measured_candidates["A"]
+    ctx.visual_regions["D"] = ctx.visual_regions["A"]
+    assert not rim_fragments(ctx)
+    ctx.adaptive.pick = "top"
+    assert not rim_fragments(ctx)

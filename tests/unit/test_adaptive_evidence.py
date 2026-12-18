@@ -1,4 +1,5 @@
 """Reconcile frozen choices, actions and evaluation claims without a provider or simulator."""
+import json
 from pathlib import Path
 
 import pytest
@@ -76,6 +77,39 @@ def test_changed_instruction_changes_first_closure_and_changed_target_moves_the_
     dy = shifted["target_center"][1] - start["target_center"][1]
     base = "cube_right_pos" if start["right_color"] == start["base_color"] else "cube_left_pos"
     assert shifted[base][1] - start[base][1] == pytest.approx(dy, abs=0.01)
+
+
+@pytest.mark.parametrize("path", sorted(EVIDENCE.glob("31*/gate*_a_drift/audit.json")),
+                         ids=lambda p: p.parent.parent.name)
+def test_held_goal_revisions_follow_measured_shifts_before_transport(path):
+    trials = read(path.parent / "choices.json")["records"]
+    for audit, trial in zip(read(path), trials, strict=True):
+        if not trial["success"]:
+            continue
+        motion = audit["evaluator"]["scene"]["pad_motion"]
+        assert motion["finished"] and (motion["first_step"], motion["last_step"]) == (241, 320)
+        events = audit["events"]
+        stop, = [e for e in events if e["type"] == "safety_stop"]
+        assert stop["reason"] == "destination moved"
+        start = audit["accepted_phases"].index("transport")
+        assert motion["last_step"] <= stop["step"] < audit["steps"][start]
+        goals = [e for e in events[events.index(stop)+1:] if e["type"] == "revised_goal"]
+        assert {e["arm"] for e in goals} == {"robot0", "robot1"}
+        for goal in goals:
+            arm = goal["arm"]
+            assert stop["evidence"][arm]["lift"]["state"] == "confirmed"
+            calls = trial["turns"][goal["turn"] - 1]["tool_calls"]
+            update, = [json.loads(c["arguments"]) for c in calls if c["name"] == "place_held"]
+            assert update["frame"] == goal["frame"]
+            assert update["destinations"][arm] == goal["region"]
+            i = ("robot0", "robot1").index(arm)
+            for axis in (0, 1):
+                actual = motion["current_xy"][i][axis] - motion["initial_xy"][i][axis]
+                observed = goal["new"][axis] - goal["old"][axis]
+                assert observed == pytest.approx(actual, abs=0.005)
+            effects = audit["last_effects"][arm]
+            assert effects["release"]["state"] == effects["persistence"]["state"] == "confirmed"
+            assert effects["support"]["consecutive"] >= 2
 
 
 def test_published_cost_tables_include_all_matching_failures():
