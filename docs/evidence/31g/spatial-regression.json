@@ -1,0 +1,22 @@
+{
+  "test": "test_libero_spatial_decision_rejects_corruption_and_wrong_surface",
+  "source": "gate31g_a_bowl/choices.json",
+  "corrected_with": "../31f/gate31f_a_bowl/choices.json",
+  "policy": "offline scripted decisions, no model calls",
+  "parse_failure": [
+    2
+  ],
+  "conflict": [
+    [
+      3,
+      "This measurement cannot establish a level landing. Choose a different letter, inspect again or request direct control."
+    ]
+  ],
+  "accepted_actions_per_turn": [
+    0,
+    0,
+    0,
+    21
+  ],
+  "native_success": true
+}

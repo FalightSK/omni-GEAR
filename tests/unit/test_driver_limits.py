@@ -559,6 +559,29 @@ def test_adaptive_repeated_invalid_tool_stops(episode):
     assert all(name != "act" for name, _ in calls)
 
 
+@pytest.mark.parametrize("raw", [
+    None, "", [], 7, '["act"]', "null", '{"x":', '{"frame":1,"frame":2}',
+    '{"arms":{"x":1,"x":2}}', '{"x":NaN}', '{"x":-Infinity}', '{"x":1e9999}',
+])
+def test_invalid_adaptive_arguments_are_never_empty_commands(episode, raw):
+    run, calls = episode
+    n = 0
+
+    async def chat(client, url, model, key, messages, tools, **kwargs):
+        nonlocal n
+        if n:
+            previous = [m for m in messages if m["role"] == "assistant"][-1]
+            assert previous["tool_calls"][0]["function"]["arguments"] == "{}"
+            assert "Invalid JSON" in str(messages)
+        n += 1
+        reply = {"id": str(n), "function": {"name": "act", "arguments": raw}}
+        return {"usage": {"total_tokens": 10}, "choices": [{"message": {"tool_calls": [reply]}}]}
+
+    metrics = run(chat, policy="adaptive")
+    assert n == 3 and metrics["driver_stop_reason"] == "repeated_invalid_proposal"
+    assert all(name != "act" for name, _ in calls)
+
+
 def test_reply_reaching_limit_is_recorded_without_execution(episode):
     run, calls = episode
 

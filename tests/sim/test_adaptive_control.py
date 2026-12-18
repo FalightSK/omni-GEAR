@@ -34,7 +34,7 @@ def run_offline(monkeypatch, out, env, task, state, script, *, limit=40, turns=6
         assert name in available
         seen.append(name)
         reply = {"id": str(len(seen)), "type": "function",
-                 "function": {"name": name, "arguments": json.dumps(args)}}
+                 "function": {"name": name, "arguments": args if isinstance(args, str) else json.dumps(args)}}
         return {"usage": {"total_tokens": 1500}, "choices": [{"message": {"tool_calls": [reply]}}]}
 
     monkeypatch.setattr(llm_agent, "_chat", chat)
@@ -79,7 +79,7 @@ def _selection(move):
         choice["under_source"] = choice.pop("support_cue")
     if move.get("between"):
         a, b = move["between"]
-        choice["source"] = f"{move['source']} between {a} and {b}"
+        return {"source": f"{move['source']} between {a} and {b}", "destination": move["destination"]}
     return choice
 
 
@@ -228,6 +228,43 @@ def test_libero_reconsider_impossible_relation(tmp_path, monkeypatch):
     assert run["native_success"]
     assert [e["actions"] for e in events if e["type"] == "adaptive_event"][:2] == [0, 0]
     assert all(e["turn"] == 3 for e in events if e["type"] == "act_result")
+
+
+def test_libero_spatial_decision_rejects_corruption_and_wrong_surface(tmp_path, monkeypatch):
+    """Keep the raw 31G reply for audit. Neither failure authorizes contact."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence"
+
+    def reply(freeze, turn):
+        path = root / freeze / f"gate{freeze}_a_bowl/choices.json"
+        record = json.loads(path.read_bytes())["records"][0]
+        return record["turns"][turn]["tool_calls"][0]["arguments"]
+
+    malformed = reply("31g", 1)
+    assert len(malformed) > 8000
+
+    def script(i, messages, tools):
+        if not i:
+            return "inspect_scene", json.loads(reply("31g", 0))
+        assert _frame(messages) == 2
+        if i == 1:
+            return "manipulate", malformed
+        assert malformed not in str(messages) and "NOT_FINISH_REASON" not in str(messages)
+        if i == 2:
+            assert "Invalid JSON" in str(messages)
+            choice = json.loads(reply("31g", 2))
+        else:
+            assert i == 3 and "level landing" in str(messages)
+            choice = json.loads(reply("31f", 1))
+        return "manipulate", {k: choice[k] for k in ("frame", "source", "destination")}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "corrected", "libero",
+                                      "libero_spatial/0", 0, script, turns=4)
+    assert run["native_success"] and native["success"]
+    assert [e for e in events if e["type"] == "assistant"][1]["tool_calls"][0]["arguments"] == malformed
+    assert all(e["turn"] == 4 for e in events if e["type"] == "act_result")
+    assert any(e["type"] == "adaptive_event" and "level landing" in e["stage"] for e in events)
 
 
 def test_libero_support_correction_after_lateral_survey(tmp_path, monkeypatch):

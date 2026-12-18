@@ -261,3 +261,54 @@ def test_rim_fragments_require_containment_and_agreeing_heights(ctx):
     assert not rim_fragments(ctx)
     ctx.adaptive.pick = "top"
     assert not rim_fragments(ctx)
+
+
+def test_spatial_decision_offers_only_relevant_fields_and_compatible_landings(ctx):
+    from driver.dialogue import decision
+    from driver.program import plan_tools
+
+    ctx.grounding.limits.pop("y")
+    ctx.grounding.heights = {}
+    ctx.recovery = SimpleNamespace(remaining=40, depth_left=24, refresh_used=False)
+    ctx.actions = 0
+    ctx.grasp_plan = "top"
+    ctx.adaptive.place = "on_surface"
+    ctx.adaptive.pick = "top_rim"
+    ctx.holding_likely = ctx.requires_container = False
+    ctx.requires_between = True
+    ctx.visual_regions = {k: dict(x0=10*i, x1=10*i+6, y0=2, y1=8) for i, k in enumerate("ABCDE")}
+    ctx.measured_candidates = {
+        "A": dict(shape="raised ring", height_m=0.044, window_px=17),
+        "B": dict(shape="raised ring", height_m=0.055, window_px=21),
+        "C": dict(shape="low", height_m=0.020, window_px=23),
+        "D": dict(shape="inclined surface"),
+    }
+    ctx.context_pixels = {"A": {}}
+    messages = [{"role": "system", "content": "replaced"}]
+    tools = plan_tools(tuple(ctx.grounding.limits))
+
+    def request():
+        history, offered = decision(ctx, "Move the middle item", messages, tools)
+        choices = {t["function"]["name"]: t["function"]["parameters"] for t in offered}
+        assert "take_control" in choices and "compare" in choices
+        return history[0]["content"], choices
+
+    prompt, menu = request()
+    fields = menu["manipulate"]["properties"]
+    assert set(fields) == set(menu["manipulate"]["required"]) == {"frame", "source", "destination"}
+    assert "under_source" not in prompt and "44, 17" in prompt
+    assert "B between A and C" in fields["source"]["enum"]
+    assert fields["destination"]["enum"] == ["C", "E"]
+    proposal = dict(frame=2, source="B between A and C", destination="C")
+    assert expand(ctx, proposal)["steps"][-1]["region"] == "C"
+    for dest in ("A", "D"):
+        with pytest.raises(Interrupted, match="level landing"):
+            expand(ctx, {**proposal, "destination": dest})
+    with pytest.raises(Interrupted, match="active decision fields"):
+        expand(ctx, {**proposal, "contrast": "irrelevant"})
+    ctx.adaptive.place = "inside_container"
+    assert "A" in request()[1]["manipulate"]["properties"]["destination"]["enum"]
+    ctx.adaptive.place = "on_surface"
+    for k in ("C", "E"):
+        ctx.measured_candidates[k] = {"shape": "occluded"}
+    assert "manipulate" not in request()[1]

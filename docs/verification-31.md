@@ -41,9 +41,7 @@ Count all reported usage on failures. Compute tokens per attempt and per native 
 
 The [first freeze](evidence/31a/protocol.json) had no paid comparison episodes. An offline test with explicit finish calls exposed an accounting mismatch. The driver can leave the stop reason empty when the recorder reports `finished_by_client`. The checker now verifies that fallback while retaining both raw fields. All 18 episodes of the corrected offline rehearsal reconciled. Rehearsal tokens are synthetic and excluded from the [ledger](evidence/paid-episodes.csv). The [new protocol](evidence/31b/protocol.json) and [fingerprints](evidence/31b/files.json) include the updated checker.
 
-
 The second freeze also stayed offline. In all three shifted scenes the release check tried to read a 25th depth patch. The first correction shared the 24 allowed reads fairly, but a falling cube left one hand without a second settled observation. The final correction waits one tick after opening when only two full observations fit. Both hands recheck color and fresh world coordinates. Only a small pixel search window can carry over for one frame from a stationary wrist. [Before and after](evidence/31b/support.json) shows identical command hashes, zero denials and two consecutive support readings per hand across all three scenes. Replaying three earlier Luna decisions reproduced all 119 actions.
-
 
 ## First live freeze
 
@@ -68,7 +66,6 @@ The [selection trace](evidence/31c/gate31c_a_cheese/choices.json) shows a reques
 In the [offline regression](evidence/31c/crop-review.json) the old request reserved 72,948 and stopped. Removing only the superseded crop panel lowered the reserve to 56,431 on the same input. The wrist close-up, orientation, full comparison, tool responses and safety margin remain. All three scripted comparisons ended in native success. No extra model calls were made for the diagnosis.
 
 Luna used 38,453 tokens over 24 requests. All 13 strict replays passed. Replaying the [recorded choices](evidence/31c/reproduction.json) reproduced all 430 actions and outcomes, including the early stop. The native predicate ended all three wine trials with the gripper closed.
-
 
 ## First complete primary and recovery runs
 
@@ -98,7 +95,6 @@ The first reserved ID, `libero_goal/4`, asks for placement on a cabinet about 23
 
 All 20 [recorded decision sequences](evidence/31d/reproduction.json) reproduced the 682 actions and all outcomes. Strict replay passed 19/20. On the [stationary cabinet attempt](evidence/31d/gate31d_a_hold/replay.json) the initial front image differed by a mean of 0.0000051 on the 8-bit scale. All 13 depth checks and the contact check matched.
 
-
 ## Elevated and recessed supports
 
 The failed cabinet episode exposed two assumptions. A partial depth window could look wider than the resting jaw opening, and the default transport margin could put the wrist beyond a reachable height. The adaptive driver now moves the arm clear when the measured opening and patch disagree or multiple distinct robot hits dominate the view. Old letters expire. The model receives the new image and selects the source and destination again.
@@ -115,7 +111,6 @@ The [offline records](evidence/31d/transfer-regressions.json) include intermedia
 
 In eight cases the simulator ended on contact with the gripper commanded closed. The test can establish the measured approach, lift and native verdict. It cannot establish stable release in those eight cases. All three tasks are exposed and excluded from transfer credit.
 
-
 ## Confusing a starting surface with a destination
 
 [Revision fc70598](evidence/31e/protocol.json) passed 9 of 11 primary attempts. Bowl, Box on Box and sorting each passed 3/3. Cream Cheese and Wine both failed state 0. Neither transfer case was opened. The [separate cabinet regression](evidence/31e/regression31e_a_cabinet/choices.json) failed state 0. These 12 episodes used 36,647 tokens, including 5,857 for the cabinet.
@@ -130,16 +125,13 @@ In eight cases the simulator ended on contact with the gripper commanded closed.
 
 The same word, `support`, described the starting surface in one field and the destination geometry in another. Changing the explanation alone also let the same failed proposal pass the duplicate check again. The physical geometry gives a way to flag these conflicts without deciding which object the instruction names.
 
-
 All 12 strict replays matched. The [decision replays](evidence/31e/reproduction.json) used the same 22 calls and reproduced all 348 commands, including the misplaced package.
-
 
 ## Separating source and destination decisions
 
 [The revised dialogue](decisions.md#d-090---separate-pickup-geometry-from-final-placement) asks how the robot should grip the source and where the object must end up. A description of what lies below the source is separate. Rephrasing that description cannot override conflicting measurements. A low, narrow destination that resembles a second thin object requires another decision before placement. A wider tray can have the same height without triggering that check.
 
 The [three scripted checks](evidence/31e/role-regressions.json) supplied the failed physical choices again. In each case four actions cleared the view, then the driver refused the conflicting proposal without moving. For Cream Cheese the test ended with both packages untouched and a native failure. Scripted corrections for Wine and the cabinet reached native success in 37 and 35 total actions. The three tests passed their respective assertions. None supplies evidence of live model recognition.
-
 
 ## Live results with separate pickup and placement decisions
 
@@ -149,16 +141,13 @@ The [exposed cabinet regression](evidence/31f/regression31f_a_cabinet/choices.js
 
 All 20 strict replays matched. The 20 episodes together used 50,393 tokens. The independent LIBERO candidate and authored T701 challenge remained sealed while correcting the discrepancy between offered and admissible comparisons.
 
-
 The [decision replays](evidence/31f/reproduction.json) reproduced all 686 commands from 34 recorded replies and all 20 outcomes.
-
 
 ## Invalid comparisons
 
 The comparison menu now excludes known robot hits. When the model asks for a rim pinch, a small window entirely inside one verified rim counts as a fragment if it is at most half the size in each dimension and the heights agree within 2 mm. A distinct height, partial overlap, multiple possible parent rims or a request for a spatial relation keeps the original candidates available. The driver never substitutes a different grasp point.
 
 The [two scripted corrections](evidence/31f/contrast-checks.json) exercise the 31E and 31F failures. The original 31E regression expected a rejection at the rim check. The new menu caught the repeated crop earlier. The revised test corrects only that comparison first and still requires the driver to refuse the wrong source. On the 31F episode the driver declines the small patch and the occluded rival. Both traces have 4 survey actions, zero actions on each invalid decision, and 31 actions after the final scripted selection. Neither trace counts as a Luna success.
-
 
 ## Spatial decision failure
 
@@ -169,3 +158,13 @@ The [two scripted corrections](evidence/31f/contrast-checks.json) exercise the 3
 [The exposed cabinet task](evidence/31g/regression31g_a_cabinet/audit.json) passed all three states for the first time, using 11,603 tokens. States 0 and 2 ended during transport. State 1 confirmed release. All three lacked persistence evidence. These are regressions on a task already used to develop the policy. They cannot earn first-use transfer credit.
 
 All 16 strict replays matched. [Replaying 30 decisions](evidence/31g/reproduction.json) reproduced all 592 actions and all 16 outcomes, including the Bowl failure.
+
+| Bowl state 0. Release over the wrong landmark | Cabinet state 1. Hand opened above the elevated support |
+|---|---|
+| ![The bowl lands on the ramekin while the plate stays empty](evidence/31g/wrong-landmark.gif) | ![The bowl reaches the top of the cabinet](evidence/31g/cabinet-open.gif) |
+
+## Checking the landing before movement
+
+The [spatial decision](decisions.md#d-091---validate-spatial-choices-before-contact) asks for a source relation and a separate destination, using only the current frame. The driver displays measured heights, shapes and depth window sizes. It rejects a conflicting level placement without substituting a different support. The operator can request another visual comparison or choose a different manipulation strategy.
+
+The [offline correction](evidence/31g/spatial-regression.json) replayed the truncated arguments verbatim and then the wrong physical choice in the shorter schema. Neither proposal moved the hand. The complete corrected choice from 31F was supplied on the fourth turn and the simulator recorded success after 21 commands. This test demonstrates rejection and recoverability. Only a fresh live streak tests independent selection.

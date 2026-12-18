@@ -4396,11 +4396,21 @@ async def run_llm_episode(
                             }
                         )
                         continue
+                    # Log the original response above. Do not replay thousands of
+                    # corrupt tokens to the model or dispatch a partial command.
+                    decoded = []
+                    history_calls = calls
+                    if ctx.adaptive:
+                        decoded = [adaptive.arguments(c["function"].get("arguments")) for c in calls]
+                        history_calls = [
+                            c if args is not None else {**c, "function": {**c["function"], "arguments": "{}"}}
+                            for c, args in zip(calls, decoded, strict=True)
+                        ]
                     messages.append(
                         {
                             "role": "assistant",
                             "content": choice.get("message", {}).get("content"),
-                            "tool_calls": calls,
+                            "tool_calls": history_calls,
                         }
                     )
                     stop = False
@@ -4408,19 +4418,35 @@ async def run_llm_episode(
                     for call in calls:
                         fn = call["function"]
                         name = fn["name"]
-                        raw_args = fn.get("arguments") or "{}"
-                        try:
-                            args = json.loads(raw_args)
-                        except ValueError:
-                            args = {}
-                        if not isinstance(args, dict):
-                            args = {}
                         call_id = call.get("id", name)
 
                         if ctx.adaptive and len(calls) > 1:
                             ctx.messages.append({"role": "tool", "tool_call_id": call_id,
                                                  "content": "No actions taken. Submit one decision."})
                             continue
+
+                        if ctx.adaptive:
+                            args = decoded[0]
+                            if args is None:
+                                if name in offered:
+                                    ctx.adaptive.failures += 1
+                                issue = ("Invalid JSON arguments. No motion. Send one complete object "
+                                         "with only the required fields for this frame.")
+                                ctx.adaptive.last_correction = issue
+                                ctx.log({"type": "invalid_arguments", "turn": ctx.turns, "tool": name})
+                                messages.append({"role": "tool", "tool_call_id": call_id, "content": issue})
+                                if ctx.adaptive.failures >= 3:
+                                    driver_stop = "repeated_invalid_proposal"
+                                    stop = True
+                                    break
+                                continue
+                        else:
+                            try:
+                                args = json.loads(fn.get("arguments") or "{}")
+                            except (ValueError, TypeError):
+                                args = {}
+                            if not isinstance(args, dict):
+                                args = {}
 
                         if (ctx.adaptive and name in {"observe", "read_depth"} and name in offered
                                 and ctx.recovery.duplicate(ctx.grounding.step, name, args)):

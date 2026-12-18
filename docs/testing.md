@@ -391,6 +391,8 @@ export MUJOCO_GL=egl PYTHONPATH=src
 ~/miniconda3/envs/mujoco_t701/bin/python -m pytest tests/sim/test_adaptive_control.py -k t701 -q
 ```
 
+The [spatial regression](evidence/31g/spatial-regression.json) exercises a recorded truncated reply followed by an inconsistent destination. To isolate it, run the LIBERO command above with `-k spatial_decision`. The robot must wait for the fourth decision before issuing any command. The test also checks that the raw reply survives in the transcript and its malformed text disappears from subsequent model input.
+
 The elevated and recessed support checks use exposed scenes. They supply visual selections through a scripted model. A correct selection alone cannot pass. On the elevated task, the test requires fresh regions after the arm moves, clearance for the observed load and a new wrist check after grip drift. The two recessed tasks require agreement between the inner wall and a second, larger depth patch. In all nine trials LIBERO must accept the placement. Replaying them measures execution only.
 
 The adaptive cache holds up to 24 distinct depth windows for one sensor snapshot. Hits spend no further depth reads and provide no new evidence of movement. The next action or simulation step expires the cache. A rise during grip settlement permits one more vertical measurement within the bounded lift. Only confirmed motion can authorize transport. A later grip change interrupts transport again.

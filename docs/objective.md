@@ -6,12 +6,12 @@ On 19 December, [Box on Box](verification-23.md) introduced a sequential task in
 
 ## Goal statement
 
-Build a clean-room, model-agnostic harness for zero-shot and few-shot closed-loop robot manipulation, with MCP as the universal robot interface — a practical control stack rather than a pure evaluation framework.
+Build a clean-room, model-agnostic harness for zero-shot and few-shot closed-loop robot manipulation with MCP as the robot interface. Measure whether the model can choose a strategy, revise it from physical observations and transfer it to new tasks. The [active goals](plan.md#acceptance-criteria) include consistency, recovery, cost and reproducibility.
 
 The harness lets a large multimodal model (frontier API or locally deployed) directly control a simulated robot arm:
 
 1. The model **observes** the scene through cameras and proprioception.
-2. It **acts** by proposing bounded end-effector deltas, executed by a local servo controller.
+2. It **acts** by proposing bounded end-effector deltas or selecting a goal tied to a current camera observation. With the [adaptive policy](architecture.md#adaptive-execution), the driver turns the goal into individual bounded deltas and measures their effects.
 3. It **adjusts** using execution feedback and fresh observations, in a closed loop.
 4. It can **learn from demonstrations** in-context (few-shot / ICL) before and during the episode.
 

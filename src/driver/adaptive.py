@@ -16,6 +16,29 @@ class Interrupted(Exception):
     """Return initiative to the model before issuing another action."""
 
 
+def arguments(raw):
+    """Require one complete object, with unique keys and finite numeric values."""
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("duplicate key")
+        return obj
+
+    def finite(value):
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError("non-finite number")
+        return number
+
+    if not isinstance(raw, str):
+        return None
+    try:
+        args = json.loads(raw, object_pairs_hook=unique, parse_constant=finite, parse_float=finite)
+    except (ValueError, RecursionError):
+        return None
+    return args if isinstance(args, dict) else None
+
+
 def jaw_survey(ctx, sample):
     """A half-closed hand can obscure a wider patch. Get a new view before selection."""
     hint = sample.get("geom_hint", {})

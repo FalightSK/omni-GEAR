@@ -21,6 +21,8 @@ flowchart LR
 
 For a single arm, `inspect_scene` separates the initial pickup strategy (`pick`) from the final placement relation (`place`). The model can request a rim pinch, a label inspection, a solid top grasp or a side approach. It specifies a level destination, an incline, a container or a stack. The optional `under_source` clue describes only the initial support. During `manipulate` a contradiction returns control before contact. If two small objects look alike, a new decision can authorize an explicit stack or change the destination. [D-090](decisions.md#d-090---separate-pickup-geometry-from-final-placement) records the change to the model tools.
 
+For a spatial selection, the driver lists the visible bracketing relations. The model chooses a relation and independently chooses the final destination. A landmark may serve either role. The level placement menu excludes raised rings, slopes and known occlusions. Missing depth is never proof of a viable landing. The normal checks still apply before motion. A malformed adaptive call consumes tokens and issues no movement. The next model request receives a brief error while the original response stays in the recording. See [D-091](decisions.md#d-091---validate-spatial-choices-before-contact).
+
 | Component | Responsibility |
 |---|---|
 | [Dialogue](../src/driver/dialogue.py) | Show current options, let the model select roles and order, and expose direct control on request. A one-hand instruction leaves the other arm idle. |

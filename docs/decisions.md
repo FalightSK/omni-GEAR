@@ -553,3 +553,10 @@ Impact. The selected cube must lift, contact the matching pad, fit completely an
 Decision. In single-arm adaptive inspection, ask the model to choose pick and place independently. A clue about what lies below the source refers only to the initial scene.
 Why. A model can correctly describe the counter under an upright item while repeatedly calling the sloping destination level. A second thin package can also look like a landing surface.
 Impact. Require a measured rim before a rim pinch. Flag conflicts between depth and placement before contact. A changed description alone cannot clear a destination conflict. This changes the adaptive model tools only. Use the recorded revision for replay. MCP remains at v1.5.
+
+
+## D-091 - Validate spatial choices before contact
+
+Decision. For an adaptive spatial request, use the measured bracketing relation as the source comparison. Ask separately for a destination from current observations. A raised rim, slope or occluded depth reading cannot establish a level landing.
+Why. An incomplete tool reply followed by a valid but inconsistent destination produced a wrong release. The relation check already has both landmarks and gains no evidence from another description.
+Impact. Keep the original reply for replay, omit malformed arguments from model history and reject them before dispatch. Preserve comparison, strategy changes and bounded manual control. This changes the adaptive tool schema only. MCP remains at v1.5.

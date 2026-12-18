@@ -109,6 +109,13 @@ def comparisons(ctx, fragments):
             and ctx.measured_candidates.get(k, {}).get("shape") != "occluded"]
 
 
+def level_landings(ctx):
+    """Exclude contradictory measurements without naming a destination."""
+    return [k for k in ctx.visual_regions
+            if ctx.measured_candidates.get(k, {}).get("shape")
+            not in {"occluded", "raised ring", "inclined surface"}]
+
+
 def compact_receiver(ctx, source, dest):
     """Two small raised patches are ambiguous evidence for a level landing area."""
     if (not ctx.adaptive or ctx.adaptive.place != "on_surface" or ctx.requires_between
@@ -137,7 +144,9 @@ def expand(ctx, args):
         if not {"frame", "source", "destination"} <= args.keys() or "steps" in args:
             raise Interrupted("Select the source and support by their current letters.")
         fields = dict(args)
-        allowed = {"frame", "source", "destination", "cue", "alternative", "contrast", "under_source"}
+        allowed = {"frame", "source", "destination"}
+        if not ctx.requires_between:
+            allowed.update(("cue", "alternative", "contrast", "under_source"))
         if state.alternatives:
             allowed.add("grasp")
         if confirm_place(ctx):
@@ -154,6 +163,10 @@ def expand(ctx, args):
             relation = fields["source"]
             if not isinstance(relation, str) or relation not in state.relations:
                 raise Interrupted("Please check source relation. Choose a listed middle and endpoints.")
+            if (fields.get("place", state.place) == "on_surface"
+                    and fields["destination"] not in level_landings(ctx)):
+                raise Interrupted("This measurement cannot establish a level landing. "
+                                  "Choose a different letter, inspect again or request direct control.")
             fields["source"], fields["between"] = state.relations[relation]
         elif ctx.measured_candidates:
             fragments = rim_fragments(ctx)
@@ -278,9 +291,8 @@ def decision(ctx, instruction, messages, schemas):
             required = ["frame", "source", "destination"]
             fragments = rim_fragments(ctx)
             visible = comparisons(ctx, fragments)
-            if ctx.requires_between or visible:
-                fields["alternative"] = (letter if ctx.requires_between else
-                                         {"type": "string", "enum": visible})
+            if visible:
+                fields["alternative"] = {"type": "string", "enum": visible}
             if fragments:
                 fields["source"] = {"type": "string",
                                     "enum": [k for k in ctx.visual_regions if k not in fragments]}
@@ -293,12 +305,6 @@ def decision(ctx, instruction, messages, schemas):
                 "Use distinct source, destination and rival letters. Never substitute an easier object. "
                 f"The measured plan preserves your {ctx.grasp_plan} approach."
             )
-            if state.alternatives:
-                fields["grasp"] = {"type": "string", "enum": sorted(
-                    {g for options in state.alternatives.values() for g in options}
-                )}
-                required.append("grasp")
-                prompt += f" Revise the approach using these measured choices: {state.alternatives}."
             if not ctx.recovery.refresh_used:
                 choices.insert(0, schema("compare", "If unsure, request one more visual comparison.",
                                          {"frame": frame, "source": letter}, ("frame", "source")))
@@ -307,10 +313,34 @@ def decision(ctx, instruction, messages, schemas):
                                    for k, (a, b) in between_candidates(ctx.visual_regions).items()}
                 if not state.relations:
                     return messages, choices
+                # The bracketing pair already identifies the comparison. Free-text
+                # descriptions add no independent evidence to the relation check.
+                fields = {k: fields[k] for k in required}
                 fields["source"] = {"type": "string", "enum": list(state.relations)}
-                prompt += (" The source must lie between the two named landmarks. "
-                           "Find the landmark letters in the images. Select the complete spatial relation "
-                           "whose endpoints are these landmarks. The first letter is the object to pick.")
+                prompt = ("Choose the exact relation whose endpoints match the two landmarks. "
+                          "The first letter is the source. Independently identify where to place it "
+                          "from the end of the instruction and the labeled images. "
+                          "Give only the required fields.")
+                if state.place == "on_surface" and not confirm_place(ctx):
+                    options = level_landings(ctx)
+                    if not options:
+                        return messages, choices
+                    fields["destination"]["enum"] = options
+                    prompt += (" Choose a level landing. A raised rim or slope conflicts with this "
+                               "choice. Use take_control to change strategy.")
+                readings = {
+                    k: (v["shape"], round(1000*v["height_m"]), v["window_px"])
+                    for k, v in ctx.measured_candidates.items() if k in ctx.visual_regions
+                    and "height_m" in v and "window_px" in v and v["shape"] != "occluded"
+                }
+                if readings:
+                    prompt += f" Measured shape, height in mm, window in pixels: {readings}."
+            if state.alternatives:
+                fields["grasp"] = {"type": "string", "enum": sorted(
+                    {g for options in state.alternatives.values() for g in options}
+                )}
+                required.append("grasp")
+                prompt += f" Revise the approach using these measured choices: {state.alternatives}."
             measured = {k: v["shape"] for k, v in ctx.measured_candidates.items()
                         if v["shape"] not in ("occluded", "flat")}
             if state.pick == "top_rim":
@@ -327,7 +357,9 @@ def decision(ctx, instruction, messages, schemas):
                 required.append("place")
                 prompt += (f" Measured shapes: {measured}. Choose place for the FINAL destination "
                            "letter. An inclined surface requires on_incline. A receptacle requires "
-                           "inside_container. Describe the starting surface only in under_source.")
+                           "inside_container.")
+                if not ctx.requires_between:
+                    prompt += " Describe the starting surface only in under_source."
                 if state.slope:
                     prompt += f" Choose on_incline to keep {state.slope}, or change the destination."
                 if state.small_receiver:
@@ -336,7 +368,7 @@ def decision(ctx, instruction, messages, schemas):
             elif ctx.requires_container:
                 rings = [k for k, shape in measured.items() if shape == "raised ring"]
                 prompt += f" Place inside a receptacle. Measured raised rims: {rings}. Verify visually."
-            if ctx.context_pixels:
+            if ctx.context_pixels and not ctx.requires_between:
                 prompt += (" Compare exposed edges and patterns under each rival in the enlarged strip. "
                            "In under_source describe what the chosen object is currently resting on.")
             choices.insert(0, schema("manipulate", "Pick the source, lift and place it at the destination.",

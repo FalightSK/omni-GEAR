@@ -108,6 +108,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.10** | Verify separate role choices in live simulation | [primary 15/15](verification-31.md#live-results-with-separate-pickup-and-placement-decisions) | `db1f0bf` passed primary, recovery 3/3 and the target-only check. Cabinet 0/1 after an occluded visual comparison. 50,393 tokens, all 20 action and choice replays matched. Transfer tasks remain unused. |
 | **31.11** | Remove unusable comparison choices | [offline passed](verification-31.md#invalid-comparisons) | Ruff clean, 496 fast tests. All 32 distinct LIBERO and 17 T701 checks passed after updating the earlier rejection assertion. Includes two nine-episode offline pairing rehearsals. Both cabinet sequences rejected the invalid proposals without movement and completed after scripted corrections. |
 | **31.12** | Test visible comparison choices | [primary 12/13](verification-31.md#spatial-decision-failure) | Cabinet 3/3 on an exposed task. The next Bowl decision named the wrong landmark after a truncated reply. 58,722 tokens. All 16 command replays matched. |
+| **31.13** | Reject malformed arguments and inconsistent spatial landings | [offline passed](verification-31.md#checking-the-landing-before-movement) | Clean Ruff, 510 fast tests and [all adaptive checks](evidence/31g/offline.json) across 32 LIBERO and 16 T701 simulations. No actions on either invalid decision. A corrected scripted selection then completed in 21 actions. |
 
 ## Persistent goal
 
