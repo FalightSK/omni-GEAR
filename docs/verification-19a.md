@@ -31,8 +31,25 @@ Ruff passed. The fast gate passed 180 tests. Across targeted runs 43 LIBERO chec
 
 ## Step 19B follow-up
 
-[Step 19B offline checks](testing.md#step-19b-offline-transfer-checks) passed all 21 scripted placements across seven tasks, plus two additional tests on the original failed state. Autonomous selection remains unverified on this revision.
+[Step 19B offline checks](testing.md#step-19b-offline-transfer-checks) passed all 21 scripted placements across seven tasks, plus two additional tests on the original failed state. The live check follows below.
 
 With scripted choices the robot used a top grasp on all three tomato sauce states. On state 0 it succeeded with both initial suggestions and recovered from an artificially cropped basket with one wider depth check. During development a wrist preview aimed at a distractor consumed the remaining action margin. A separate thin-package option now requests that view. The test supplies this option for cream cheese. All transfers retained the 40-action ceiling.
 
-Across targeted runs Ruff passed, 183 unit/mock tests passed, 48 LIBERO tests passed and 3 T701 baseline tests passed. These include 21 distinct scripted task/state pairs, 2 additional transfer scenarios and 25 other LIBERO tests. No new inference was purchased. A new supervised budget decision is needed before a complete 12-plus-one evaluation.
+Across targeted runs Ruff passed, 183 unit/mock tests passed, 48 LIBERO tests passed and 3 T701 baseline tests passed. These include 21 distinct scripted task/state pairs, 2 additional transfer scenarios and 25 other LIBERO tests. The offline phase used no inference. A new supervised budget decision is needed before a complete 12-plus-one evaluation.
+
+## Step 19B live check
+
+Revision `634a7a4`, exposed `libero_object/5`, seed 0, initial state 0. Both models received the same prepared candidates. Each had 40 actions and 180 seconds. The Luna cap was 75,000 tokens and SOL had 150,000. Only the first Luna failure triggered SOL.
+
+| Model and evidence | Native result | Actions | Seconds | Tokens | Releases |
+|---|---|---:|---:|---:|---:|
+| [GPT-6 Luna](evidence/19b/luna.json) | Failed | 3 | 10.894 | 5,444 | 0 |
+| [GPT-6.1 SOL](evidence/19b/sol.json) | Passed | 39 | 27.341 | 3,529 | 1 |
+
+| Luna stopped after surveying | SOL placed the can |
+|---|---|
+| ![Luna survey](evidence/19b/luna.gif) | ![SOL pickup and placement](evidence/19b/sol.gif) |
+
+Luna selected I and basket G twice. I had no verified front projection. The extra inspection did not resolve identity, so the driver stopped before closure. Offline replay matched all three actions with no contact differences. SOL selected H and G using the silver lid and tomato label. The planner kept H and switched from side to top. Native success followed release. EGL cleanup warnings appeared after recording, with both native results and identities available.
+
+The two episodes used 8,973 tokens, bringing cumulative usage to 27 of 36 episodes and 1,787,375 reported tokens. This single diagnostic does not count toward Luna's streak. The next offline check should examine how unverified letters are presented during selection and inspection.

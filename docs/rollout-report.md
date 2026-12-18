@@ -1,5 +1,7 @@
 # omni-GEAR | LIBERO rollout report
 
+[Step 19B live check](verification-19a.md#step-19b-live-check) on exposed tomato sauce state 0 scored Luna 0/1 and SOL 1/1.
+
 [Step 19A verification](verification-19a.md) failed on tomato sauce to basket. Luna and the single SOL diagnostic each scored 0/1 before grasping. The sample tasks were skipped under the stop rule.
 
 **18 December 2026 · Step 19 · Verification incomplete**
