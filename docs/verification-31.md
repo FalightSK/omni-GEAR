@@ -178,3 +178,12 @@ The [offline correction](evidence/31g/spatial-regression.json) replayed the trun
 
 
 The corrected direct interface retains the plan editor and individual actions. It removes the unavailable initial inspection and offers [a one-time return](decisions.md#d-092---keep-direct-control-consistent-with-the-completed-survey) to the current measured selection. The [scripted correction](evidence/31h/selection-regression.json) replayed the first three live decisions. Returning to selection on the fourth turn cost zero commands and zero depth queries. A supplied selection on the fifth turn reached native success in 21 commands and four additional depth queries.
+
+
+## Missing source in a held-out scene
+
+[Revision 45c45a5](evidence/31i/protocol.json) passed all 15 primary episodes in 24 calls and 528 actions for 32,755 tokens. Bowl took 21, 21 and 23 actions. The three [moving-target trials](evidence/31i/gate31i_a_drift/audit.json) also passed, adding 10,245 tokens. The [target-only change](evidence/31i/order-control.json) passed in 45 actions for another 1,319 tokens.
+
+The next [reserved case](evidence/31i/gate31i_a_hold/bench_summary.json), `libero_goal/1`, asked the robot to put a bowl on the stove. The front view clearly showed a bowl. The overhead index omitted it and no measured region had an inner wall. Luna chose the burner for the source and the switch for its destination. The grip check prevented a close. Rephrasing the same physical proposal and switching interfaces did not reveal another candidate. The prompt reserve stopped the run after 10 requests and 29,180 tokens. This task is now exposed. The task is a new scene configuration within an existing grasp family.
+
+All [41 recorded decisions](evidence/31i/reproduction.json) reproduced the same 682 commands and all 20 verdicts. Strict replay passed 19/20. The [stationary failure](evidence/31i/gate31i_a_hold/replay.json) matched all 12 depth checks, with a front camera mean absolute difference of 0.00000127. Signal Select remained untouched.

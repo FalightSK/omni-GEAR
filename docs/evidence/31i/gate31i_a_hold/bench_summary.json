@@ -1,0 +1,751 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_goal/1",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "depth_images": true,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 0.0,
+  "mean_tokens": 29180.0,
+  "mean_vlm_ms": 1733.98,
+  "mean_sim_ms": null,
+  "total_wall_seconds": 19.6,
+  "stop_reasons": {
+    "token_budget_exhausted": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_goal/1",
+      "dir": "outputs/gate31i_a_hold/leg_01",
+      "success": false,
+      "stop_reason": "token_budget_exhausted",
+      "model_actions": 0,
+      "native_steps": 0,
+      "wall_seconds": 19.62,
+      "total_tokens": 29180,
+      "mean_vlm_ms": 1733.98,
+      "mean_sim_ms": null,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 12,
+      "requests": 10,
+      "prompt_sha256": "951bd06b756bcbe6865b30f19c185ae4dc5e3fcd99ba00081d1e25f2303202cf",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 10,
+            "source": "D",
+            "destination": "C",
+            "cue": "low round metal bowl with mottled speckled interior, directly beside the stove",
+            "alternative": "F",
+            "support_cue": null,
+            "contrast": "the nearby rival F is a flat white plate with red concentric rim rings, not a deep bowl",
+            "uncertain": null,
+            "candidates": {
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.518,
+                "window_px": 9
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2421
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2302
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2302
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2416
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6201,
+                "window_px": 11
+              },
+              "I": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              }
+            },
+            "visibility": {},
+            "context_letters": [
+              "E",
+              "D",
+              "F"
+            ],
+            "frame": 1,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "D"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "C"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "No graspable inner wall measured at D. Recheck visible rims []. No pickup attempted. Use take_control for a different grasp."
+          },
+          {
+            "turn": 3,
+            "step": 10,
+            "source": "D",
+            "destination": "C",
+            "cue": "small round silver bowl with visibly mottled dark interior, positioned just left/front of the stove and below the green bottle",
+            "alternative": "F",
+            "support_cue": null,
+            "contrast": "nearby F is a broad shallow white plate with several red concentric rings and a smooth white center",
+            "uncertain": null,
+            "candidates": {
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.518,
+                "window_px": 9
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2421
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2302
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2302
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2416
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6201,
+                "window_px": 11
+              },
+              "I": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              }
+            },
+            "visibility": {},
+            "context_letters": [
+              "E",
+              "D",
+              "F"
+            ],
+            "frame": 1,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "D"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "C"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "No graspable inner wall measured at D. Recheck visible rims []. No pickup attempted. Use take_control for a different grasp."
+          },
+          {
+            "turn": 6,
+            "step": 10,
+            "source": "D",
+            "destination": "C",
+            "cue": "open, shallow silver bowl with mottled speckled metal interior, next to the green bottle",
+            "alternative": "F",
+            "support_cue": null,
+            "contrast": "F is a white shallow plate with multiple thin red rings and a smooth pale center",
+            "uncertain": null,
+            "candidates": {
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.518,
+                "window_px": 9
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2421
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2302
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2302
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2416
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6201,
+                "window_px": 11
+              },
+              "I": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              }
+            },
+            "visibility": {},
+            "context_letters": [
+              "E",
+              "D",
+              "F"
+            ],
+            "frame": 1,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "D"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "C"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "No graspable inner wall measured at D. Recheck visible rims []. No pickup attempted. Use take_control for a different grasp."
+          },
+          {
+            "turn": 7,
+            "step": 10,
+            "source": "D",
+            "destination": "C",
+            "cue": "small round mottled silver metal bowl, visibly deep with a raised rim, sitting just below the green bottle",
+            "alternative": "F",
+            "support_cue": null,
+            "contrast": "F is a larger white ceramic plate with three red concentric stripes and a smooth flat center",
+            "uncertain": null,
+            "candidates": {
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.518,
+                "window_px": 9
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2421
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2302
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2302
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2416
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6201,
+                "window_px": 11
+              },
+              "I": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              }
+            },
+            "visibility": {},
+            "context_letters": [
+              "E",
+              "D",
+              "F"
+            ],
+            "frame": 1,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "D"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "C"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "No graspable inner wall measured at D. Recheck visible rims []. No pickup attempted. Use take_control for a different grasp."
+          },
+          {
+            "turn": 10,
+            "step": 10,
+            "source": "D",
+            "destination": "C",
+            "cue": "D is the small deep mottled metal bowl on the table, left of the blue rectangular item and below the green bottle",
+            "alternative": "F",
+            "support_cue": "C is the dark circular stovetop burner set into the white square stove on the table",
+            "contrast": "F is the shallow white plate with red concentric rings, not a bowl",
+            "uncertain": null,
+            "candidates": {
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.518,
+                "window_px": 9
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2421
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2302
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2302
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2416
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6201,
+                "window_px": 11
+              },
+              "I": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              }
+            },
+            "visibility": {},
+            "context_letters": [
+              "E",
+              "D",
+              "F"
+            ],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "D"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "C"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "check source relation. Middle letter and bracketing pair: {'B': ['A', 'G'], 'C': ['A', 'E'], 'D': ['A', 'I'], 'E': ['D', 'F'], 'F': ['E', 'G'], 'G': ['B', 'H']}"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "e05aee20f2464d2c4b8d55c22a6484bd94e56e0c28e284580cfa3908bd4f222a",
+            "schemas_sha256": "3c70550ae210d512ba6bda4a3bafde949c16335ff699dfbc3e83171bf1787a56",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19861,
+            "turn": 1,
+            "total_tokens": 847
+          },
+          {
+            "prompt_sha256": "07be42c54a6edbcfef8bafe42e480d64904c07b8d27c68e586ea5026cdfd98f0",
+            "schemas_sha256": "7999985236d071f4a9450948982f3e334e53e500ff77865e4663b474188688f8",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38423,
+            "turn": 2,
+            "total_tokens": 1923
+          },
+          {
+            "prompt_sha256": "efc8f7bba03297a7a80940f80151c5f5583ec94eef31fa9a99c9b0132e273a21",
+            "schemas_sha256": "7999985236d071f4a9450948982f3e334e53e500ff77865e4663b474188688f8",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 40664,
+            "turn": 3,
+            "total_tokens": 2590
+          },
+          {
+            "prompt_sha256": "efc8f7bba03297a7a80940f80151c5f5583ec94eef31fa9a99c9b0132e273a21",
+            "schemas_sha256": "7999985236d071f4a9450948982f3e334e53e500ff77865e4663b474188688f8",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 43492,
+            "turn": 4,
+            "total_tokens": 3432
+          },
+          {
+            "prompt_sha256": "fd5609f177f3a23255fb8cae8f33caac039913d227c792d340c6a2023bb1e623",
+            "schemas_sha256": "86e86055bd926d7d323718dd9a2ce78110f64fbec6becc5ebde81714f8cea9b6",
+            "tools": [
+              "resume_selection",
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 46408,
+            "turn": 5,
+            "total_tokens": 3699
+          },
+          {
+            "prompt_sha256": "07be42c54a6edbcfef8bafe42e480d64904c07b8d27c68e586ea5026cdfd98f0",
+            "schemas_sha256": "7999985236d071f4a9450948982f3e334e53e500ff77865e4663b474188688f8",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 41148,
+            "turn": 6,
+            "total_tokens": 2691
+          },
+          {
+            "prompt_sha256": "efc8f7bba03297a7a80940f80151c5f5583ec94eef31fa9a99c9b0132e273a21",
+            "schemas_sha256": "7999985236d071f4a9450948982f3e334e53e500ff77865e4663b474188688f8",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 41237,
+            "turn": 7,
+            "total_tokens": 2717
+          },
+          {
+            "prompt_sha256": "efc8f7bba03297a7a80940f80151c5f5583ec94eef31fa9a99c9b0132e273a21",
+            "schemas_sha256": "7999985236d071f4a9450948982f3e334e53e500ff77865e4663b474188688f8",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 43408,
+            "turn": 8,
+            "total_tokens": 3444
+          },
+          {
+            "prompt_sha256": "5be6fcbe33f106018a34cb5d71c790e043012d9bb81a1d94958ba4eda69afff2",
+            "schemas_sha256": "b3f5b3252a8edf6d41d377dec11863ffa08b61c375f827c8b75396a059c670fe",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 46668,
+            "turn": 9,
+            "total_tokens": 3919
+          },
+          {
+            "prompt_sha256": "5be6fcbe33f106018a34cb5d71c790e043012d9bb81a1d94958ba4eda69afff2",
+            "schemas_sha256": "b3f5b3252a8edf6d41d377dec11863ffa08b61c375f827c8b75396a059c670fe",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 46188,
+            "turn": 10,
+            "total_tokens": 3918
+          }
+        ],
+        "tokens_through_request": 2770,
+        "tokens_after_request": 26410,
+        "actions_before_request": 0,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {},
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 5,
+        "other": 3,
+        "observe": 1
+      },
+      "phase_tokens": {
+        "localize": 847,
+        "transfer": 13839,
+        "other": 10575,
+        "observe": 3919
+      }
+    }
+  ],
+  "phase_actions": {},
+  "phase_turns": {
+    "localize": 1,
+    "transfer": 5,
+    "other": 3,
+    "observe": 1
+  },
+  "phase_tokens": {
+    "localize": 847,
+    "transfer": 13839,
+    "other": 10575,
+    "observe": 3919
+  },
+  "required_per_task": 3,
+  "streak_passed": false
+}

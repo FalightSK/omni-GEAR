@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 166 episodes and 2,476,158 tokens. Revision 3120663 passed 12/13 primary attempts. Bowl exited direct control without making a selection. Both new transfer cases remain unused. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 186 episodes and 2,549,657 tokens. Revision 45c45a5 passed 15/15 primary, 3/3 recovery and the target-only control. The second LIBERO holdout stopped at 0/1. Retire libero_goal/1. No policy has attempted Signal Select. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -111,6 +111,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.13** | Reject malformed arguments and inconsistent spatial landings | [offline passed](verification-31.md#checking-the-landing-before-movement) | Clean Ruff, 510 fast tests and [all adaptive checks](evidence/31g/offline.json) across 32 LIBERO and 16 T701 simulations. No actions on either invalid decision. A corrected scripted selection then completed in 21 actions. |
 | **31.14** | Test the shorter spatial choice | [primary 12/13](verification-31.md#returning-from-direct-control) | Luna switched to direct control and stopped before moving the bowl. 35,420 tokens. All 13 outcomes and decision replays agreed. Strict checks passed 12/13 with one stationary front-camera difference. |
 | **31.15** | Offer a return to the current measured choices from direct control | [offline passed](verification-31.md#returning-from-direct-control) | Ruff clean, 520 fast, 10 targeted LIBERO and 4 targeted T701 checks. Returning after a repeated observation used no depth or motion. Corrected placement passed in 21 actions. |
+| **31.16** | Requalify and open the second reserved LIBERO case | [primary 15/15](verification-31.md#missing-source-in-a-held-out-scene) | 3/3 recovery and a successful target-only change. The stove task failed before motion with no measured rim in the menu. 73,499 tokens. 20/20 decision replays and 19/20 strict replays. |
 
 ## Persistent goal
 

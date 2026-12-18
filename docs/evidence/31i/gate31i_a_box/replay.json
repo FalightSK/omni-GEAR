@@ -1,0 +1,161 @@
+[
+  {
+    "recording": "outputs/gate31i_a_box/leg_01",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "t701",
+      "task": "t701_box_on_box",
+      "task_name": "First move the purple box onto the green square, release it, and let it rest there. Then put the orange box on top of the purple box. Release both and leave a stable stack.",
+      "episode": "t701_box_on_box@seed0",
+      "seed": 0,
+      "init_state_index": 0
+    },
+    "recorded_success": true,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 45,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 1,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.001346588134765625
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.005320231119791667
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 6.866455078125e-05
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": true,
+    "replayed_actions": 45,
+    "matched": true,
+    "config_match": true
+  },
+  {
+    "recording": "outputs/gate31i_a_box/leg_02",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "t701",
+      "task": "t701_box_on_box",
+      "task_name": "First move the purple box onto the green square, release it, and let it rest there. Then put the orange box on top of the purple box. Release both and leave a stable stack.",
+      "episode": "t701_box_on_box@seed0/init1",
+      "seed": 0,
+      "init_state_index": 1
+    },
+    "recorded_success": true,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 47,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 1,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.0023956298828125
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.0037740071614583335
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.000125885009765625
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": true,
+    "replayed_actions": 47,
+    "matched": true,
+    "config_match": true
+  },
+  {
+    "recording": "outputs/gate31i_a_box/leg_03",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "t701",
+      "task": "t701_box_on_box",
+      "task_name": "First move the orange box onto the green square, release it, and let it rest there. Then put the purple box on top of the orange box. Release both and leave a stable stack.",
+      "episode": "t701_box_on_box@seed0/init2",
+      "seed": 0,
+      "init_state_index": 2
+    },
+    "recorded_success": true,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 46,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 1,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.0028292338053385415
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.006389617919921875
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.000362396240234375
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 7.62939453125e-06
+      }
+    },
+    "replayed_success": true,
+    "replayed_actions": 46,
+    "matched": true,
+    "config_match": true
+  }
+]

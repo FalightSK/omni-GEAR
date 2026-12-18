@@ -17,7 +17,8 @@ Episodes 57–72 used 159,965 tokens. These trials tested separate revisions, so
 | 106–117 | [Destination selection](verification-31.md#confusing-a-starting-surface-with-a-destination) | 9/12 | — | 36,647 | Primary 9/11. Cheese landed on the butter and Wine stopped after a conflicting depth measurement. Cabinet regression 0/1. |
 | 118–137 | [Separate pickup and placement](verification-31.md#live-results-with-separate-pickup-and-placement-decisions) | 19/20 | — | 50,393 | Primary 15/15, recovery 3/3 and changed target 1/1. The cabinet regression stopped before contact after an occluded comparison. |
 | 138–153 | [Visible comparison choices](verification-31.md#spatial-decision-failure) | 15/16 | — | 58,722 | Primary 12/13. The exposed cabinet passed 3/3, including one confirmed release. |
-| 154-166 | [Switch to direct control](verification-31.md#returning-from-direct-control) | 12/13 | - | 35,420 | Bowl stopped before contact. The four other primary tasks passed all three states. |
+| 154–166 | [Switch to direct control](verification-31.md#returning-from-direct-control) | 12/13 | — | 35,420 | Bowl stopped before contact. The four other primary tasks passed all three states. |
+| 167–186 | [Requalification and stove holdout](verification-31.md#missing-source-in-a-held-out-scene) | 19/20 | — | 73,499 | Primary 15/15, recovery 3/3 and target control 1/1. The stove holdout stopped before pickup, 0/1. |
 
 ## Earlier assisted evaluations
 

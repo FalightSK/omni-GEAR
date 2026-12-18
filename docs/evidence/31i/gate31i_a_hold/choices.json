@@ -1,0 +1,158 @@
+{
+  "revision": "45c45a518514066ff30f67b17d7d811651849af5",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_goal/1",
+      "state": 0,
+      "actions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "verified_images": 4,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "token_budget_exhausted",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 815,
+            "completion_tokens": 32,
+            "total_tokens": 847
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"source\":\"D\",\"destination\":\"C\",\"cue\":\"low round metal bowl with mottled speckled interior, directly beside the stove\",\"contrast\":\"the nearby rival F is a flat white plate with red concentric rim rings, not a deep bowl\",\"under_source\":\"wooden tabletop\",\"alternative\":\"F\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1844,
+            "completion_tokens": 79,
+            "total_tokens": 1923
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"source\":\"D\",\"destination\":\"C\",\"cue\":\"small round silver bowl with visibly mottled dark interior, positioned just left/front of the stove and below the green bottle\",\"contrast\":\"nearby F is a broad shallow white plate with several red concentric rings and a smooth white center\",\"under_source\":\"wood tabletop\",\"alternative\":\"F\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2505,
+            "completion_tokens": 85,
+            "total_tokens": 2590
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "take_control",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3419,
+            "completion_tokens": 13,
+            "total_tokens": 3432
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "resume_selection",
+              "arguments": "{\"frame\":1}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3682,
+            "completion_tokens": 17,
+            "total_tokens": 3699
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"source\":\"D\",\"destination\":\"C\",\"cue\":\"open, shallow silver bowl with mottled speckled metal interior, next to the green bottle\",\"contrast\":\"F is a white shallow plate with multiple thin red rings and a smooth pale center\",\"under_source\":\"wooden tabletop\",\"alternative\":\"F\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2613,
+            "completion_tokens": 78,
+            "total_tokens": 2691
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"source\":\"D\",\"destination\":\"C\",\"cue\":\"small round mottled silver metal bowl, visibly deep with a raised rim, sitting just below the green bottle\",\"contrast\":\"F is a larger white ceramic plate with three red concentric stripes and a smooth flat center\",\"under_source\":\"bare wooden tabletop\",\"alternative\":\"F\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2635,
+            "completion_tokens": 82,
+            "total_tokens": 2717
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "take_control",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3431,
+            "completion_tokens": 13,
+            "total_tokens": 3444
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3907,
+            "completion_tokens": 12,
+            "total_tokens": 3919
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"steps\":[{\"op\":\"pick\",\"arm\":\"robot0\",\"region\":\"D\"},{\"op\":\"place\",\"arm\":\"robot0\",\"region\":\"C\"}],\"grasp\":\"side\",\"cue\":\"D is the small deep mottled metal bowl on the table, left of the blue rectangular item and below the green bottle\",\"alternative\":\"F\",\"contrast\":\"F is the shallow white plate with red concentric rings, not a bowl\",\"support_cue\":\"C is the dark circular stovetop burner set into the white square stove on the table\",\"between\":[\"B\",\"C\"]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3787,
+            "completion_tokens": 131,
+            "total_tokens": 3918
+          }
+        }
+      ]
+    }
+  ]
+}
