@@ -128,7 +128,7 @@ In eight cases the simulator ended on contact with the gripper commanded closed.
 
 ![The robot lifts the requested package but releases it onto another package](evidence/31e/wrong-support.gif)
 
-The same word, ?support?, described the starting surface in one field and the destination geometry in another. Changing the explanation alone also let the same failed proposal pass the duplicate check again. The physical geometry gives a way to flag these conflicts without deciding which object the instruction names.
+The same word, `support`, described the starting surface in one field and the destination geometry in another. Changing the explanation alone also let the same failed proposal pass the duplicate check again. The physical geometry gives a way to flag these conflicts without deciding which object the instruction names.
 
 
 All 12 strict replays matched. The [decision replays](evidence/31e/reproduction.json) used the same 22 calls and reproduced all 348 commands, including the misplaced package.
@@ -158,3 +158,14 @@ The [decision replays](evidence/31f/reproduction.json) reproduced all 686 comman
 The comparison menu now excludes known robot hits. When the model asks for a rim pinch, a small window entirely inside one verified rim counts as a fragment if it is at most half the size in each dimension and the heights agree within 2 mm. A distinct height, partial overlap, multiple possible parent rims or a request for a spatial relation keeps the original candidates available. The driver never substitutes a different grasp point.
 
 The [two scripted corrections](evidence/31f/contrast-checks.json) exercise the 31E and 31F failures. The original 31E regression expected a rejection at the rim check. The new menu caught the repeated crop earlier. The revised test corrects only that comparison first and still requires the driver to refuse the wrong source. On the 31F episode the driver declines the small patch and the occluded rival. Both traces have 4 survey actions, zero actions on each invalid decision, and 31 actions after the final scripted selection. Neither trace counts as a Luna success.
+
+
+## Spatial decision failure
+
+[Revision 92ed6a3](evidence/31g/protocol.json) passed 12 of 13 primary attempts. Wine, Cream Cheese, sorting and stacking each passed three consecutive states. Bowl stopped on state 0. The primary attempts took 23 requests, 488 actions and 47,119 tokens. No new transfer task was opened.
+
+[The Bowl transcript](evidence/31g/gate31g_a_bowl/choices.json) shows the second reply reached 4,096 completion tokens. The arguments were incomplete. The driver performed no action, reported an expired frame and sent the damaged text back to the model. The next prompt cost 6,006 tokens. Luna selected the same source and changed the destination from H to A. The new letter was a 42.6 mm raised ring. The selected placement required a level landing. The red-rimmed plate at H measured 19.0 mm. The robot lifted and released the bowl over the wrong landmark. Too few actions remained for a second transfer.
+
+[The exposed cabinet task](evidence/31g/regression31g_a_cabinet/audit.json) passed all three states for the first time, using 11,603 tokens. States 0 and 2 ended during transport. State 1 confirmed release. All three lacked persistence evidence. These are regressions on a task already used to develop the policy. They cannot earn first-use transfer credit.
+
+All 16 strict replays matched. [Replaying 30 decisions](evidence/31g/reproduction.json) reproduced all 592 actions and all 16 outcomes, including the Bowl failure.

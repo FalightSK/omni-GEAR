@@ -1,0 +1,74 @@
+{
+  "revision": "92ed6a3b6da96d5009d048a2f74eb9205ef24359",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 0,
+      "actions_sha256": "ea8510573c3835b7700cf3a8d3354b6f734ead9d10b8fc39c034cfeb234ecd76",
+      "verified_images": 104,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "insufficient_transfer_budget",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 829,
+            "completion_tokens": 32,
+            "total_tokens": 861
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"E between A and H\",\"destination\":\"H\",\"cue\":\"dark ceramic bowl with mottled gray interior, located directly between the white plate at A and the red-rimmed round dish H; target is the bowl rather than the silver ramekin\",\"contrast\":\"the nearby alternative D is a lighter, finely speckled bowl beside B, while E is the darker black bowl between plate A and dish H\",\"alternative\":\"D\",\"under_source\":\"wood tabletop\",\"} (parameters) 񎍷agaduhan to=functions.manipulate  DYM|DICT 1 1 5 1 |NOT_FINISH_REASON 1 5 |DICT 2 1 1 |NOT_FINISH_REASON 1 5 |DICT 3 1 1 |DICT 4 1 9 |NO_EXTRA_KEYS 1 1 5 1 |DICT 5 1 2 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DICT 6 1 2 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DICT 7 1 5 |DICT 8 0 5 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |INVALID_CONSTRAINT 1 5 1 3 |COMPARE_PROBE 1 2 6 |NOT_FINISH_REASON 1 5 |DICT 9 1 2 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |ENUM 1 5 4 1 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DICT 10 1 1 |NOT_FINISH_REASON 1 5 |DICT 11 1 1 |DICT 12 1 9 |ENUM 1 6 2 4 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DUPLICATE_KEY 1 1 5 1 |NOT_FINISH_REASON 1 5 |ENUM 1 7 2 4 |NOT_FINISH_REASON 1 5 |ENUM 1 7 4 2 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DICT 13 1 1 |DICT 14 1 9 |ENUM 1 14 3 5 |NOT_FINISH_REASON 1 5 |INVALID_CONSTRAINT 1 15 1 3 |COMPARE_PROBE 1 16 6 |NOT_FINISH_REASON 1 5 |DICT 15 1 1 |DICT 16 1 1 |ENUM 1 16 3 2 |NOT_FINISH_REASON 1 5 |DICT 17 1 1 |NOT_FINISH_REASON 1 5 |DICT 18 1 1 |DICT 19 1 8 |ENUM 1 19 2 4 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |INVALID_CONSTRAINT 1 20 1 3 |COMPARE_PROBE 1 21 6 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DICT 22 1 2 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |INVALID_CONSTRAINT 1 23 1 3 |COMPARE_PROBE 1 24 6 |NOT_FINISH_REASON 1 5 |ENUM 1 24 4 1 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |FREE 1 1 41 0 |NO_DUP_KEYS 1 42 1 1 |DICT 23 1 1 |NOT_FINISH_REASON 1 5 |ENUM 1 42 2 2 |NOT_FINISH_REASON 1 5 |ENUM 1 42 3 2 |NOT_FINISH_REASON 1 5 |ENUM 1 42 4 1 |NOT_FINISH_REASON 1 5 |DICT 24 1 1 |DICT 25 1 8 |ENUM 1 25 2 4 |NOT_FINISH_REASON 1 5 |ENUM 1 25 5 1 |NOT_FINISH_REASON 1 5 |ENUM 1 25 6 2 |NOT_FINISH_REASON 1 5 |ENUM 1 25 7 1 |NOT_FINISH_REASON 1 5 |ENUM 1 25 8 2 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |INVALID_CONSTRAINT 1 26 1 3 |COMPARE_PROBE 1 27 6 |NOT_FINISH_REASON 1 5 |ENUM 1 27 3 1 |NOT_FINISH_REASON 1 5 |ENUM 1 27 4 2 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |ENUM 1 27 6 2 |NOT_FINISH_REASON 1 5 |ENUM 1 27 8 5 |NOT_FINISH_REASON 1 5 |ENUM 1 28 5 1 |NOT_FINISH_REASON 1 5 |ENUM 1 28 7 2 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DICT 29 1 4 |ENUM 1 29 4 4 |NOT_FINISH_REASON 1 5 |DICT 30 1 1 |DICT 31 1 1 |NOT_FINISH_REASON 1 5 |ENUM 1 31 2 4 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |FREE 1 1 32 0 |NO_DUP_KEYS 1 33 1 1 |DICT 32 1 1 |NOT_FINISH_REASON 1 5 |ENUM 1 33 3 2 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |ENUM 1 33 7 1 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |FREE 1 1 34 0 |NO_DUP_KEYS 1 35 1 1 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |INVALID_CONSTRAINT 1 35 1 3 |COMPARE_PROBE 1 36 6 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |FREE 1 1 37 0 |NO_DUP_KEYS 1 38 1 1 |DICT 33 1 1 |NOT_FINISH_REASON 1 5 |ENUM 1 38 3 2 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DICT 34 1 1 |NOT_FINISH_REASON 1 5 |ENUM 1 39 3 2 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |ENUM 1 40 4 2 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DICT 35 1 1 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |FREE 1 1 41 0 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |DICT 36 1 1 |NOT_FINISH_REASON 1 5 |ENUM 1 41 3 2 |NOT_FINISH_REASON 1 5 |DICT 37 1 1 |NOT_FINISH_REASON 1 5 |ENUM 1 41 5 2 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DICT 38 1 1 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |FREE 1 1 39 0 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |FREE 1 1 40 0 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |FREE 1 1 41 0 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |ITEM 11 1130 1 3 |GE 1 43 1130 36 |LE 1 44 1130 38 |DUP_KEY 1 1 5 1 |FINISH 1 4 106 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |DUP_KEY 1 1 5 1 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |PARSE_ERROR 1 5 1 4 |DICT 39 1 8 |ENUM 1 45 4 1 |NOT_FINISH_REASON 1 5 |ENUM 1 45 5 1 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |ITEM 9 1314 1 3 |GE 1 46 1314 43 |LE 1 47 1314 45 |DUP_KEY 1 1 5 1 |FINISH 1 4 84 1 4 |NOT_FINISH_REASON 1 5 |DUP_KEY 1 1 5 1 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |PARSE_ERROR 1 5 1 4 |DICT 40 1 1 |NO_EXTRA_KEYS 1 1 5 1 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |ITEM 8 1380 1 3 |GE 1 48 1380 46 |LE 1 49 1380 48 |DUP_KEY 1 1 5 1 |FINISH 1 4 114 1 3 |NOT_FINISH_REASON 1 5 |DUP_KEY 1 1 5 1 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |PARSE_ERROR 1 5 1 4 |DICT 41 1 9 |ENUM 1 50 8 5 |NO_EXTRA_KEYS 1 1 5 1 |NOT_FINISH_REASON 1 5 |ITEM 10 1397 1 3 |GE 1 51 1397 46 |LE 1 52 1397 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 120 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |PARSE_ERROR 1 5 1 4 |DICT 42 1 1 |NOT_FINISH_REASON 1 5 |ITEM 7 1455 1 3 |GE 1 53 1455 43 |LE 1 54 1455 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 115 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |DUP_KEY 1 1 5 1 |NOT_FINISH_REASON 1 5 |DICT 43 1 8 |ENUM 1 55 4 4 |ENUM 1 55 7 4 |NO_EXTRA_KEYS 1 1 5 1 |INVALID_CONSTRAINT 1 56 1 3 |COMPARE_PROBE 1 57 6 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |ITEM 6 1495 1 3 |GE 1 58 1495 43 |LE 1 59 1495 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 135 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |DUP_KEY 1 1 5 1 |NOT_FINISH_REASON 1 5 |DICT 44 1 5 |ENUM 1 60 4 1 |ENUM 1 60 5 1 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |ITEM 5 1547 1 3 |GE 1 61 1547 43 |LE 1 62 1547 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 147 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |ITEM 4 1592 1 3 |GE 1 63 1592 43 |LE 1 64 1592 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 128 1 3 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |ITEM 3 1633 1 3 |GE 1 65 1633 43 |LE 1 66 1633 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 130 1 3 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |DICT 45 1 1 |ITEM 2 1641 1 3 |GE 1 67 1641 43 |LE 1 68 1641 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 138 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |ITEM 1 1650 1 3 |GE 1 69 1650 43 |LE 1 70 1650 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 134 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NO_EXTRA_KEYS 1 1 5 1 |ITEM 0 1659 1 3 |GE 1 71 1659 43 |LE 1 72 1659 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 128 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |ITEM -1 1668 1 3 |GE 1 73 1668 43 |LE 1 74 1668 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 122 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |ITEM -2 1677 1 3 |GE 1 75 1677 43 |LE 1 76 1677 1 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 126 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |ITEM -3 1686 1 3 |GE 1 77 1686 43 |LE 1 78 1686 1 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 131 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |ITEM -4 1695 1 3 |GE 1 79 1695 43 |LE 1 80 1695 1 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 125 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |ITEM -5 1704 1 3 |GE 1 81 1704 43 |LE 1 82 1704 1 50 |DUP_KEY 1 1 5 1 |FINISH 1 4 138 1 3 |NOT_FINISH_REASON 1 5 |NOT_FINISH_REASON 1 5 |NO_EXTRA"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1809,
+            "completion_tokens": 4096,
+            "total_tokens": 5905
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"E between A and H\",\"destination\":\"A\",\"cue\":\"the dark-speckled open bowl at E, between the silver plate A and the red-rimmed dish H\",\"contrast\":\"the closest alternative D is a separate dark-speckled bowl higher-right beside B; E is lower-left of D and directly above the cookies\",\"alternative\":\"D\",\"under_source\":\"wood tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 6006,
+            "completion_tokens": 97,
+            "total_tokens": 6103
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":3,\"source\":\"D between C and G\",\"destination\":\"E\",\"cue\":\"black ceramic bowl with mottled gray interior, on right side of tabletop at D; in agentview it is the right-hand dark bowl currently beside the robot gripper\",\"contrast\":\"the alternative B is the smaller shallow black circular dish centered on the square white platform; D is the standalone bowl on the tabletop\",\"alternative\":\"B\",\"under_source\":\"wood tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 7128,
+            "completion_tokens": 104,
+            "total_tokens": 7232
+          }
+        }
+      ]
+    }
+  ]
+}

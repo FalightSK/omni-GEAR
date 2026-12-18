@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 137 episodes and 2,382,016 tokens. The [latest primary gate](verification-31.md#live-results-with-separate-pickup-and-placement-decisions) passed 15/15 plus 3/3 recovery and the target shift. The exposed cabinet regression stopped before grasp. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 153 episodes and 2,440,738 tokens. Revision 92ed6a3 passed 12/13 primary attempts and the exposed cabinet regression 3/3. An invalid reply and a conflicting landing choice stopped Bowl. Both new transfer cases remain unused. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -107,6 +107,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.9** | Distinguish pickup strategy from final placement | [offline passed](verification-31.md#separating-source-and-destination-decisions) | Ruff clean, 491 fast tests, 30 adaptive LIBERO and 16 T701 checks passed. Three recorded conflicts stopped before contact. Corrected cabinet and wine placements reached native success. Added command and order checks against the public evidence. |
 | **31.10** | Verify separate role choices in live simulation | [primary 15/15](verification-31.md#live-results-with-separate-pickup-and-placement-decisions) | `db1f0bf` passed primary, recovery 3/3 and the target-only check. Cabinet 0/1 after an occluded visual comparison. 50,393 tokens, all 20 action and choice replays matched. Transfer tasks remain unused. |
 | **31.11** | Remove unusable comparison choices | [offline passed](verification-31.md#invalid-comparisons) | Ruff clean, 496 fast tests. All 32 distinct LIBERO and 17 T701 checks passed after updating the earlier rejection assertion. Includes two nine-episode offline pairing rehearsals. Both cabinet sequences rejected the invalid proposals without movement and completed after scripted corrections. |
+| **31.12** | Test visible comparison choices | [primary 12/13](verification-31.md#spatial-decision-failure) | Cabinet 3/3 on an exposed task. The next Bowl decision named the wrong landmark after a truncated reply. 58,722 tokens. All 16 command replays matched. |
 
 ## Persistent goal
 
