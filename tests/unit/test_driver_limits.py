@@ -382,6 +382,7 @@ def test_selection_sends_only_evidence_for_the_current_decision():
     ctx.context_pixels = {"A": (12, 15)}
     spatial, _ = driver._selection_context(ctx, "place the packet", history, tools)
     assert "enclosing edges" in spatial[0]["content"] and "direct support" in spatial[0]["content"]
+    assert "3D shape" in spatial[0]["content"] and "support_cue" in spatial[0]["content"]
     assert "enclosing edges" not in ready[0]["content"]
     ctx.direct_control = True
     assert driver._selection_context(ctx, "place the packet", history, tools) == (history, tools)

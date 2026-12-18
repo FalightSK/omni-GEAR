@@ -463,3 +463,15 @@ Impact. An optional depth diagnostic preserves both heights. Additional measurem
 Decision. Before a top-down container transfer, consider low objects with similar visible widths or heights for one close-up. Verify a destination rim narrower than the gripper travel in a wider window with the same aim.
 Why. Two differently shaped packages looked alike at a distance. A fragment of one basket also produced an off-center fit.
 Impact. The model sees a fresh letter and a possible rival. Only overlapping walls at consistent height can qualify an off-center destination. A blocked approach ends when retreat and a new transfer cannot fit. The same camera, depth and action budgets apply.
+
+## D-077 - Preserve visible alternatives and measure tilted rims
+
+Decision. For a partially covered raised surface with a visually similar alternative, move the empty hand away from its measured center before comparing supports. Check a sloping rim in two depth windows before using it for contact.
+Why. A fixed inspection direction covered the intended source. The exposed bowl rested at an angle and its highest points alone did not describe its full rim.
+Impact. One survey expires all prior letters. An optional `tilted_ring` measurement preserves the physical high point. Return to the previous view counts against the restart estimate. The agent still chooses the object.
+
+## D-078 - Cap paid episodes across the whole verification gate
+
+Decision. Reserve one SOL slot inside the gate ceiling. Only an uninterrupted prefix of confirmed Luna successes can pause for budget and resume after approval with the same settings and evidence.
+Why. A failure can leave fewer than 13 approved episodes. A completed prefix has useful evidence but cannot establish the full streak.
+Impact. A budget pause exits with status 3, without triggering SOL. Verify the source, runtime, ordered episode identities, results and usage before another request. Invalid or missing usage stops the gate.

@@ -111,6 +111,49 @@ def test_raised_ring_requires_a_depression_and_surrounding_wall():
     assert detect(ridge & (x > 0) & (y > 0)) is None
 
 
+@pytest.mark.parametrize("slope", [(-0.29, 0.03), (0.0, 0.25), (0.30, 0.0), (-0.17, 0.13)])
+def test_tilted_ring_needs_a_consistent_plane_around_a_depression(slope):
+    import numpy as np
+
+    from environments.libero.backend import _tilted_ring
+
+    x, y = np.mgrid[-0.1:0.101:0.005, -0.1:0.101:0.005].reshape(2, -1)
+    radius = np.hypot(x, y)
+    inside = radius < 0.051
+    level = np.where(inside, 0.04 + 0.045 * (radius / 0.05)**3, 0)
+    tilted = level + inside * (slope[0]*x + slope[1]*y)
+
+    def fit(z):
+        return _tilted_ring(np.stack([x, y, z]), [0, 0, 0.04])
+
+    ring = fit(tilted)
+    assert ring["slope_xy"] == pytest.approx(slope, abs=0.018)
+    assert ring["radius_m"] == pytest.approx(0.05, abs=0.004)
+    assert ring["top_z"] == pytest.approx(tilted.max(), abs=0.00001)
+    assert ring["level_z"] == pytest.approx(0.085, abs=0.004)
+    assert fit(level) is None
+    assert fit(np.where(x > 0, tilted, 0)) is None
+    assert fit(np.where(radius < 0.01, 0.12, tilted)) is None
+    assert fit(np.where(inside, 0.07 + slope[0]*x + slope[1]*y, 0)) is None
+    assert fit(np.where((x > 0.025) & (y > 0.025), tilted + 0.03, tilted)) is None
+
+
+def test_tilted_contact_needs_matching_slopes_and_uses_local_wall_height():
+    from driver.grounding import recessed_contact
+
+    ring = dict(center_xy=[0, 0], radius_m=0.05, base_z=0.04, level_z=0.085, top_z=0.10,
+                slope_xy=[0.30, 0], observed_y_m=[0.10, 0.12])
+    sample = dict(tilted_ring=ring, step=4, camera="birdview", outcome="completed", center_3d=[0, 0, 0.04])
+
+    def check(**updates):
+        return recessed_contact(sample, dict(sample, tilted_ring=dict(ring, **updates)), 0, 0.08, 0)
+
+    assert check()["contact_xyz"] == pytest.approx([0, 0.031, 0.065])
+    for change in (dict(level_z=0.09), dict(level_z=None), dict(slope_xy=[-0.3, 0]),
+                   dict(slope_xy=None), dict(slope_xy=[0.3, float("nan")]), dict(observed_y_m=[0.03, 0.04])):
+        assert check(**change) is None
+
+
 def test_recessed_ring_must_have_an_inner_ridge_and_a_separate_boundary():
     import numpy as np
 
@@ -174,6 +217,63 @@ def test_repeated_texture_only_adds_a_new_distinct_region():
     peer = _textured_peer(frame, known)
     assert peer == (66, 76, 19)
     assert _textured_peer(frame, known + [peer]) is None
+
+
+def test_repeated_texture_accepts_small_changes_but_not_a_smooth_lookalike():
+    import numpy as np
+
+    from driver.grounding import _textured_peer
+
+    rng = np.random.default_rng(19)
+    x, y = np.mgrid[-6:7, -6:7]
+    surface = 120 + 35*np.sign(x + y*0.35) + 30*np.sign(y - 2)
+    frame = np.full((100, 100), 120, dtype=np.uint8)
+    for r, c in ((22, 18), (70, 60)):
+        frame[r:r+13, c:c+13] = np.clip(surface + rng.normal(0, 42, (13, 13)), 0, 255)
+    known = [(24, 28, 19)]
+    assert _textured_peer(frame, known) == (66, 76, 19)
+    frame[70:83, 60:73] = surface
+    assert _textured_peer(frame, known) is None
+
+
+def test_survey_requires_another_patch_like_the_one_partially_obscured():
+    import base64
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    from driver.grounding import has_textured_peer
+
+    frame = np.full((256, 256), 80, dtype=np.uint8)
+    frame[22:35, 18:31] = np.random.default_rng(1).integers(0, 220, size=(13, 13))
+    box = dict(x0=14, x1=34, y0=18, y1=38)
+
+    def encode():
+        buff = io.BytesIO()
+        Image.fromarray(frame).save(buff, format="PNG")
+        return base64.b64encode(buff.getvalue()).decode()
+
+    assert not has_textured_peer(None, box)
+    assert not has_textured_peer(encode(), box)
+    frame[70:83, 60:73] = frame[22:35, 18:31] + 20
+    assert has_textured_peer(encode(), box)
+    # A match elsewhere in the image should never move the arm for an unrelated region.
+    assert not has_textured_peer(encode(), dict(x0=90, x1=110, y0=50, y1=70))
+
+
+def test_clear_partial_arm_occlusion_in_the_direction_away_from_the_measured_surface():
+    from driver.grounding import edge_survey_direction
+
+    sample = dict(step=8, center_3d=[0.2, 0.25, 0.04], closest_on_robot=True, center_on_robot=False,
+                  camera="birdview", outcome="completed")
+    assert edge_survey_direction(sample, [0, 0.07, 0.4], 0, 8) == "-Y"
+    assert edge_survey_direction(sample, [0, 0.35, 0.4], 0, 8) == "+Y"
+    for change in (dict(step=7), dict(camera="other"), dict(outcome="partial"), dict(center_on_robot=True),
+                   dict(closest_on_robot=False), dict(center_3d=[0.24, 0, 0]), dict(center_3d=[0, 0, 0.6])):
+        assert edge_survey_direction(dict(sample, **change), [0, 0.07, 0.4], 0, 8) is None
+    assert edge_survey_direction(sample, None, 0, 8) is None
+    assert edge_survey_direction(sample, [0, 0, 0.4], None, 8) is None
 
 
 async def test_visual_index_maps_bounded_windows_and_rejects_expired_tags():

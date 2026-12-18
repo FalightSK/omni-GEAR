@@ -86,6 +86,49 @@ def _raised_ring(points, aim):
             "top_z": round(float(top), 5)}
 
 
+def _tilted_ring(points, center):
+    """Fit a sloping rim around a depression, preserving world height for clearance."""
+    if points.shape[1] < 100 or not np.isfinite(points).all():
+        return None
+    xy, z = points[:2].T, points[2]
+    if center[2] - z.min() < 0.025 or not 0.025 <= z.max() - center[2] < 0.10:
+        return None
+    offset = xy - center[:2]
+    sectors = np.floor(np.arctan2(offset[:, 1], offset[:, 0]) * 6 / np.pi).astype(int) % 12
+    # The highest sample in every sector must belong to one sloped ridge.
+    if np.unique(sectors).size < 12:
+        return None
+    peaks = np.array([np.argmax(np.where(sectors == k, z, -np.inf)) for k in range(12)])
+    if np.min(z[peaks]) - center[2] < 0.015:
+        return None
+    design = np.column_stack((offset[peaks], np.ones(12)))
+    plane, _, rank, _ = np.linalg.lstsq(design, z[peaks], rcond=None)
+    if (rank < 3 or not 0.10 <= np.linalg.norm(plane[:2]) <= 0.50
+            or np.max(np.abs(design @ plane - z[peaks])) > 0.006):
+        return None
+    # Level only the sensor patch for the circularity test. Keep the real
+    # ridge height and local bottom in the result.
+    local = z >= center[2] - 0.012
+    leveled = points[:, local].copy()
+    leveled[2] -= offset[local] @ plane[:2]
+    ring = _raised_ring(leveled, center[:2])
+    if not ring:
+        return None
+    origin = np.asarray(ring["center_xy"])
+    radius = ring["radius_m"]
+    radial_error = np.linalg.norm(xy[peaks] - origin, axis=1) - radius
+    if (np.max(np.abs(radial_error)) > 0.25 * radius
+            or np.linalg.norm(origin - center[:2]) > 0.4 * radius):
+        return None
+    strip = xy[np.abs(xy[:, 0] - origin[0]) < 0.018, 1] - origin[1]
+    return {
+        **ring, "base_z": round(float(z[local].min()), 5), "top_z": round(float(z.max()), 5),
+        "level_z": round(float(plane[2] + (origin - center[:2]) @ plane[:2]), 5),
+        "slope_xy": plane[:2].round(5).tolist(),
+        "observed_y_m": [round(float((s * strip).max(initial=0)), 5) for s in (-1, 1)],
+    }
+
+
 def _recessed_ring(points, center):
     """Find the first continuous rim inside a taller, separate boundary.
 
@@ -773,6 +816,8 @@ class LiberoBackend:
             ring = _raised_ring(pw_f, center_3d[:2])
             if ring:
                 result["raised_ring"] = ring
+            elif tilted := _tilted_ring(pw_f, center_3d):
+                result["tilted_ring"] = tilted
             if self._surface_z is not None and center_3d[2] - self._surface_z >= 0.06:
                 inner = _recessed_ring(pw_f, center_3d)
                 if inner:

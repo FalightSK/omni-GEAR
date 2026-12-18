@@ -16,7 +16,9 @@
 | 34–36 | [19G · Butter](verification-19g.md) | 1/2 | 1/1 | 22,922 | Luna succeeded on state 0 and approached a pudding box on state 1 |
 | 37–38 | [19H · Bowl on a ramekin](verification-19h.md) | 0/1 | 0/1 | 22,058 | The hand obscured one of two bowls during inspection |
 
-Each fraction counts native successes among attempted episodes. Skipped episodes have no score. The policy changed between checks. The SOL diagnostics use selected states and never count toward a Luna streak.
+[Full paid episode ledger (CSV)](evidence/paid-episodes.csv) · [T701-HT scripted baseline and recording](testing.md#two-arm-sensor-baseline)
+
+Each fraction counts native successes among attempted episodes. Skipped episodes have no score. The policy changed between checks. The SOL diagnostics use selected states and never count toward a Luna streak. In the ledger, `summary` and `leg` identify the source report and its one-based episode number. A release action records a gripper command. Check the measured opening and final view before inferring release. Runs without motion have no mean simulator time.
 
 ## Original campaign
 

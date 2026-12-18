@@ -14,6 +14,16 @@ def context():
     return driver._DriverContext(None, [], lambda _: None, current_ee_pos=[0, 0, 0.3])
 
 
+def test_restart_reserves_return_to_clear_view_at_per_axis_limits():
+    origin = (0.1, 0.2, 0.3)
+    now = (-0.11, 0.085, 0.23)
+    assert Recovery.retreat_cost(None, now, None) == 1
+    assert Recovery.retreat_cost(now, now, None) == 1
+    assert Recovery.retreat_cost(origin, now, None) == 5
+    assert Recovery.retreat_cost(origin, now, [0.03, 0.01, 0.03]) == 12
+    assert Recovery.retreat_cost(origin, now, [0.03, 0, 0.03]) == float("inf")
+
+
 async def test_repeat_close_and_low_budget():
     ctx = context()
     ctx.recovery.failed_close(ctx.current_ee_pos, [1, 0, 0, 0])

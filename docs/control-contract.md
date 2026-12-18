@@ -113,6 +113,12 @@ The optional `read_depth` diagnostic `recessed_ring` describes a hollow surface 
 
 The single-arm driver compares the same aim in two current overhead windows before using the interior wall. It estimates opening from slide separation and closure ratio and leaves room for the finger body and servo error. Conflicting fits or insufficient space block this grasp. A recessed rim is geometric evidence only. It supplies no object identity.
 
+### Tilted rims
+
+When a horizontal fit fails, an optional `tilted_ring` describes a sloping ridge around a depression. The depth adapter fits the peaks in twelve angular sectors to a plane and checks circular support after leveling the measured points. The original sensor positions and elevations stay in the world frame.
+
+`top_z` is the measured maximum, `base_z` the local low point, and `level_z` the plane height at `center_xy`. The dimensionless `slope_xy` components give rise per meter along world X and Y. The remaining fields use the same units as `recessed_ring`. The driver requires two same-step windows to agree on center, radius, slope and heights. It uses the predicted wall elevation on the closing axis and keeps the measured maximum for clearance. An absent or conflicting fit cannot authorize this grasp.
+
 ## Frozen v1.3 additions (D-024 bootstrap grounding, D-025 references)
 
 ### `read_reference` tool (only when a reference is configured)

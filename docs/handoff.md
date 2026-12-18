@@ -6,6 +6,8 @@ Start with the [progress tracker](plan.md#progress-tracker), [verification repor
 
 The [latest paid check](verification-19h.md) used `libero_spatial/5`. Both models failed on state 0 and all 16 actions replayed. This task, [butter](verification-19g.md), [the drawer](verification-19f.md), [the bowl on a package](verification-19e.md) and [the center bowl](verification-19d.md) are exposed. Check the [tracker](plan.md#progress-tracker) for the next reservation and episode allowance.
 
+The [Step 19I protocol](testing.md#step-19i-preregistration) reserves one of the 11 remaining slots for the conditional SOL check. If the gate reaches its ceiling after ten Luna successes, retain its output directory. A [capped resume](testing.md#episode-ceiling) requires a larger approved allowance.
+
 ## Invariants
 
 - Use camera images, robot state and measured depth. The model assigns identities. Geometry may block unsafe or unsupported actions. Native task success is an evaluator result.

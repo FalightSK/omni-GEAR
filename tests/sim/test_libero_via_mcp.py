@@ -708,6 +708,34 @@ def test_gripper_latches_after_explicit_command():
         backend.close()
 
 
+def test_supported_rim_windows():
+    """Separate the local vessel wall from visible table in two sensor windows."""
+    from control.controller import validate_action
+    from environments.registry import load_episode
+
+    bundle = load_episode("libero", "libero_spatial/5", seed=0, init_state_index=0)
+    backend = bundle.backend
+    try:
+        current = backend.observe().proprio["arms"]
+        for dy, dz in ((-0.05, 0.05), (-0.05, 0.05), (-0.05, 0.02), (-0.02, 0.0)):
+            command = {"robot0": {"delta_pos": [0, dy, dz], "gripper": 0.0}}
+            backend.execute(validate_action({"arms": command}, bundle.control_profile, current))
+            current = backend.observe().proprio["arms"]
+        rings = []
+        for r in (10, 13):
+            box = dict(x0=159-r, x1=159+r, y0=128-r, y1=128+r)
+            patch = backend.depth_query("birdview", box)
+            assert not patch["center_on_robot"] and not patch["closest_on_robot"]
+            assert patch["center_3d"][2] > patch["full_min_z"] + 0.025
+            ring = patch.get("tilted_ring")
+            assert ring and 0.04 < ring["radius_m"] < 0.06, (r, ring, patch["center_3d"])
+            assert 0.04 < ring["top_z"] - ring["base_z"] < 0.08
+            rings.append(ring)
+        assert rings[0]["center_xy"] == pytest.approx(rings[1]["center_xy"], abs=0.008)
+    finally:
+        backend.close()
+
+
 async def test_lift_allows_carry_without_another_depth_request(tmp_path):
     """Step 18 regression. Only the approach comes from the recorded policy."""
     from driver import llm_agent as driver
@@ -927,7 +955,7 @@ async def test_local_height_of_raised_object(tmp_path, state):
 @pytest.mark.parametrize("task", [
     "libero_object/1", "libero_object/4", "libero_object/2", "libero_object/3",
     "libero_90/27", "libero_spatial/0", "libero_spatial/1", "libero_spatial/2", "libero_object/5",
-    "libero_spatial/3", "libero_spatial/4", "libero_object/6",
+    "libero_spatial/3", "libero_spatial/4", "libero_object/6", "libero_spatial/5",
 ])
 async def test_indexed_transfer(tmp_path, state, task):
     """Scripted RGB candidate choices for development, never sent to the live policy."""
@@ -969,6 +997,11 @@ async def test_indexed_transfer_failed_source(tmp_path, retry):
 async def test_indexed_transfer_blocked_descent(tmp_path):
     """Reproduce the exposed package error. Never close on an obstructed approach."""
     await _indexed_transfer(tmp_path, 1, "libero_object/6", False, retry="blocked")
+
+
+async def test_indexed_transfer_stalled_contact(tmp_path):
+    """Replay the choice of the wrong support and expect an open-hand stop."""
+    await _indexed_transfer(tmp_path, 0, "libero_spatial/5", False, retry="stall")
 
 
 async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reconsider=False,
@@ -1018,7 +1051,7 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                                      if part.get("text", "").startswith("Wrist detail"))
                         photo = parts[label + 1]["image_url"]["url"].split(",", 1)[1]
                         (tmp_path / "label.png").write_bytes(base64.b64decode(photo))
-                    if task == "libero_spatial/3":
+                    if task in ("libero_spatial/3", "libero_spatial/5"):
                         assert images == ["agentview", "Birdview candidates"]
                         front = messages[-1]["content"][1]["image_url"]["url"].split(",", 1)[1]
                         (tmp_path / "context.png").write_bytes(base64.b64decode(front))
@@ -1066,6 +1099,7 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
             if task == "libero_90/27" and not side:
                 # The first overhead window intersects the wrist. Reveal the
                 # occluded region, discard old letters and make a new decision.
+                assert not ctx.surveyed and not ctx.recovery.events["edge_survey"]
                 stale = dict(source=nearest(137, 135), destination=nearest(85, 146), inclined=True)
                 rivals = driver._competitors(ctx, stale["source"], stale["destination"])
                 if rivals:
@@ -1091,6 +1125,8 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                     "between": [nearest(156, 128), nearest(158, 166)],
                 }
             elif task == "libero_spatial/1":
+                # Clearing the unrelated stove would cover the bowl at the right.
+                assert not ctx.recovery.events["edge_survey"]
                 request = {"source": nearest(175, 129), "destination": nearest(156, 167)}
             elif task == "libero_object/6":
                 packet, carton = nearest(103, 136), nearest(107, 159)
@@ -1108,6 +1144,31 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 if retry == "blocked":
                     request.update(source=carton, alternative=packet,
                                    cue="brown rectangular package", contrast="small orange packet")
+                ctx.turns = 2
+                ctx.messages.append({"role": "assistant", "tool_calls": [{
+                    "id": "move", "type": "function", "function": {
+                        "name": "transfer", "arguments": json.dumps(request)
+                    }
+                }]})
+            elif task == "libero_spatial/5":
+                request = {
+                    "source": nearest(159, 128), "destination": nearest(155, 168),
+                    "cue": "rear bowl over a round support",
+                    "alternative": nearest(134, 167), "contrast": "front bowl over a square support",
+                    "support_cue": "vertical ribs on the dish beneath the bowl",
+                }
+                if retry == "stall":
+                    request.update(source=request["alternative"], alternative=request["source"],
+                                   cue="front bowl", contrast="rear bowl on ribbed dish",
+                                   support_cue="checker pattern underneath")
+                else:
+                    assert len({request[k] for k in ("source", "alternative", "destination")}) == 3
+                    assert {request["source"], request["alternative"]} <= ctx.context_pixels.keys(), (
+                        request, ctx.context_pixels, json.dumps(ctx.measured_candidates),
+                        json.dumps([e for e in events if e["type"] == "edge_survey"]),
+                    )
+                    assert ctx.recovery.events["edge_survey"] == 1 and 0 < ctx.actions <= 5
+                    assert ctx.grounding.step > next(e["step"] for e in events if e["type"] == "edge_survey")
                 ctx.turns = 2
                 ctx.messages.append({"role": "assistant", "tool_calls": [{
                     "id": "move", "type": "function", "function": {
@@ -1224,6 +1285,12 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 u, v = (box["x0"] + box["x1"]) // 2, (box["y0"] + box["y1"]) // 2
                 ctx.visual_regions[request["destination"]] = dict(x0=u-2, y0=v-2, x1=u+2, y1=v+2)
             stopped = await driver._handle_transfer(ctx, "move", request)
+            if retry == "stall":
+                assert ctx.action_history and all(a["gripper"] == 0 for a in ctx.action_history)
+                assert not any(e.get("phase") == "close" for e in events)
+                assert any(e["type"] == "approach_stop" for e in events)
+                assert stopped and ctx.recovery.stop_reason == "insufficient_transfer_budget"
+                return
             if task == "libero_object/6":
                 if retry == "blocked":
                     assert ctx.action_history and all(a["gripper"] == 0 for a in ctx.action_history)
@@ -1239,9 +1306,10 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 check_budget()
                 ctx.turns += 1
                 await driver._handle_transfer(ctx, "confirm", request)
-            if task == "libero_spatial/4":
+            if task in ("libero_spatial/4", "libero_spatial/5"):
                 checks = [e for e in events if e["type"] == "recess_check"]
-                assert len(checks) == 1 and checks[0]["contact"], (
+                expected = "tilted_ring" if task == "libero_spatial/5" else "recessed_ring"
+                assert len(checks) == 1 and checks[0]["kind"] == expected and checks[0]["contact"], (
                     json.dumps(checks), [e for e in events if e["type"] == "selection_deferred"]
                 )
             if task == "libero_spatial/2" and ctx.recovery.events["occlusion_survey"]:
@@ -1255,7 +1323,7 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
             report = next(m["content"] for m in reversed(ctx.messages) if m["role"] == "tool")
             choices = [e for e in events if e["type"] == "grasp_choice"]
             checks = [e for e in events if e["type"] in (
-                "route", "wrist_depth_lift", "carry_check", "approach_stop", "rim_check"
+                "route", "wrist_depth_lift", "carry_check", "approach_stop", "rim_check", "recess_check"
             )]
             assert status["backend"]["success"], (
                 json.dumps(checks), report, choices, request, json.dumps(ctx.measured_candidates)

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from cli.envfile import load_env_file
+from cli.streak import checkpoint, gate_signature, resume_capped, verified_luna
 from driver.evaluation import selection_audit
 from environments.registry import load_episode
 from recording.artifacts import RESULT_SCHEMA_VERSION, RecordingSink, write_json_atomic
@@ -286,7 +287,11 @@ LIBERO_THREE_SCENES = ("libero_spatial/0", "libero_object/1", "libero_90/27")
 def cmd_bench(args: argparse.Namespace) -> int:
     """D-054/roadmap: the GPT-GEAR-style aggregate — N legs across tasks, one report."""
     out_root = Path(args.out_root)
-    if out_root.exists():
+    if args.max_episodes is not None and (not args.verify_sol or not 2 <= args.max_episodes <= 13):
+        raise SystemExit("--max-episodes requires --verify-sol and a total of 2 through 13 including SOL")
+    if args.resume_capped and args.max_episodes is None:
+        raise SystemExit("--resume-capped needs an explicitly increased --max-episodes")
+    if out_root.exists() and not args.resume_capped:
         print(f"error: output root must not already exist: {out_root}", file=sys.stderr)
         return 2
     task_list = (
@@ -316,13 +321,22 @@ def cmd_bench(args: argparse.Namespace) -> int:
         ):
             raise SystemExit("--verify-sol requires the frozen four-task Luna protocol in docs/testing.md")
         args.episode_tokens = 75000
-    out_root.mkdir(parents=True)
-
-    legs = []
+    signature = gate_signature(args) if args.max_episodes else None
+    if args.resume_capped:
+        legs = resume_capped(out_root, args, task_list, signature)
+    else:
+        out_root.mkdir(parents=True)
+        legs = []
+    # Reserve the diagnostic before launching any Luna episode. The limit
+    # includes prior successful episodes when an approved streak resumes.
+    primary_limit = args.max_episodes - 1 if args.max_episodes else len(task_list) * args.legs
+    success = True
     leg_idx = 0
     for task_name in task_list:
         for i in range(1, args.legs + 1):
             leg_idx += 1
+            if leg_idx <= len(legs) or leg_idx > primary_limit:
+                continue
             leg_dir = (
                 out_root / f"leg_{leg_idx:02d}"
                 if len(task_list) == 1
@@ -386,6 +400,9 @@ def cmd_bench(args: argparse.Namespace) -> int:
                     "phase_tokens": metrics.get("phase_tokens"),
                 }
             )
+            if args.verify_sol and not verified_luna(legs[-1]):
+                legs[-1]["native_success"] = result.get("success")
+                legs[-1]["success"] = success = False
             print(
                 f"    leg {leg_idx}: success={legs[-1]['success']} stop={legs[-1]['stop_reason']}"
                 f" acts={acts} native={native}",
@@ -415,6 +432,14 @@ def cmd_bench(args: argparse.Namespace) -> int:
     if args.require_streak:
         aggregate["required_per_task"] = args.legs
         aggregate["streak_passed"] = aggregate["successes"] == len(task_list) * args.legs
+    if args.max_episodes:
+        aggregate["max_episodes"] = args.max_episodes
+        if success and not aggregate["streak_passed"]:
+            aggregate["budget_pause"] = checkpoint(out_root, signature, legs, args.max_episodes)
+            aggregate["sol_check"] = {"skipped": "episode ceiling reached before failure or 12/12"}
+            write_json_atomic(out_root / "bench_summary.json", aggregate)
+            print(f"Paused after {len(legs)} Luna successes at the episode ceiling. Gate incomplete.")
+            return 3
     write_json_atomic(out_root / "bench_summary.json", aggregate)
 
     if args.verify_sol:
@@ -427,12 +452,8 @@ def cmd_bench(args: argparse.Namespace) -> int:
 def _verify_sol(args, aggregate, root):
     """One separate check. Never feed SOL outcomes back into Luna's native streak."""
     legs = aggregate["legs_detail"]
-    for leg in legs:
-        reason = leg.get("stop_reason") or ""
-        if (not leg["identity_ok"] or leg["model_used"] != "gpt-6-luna"
-                or not leg["total_tokens"] or leg["total_tokens"] > 75000
-                or reason.startswith(("chat_http_", "episode_failed", "token_usage_unavailable"))):
-            return {"skipped": "unverified Luna run or infrastructure failure"}
+    if not all(verified_luna(leg) for leg in legs):
+        return {"skipped": "unverified Luna run or infrastructure failure"}
     passed = aggregate["streak_passed"]
     target = legs[0] if passed else legs[-1]
     check = argparse.Namespace(**vars(args))
@@ -442,6 +463,8 @@ def _verify_sol(args, aggregate, root):
     check.model, check.episode_tokens, check.legs = "gpt-6.1-sol", 150000, 1
     check.out_root = str(root / "sol")
     check.verify_sol = False
+    check.max_episodes = None
+    check.resume_capped = False
     cmd_bench(check)
     report = json.loads((root / "sol" / "bench_summary.json").read_text(encoding="utf-8"))
     return {
@@ -717,6 +740,10 @@ def build_parser() -> argparse.ArgumentParser:
                          help="Advance initial states and stop on the first unconfirmed native success")
     p_bench.add_argument("--verify-sol", action="store_true",
                          help="Run one separate SOL episode after Luna passes 12/12 or fails a state")
+    p_bench.add_argument("--max-episodes", type=int, default=None,
+                         help="Ceiling for the whole --verify-sol gate, including one reserved SOL episode")
+    p_bench.add_argument("--resume-capped", action="store_true",
+                         help="Continue an unchanged budget-paused gate with a larger approved ceiling")
     p_bench.add_argument("--legs", type=int, default=3)
     p_bench.add_argument("--seed", type=int, default=0)
     p_bench.add_argument("--init-state-index", type=int, default=0)

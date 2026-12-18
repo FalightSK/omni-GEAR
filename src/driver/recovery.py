@@ -30,6 +30,19 @@ class Recovery:
         self.rejected_at = step
         return False
 
+    @staticmethod
+    def retreat_cost(vantage, current, bounds):
+        """Minimum actions to recover the previous clear view after a blocked approach."""
+        if not vantage:
+            return 1
+        steps = [1]
+        for a, b, limit in zip(vantage, current, bounds or [0.05] * 3, strict=True):
+            if a != b:
+                if limit <= 0:
+                    return math.inf
+                steps.append(math.ceil(abs(a - b) / min(0.05, limit)))
+        return max(steps)
+
     def fits(self, grasp, container, *, reserve=0):
         # Lower end of observed successful transfers, after the survey.
         minimum = (25 if container else 32) if grasp == "side" else (31 if container else 25)

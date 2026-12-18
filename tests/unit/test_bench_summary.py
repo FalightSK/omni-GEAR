@@ -200,6 +200,113 @@ def test_conditional_sol_is_separate_and_only_once(tmp_path, monkeypatch, failur
     assert report["sol_check"]["leg"]["success"]
 
 
+@pytest.fixture
+def capped_gate(tmp_path, monkeypatch):
+    seen = []
+    root = tmp_path / "gate"
+    failure_at = []
+
+    def run(args, out):
+        seen.append((args.model, args.task, args.init_state_index))
+        out.mkdir()
+        identity = dict(task=args.task, init_state_index=args.init_state_index, seed=args.seed)
+        result = dict(identity=identity, success=len(seen) not in failure_at)
+        (out / "result.json").write_text(json.dumps(result))
+        metrics = dict(total_tokens=2000, model=args.model)
+        (out / "driver_metrics.json").write_text(json.dumps(metrics))
+        return result
+
+    monkeypatch.setattr(main, "_drive_leg", run)
+    monkeypatch.setenv("PAI_LLM_EPISODE_TOKENS", "75000")
+    monkeypatch.setenv("PAI_LLM_IMAGE_WINDOW", "1")
+    monkeypatch.delenv("PAI_LLM_PROVIDER_PREFIX", raising=False)
+
+    def drive(limit, resume=False):
+        args = main.build_parser().parse_args([
+            "bench", "--out-root", str(root), "--env", "libero", "--depth-images", "--model", "gpt-6-luna",
+            "--tasks", ",".join(["holdout", *main.LIBERO_THREE_SCENES]), "--require-streak", "--verify-sol",
+            "--max-model-actions", "40", "--max-wall-seconds", "180", "--max-episodes", str(limit),
+            *(["--resume-capped"] if resume else []),
+        ])
+        return main.cmd_bench(args)
+
+    return root, drive, seen, failure_at
+
+
+@pytest.mark.parametrize("failure", [None, 1, 10, 11, 12])
+def test_aggregate_limit_reserves_one_diagnostic_and_never_repeats_luna(capped_gate, failure):
+    root, drive, seen, failure_at = capped_gate
+    failure_at.append(failure)
+    result = drive(11)
+    if failure is None or failure > 10:
+        assert result == 3 and len(seen) == 10
+        report = json.loads((root / "bench_summary.json").read_text())
+        assert report["streak_passed"] is False and report["legs"] == 10
+        assert "skipped" in report["sol_check"]
+        assert all(model == "gpt-6-luna" for model, *_ in seen)
+        result = drive(13, True)
+    assert result == int(failure is not None)
+    report = json.loads((root / "bench_summary.json").read_text())
+    assert "budget_pause" not in report
+    assert report["streak_passed"] is (failure is None)
+    assert report["legs"] == (failure or 12)
+    expected = [(task, i) for task in ("holdout", *main.LIBERO_THREE_SCENES) for i in range(3)]
+    assert seen[:-1] == [("gpt-6-luna", *pair) for pair in expected[:failure]]
+    assert seen[-1] == ("gpt-6.1-sol", *expected[failure-1 if failure else 0])
+    with pytest.raises(SystemExit):
+        drive(13, True)
+    assert len(seen) == (failure or 12) + 1
+
+
+@pytest.mark.parametrize("change", ["receipt", "runtime", "extra", "same_limit", "leg", "code"])
+def test_capped_resume_rejects_drift_before_spending(capped_gate, monkeypatch, change):
+    root, drive, seen, _ = capped_gate
+    assert drive(3) == 3 and len(seen) == 2
+    if change == "receipt":
+        (root / "holdout_leg_01" / "result.json").write_text("{}")
+    elif change == "runtime":
+        monkeypatch.setenv("PAI_LLM_MAX_TOKENS", "10001")
+    elif change == "extra":
+        (root / "unexpected_episode").mkdir()
+    elif change == "leg":
+        path = root / "bench_summary.json"
+        report = json.loads(path.read_text())
+        report["legs_detail"][1]["init_state_index"] = 0
+        path.write_text(json.dumps(report))
+    elif change == "code":
+        monkeypatch.setattr(main, "gate_signature", lambda _: "changed-source-digest")
+    with pytest.raises(SystemExit):
+        drive(3 if change == "same_limit" else 13, True)
+    assert len(seen) == 2
+
+
+def test_capped_gate_rejects_unusable_limits(capped_gate):
+    root, drive, seen, _ = capped_gate
+    for limit in (0, 1, 14):
+        with pytest.raises(SystemExit):
+            drive(limit)
+    with pytest.raises(SystemExit):
+        drive(13, True)
+    assert not root.exists() and not seen
+
+
+def test_unconfirmed_usage_stops_even_a_native_success(capped_gate, monkeypatch):
+    root, drive, seen, _ = capped_gate
+    run = main._drive_leg
+
+    def lost_usage(args, out):
+        result = run(args, out)
+        (out / "driver_metrics.json").write_text("{}")
+        return result
+
+    monkeypatch.setattr(main, "_drive_leg", lost_usage)
+    assert drive(11) == 1 and len(seen) == 1
+    report = json.loads((root / "bench_summary.json").read_text())
+    assert not report["streak_passed"] and "budget_pause" not in report
+    assert report["legs_detail"][0]["native_success"] and not report["legs_detail"][0]["success"]
+    assert "skipped" in report["sol_check"]
+
+
 def test_inspection_evidence_applies_only_to_subsequent_selection():
     from driver.evaluation import selection_audit
 

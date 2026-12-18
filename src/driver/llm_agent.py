@@ -49,10 +49,12 @@ from driver.grounding import (
     between_candidates,
     comparison_sheet,
     crop_image,
+    edge_survey_direction,
     front_context,
     front_projections,
     front_sheet,
     front_visibility,
+    has_textured_peer,
     inset_patches,
     local_rim,
     matching_rims,
@@ -2498,8 +2500,9 @@ async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, 
         if conflict:
             compact.pop("applicable_skill", None)
             compact["warning"] = "Views disagree. Re-identify this object before moving."
+        ring_key = "tilted_ring" if payload.get("tilted_ring") else "recessed_ring"
         if (ctx.assisted and camera == "birdview" and args.get("intent") == "transport"
-                and not conflict and not ctx.holding_likely and payload.get("recessed_ring")):
+                and not conflict and not ctx.holding_likely and payload.get(ring_key)):
             wider = _rim_window(region, ctx.grounding.images.get(camera))
             check = {}
             if wider and (ctx.recovery.depth_left or 0) >= 5:
@@ -2508,8 +2511,8 @@ async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, 
             hint = recessed_contact(
                 payload, check, ctx.current_floor_z, ctx.jaw_travel, ctx.current_gripper_ratio
             )
-            ctx.log({"type": "recess_check", "turn": ctx.turns, "inner": payload["recessed_ring"],
-                     "outer": check.get("recessed_ring"), "contact": hint})
+            ctx.log({"type": "recess_check", "turn": ctx.turns, "kind": ring_key,
+                     "inner": payload[ring_key], "outer": check.get(ring_key), "contact": hint})
             if not hint:
                 compact["warning"] = "unverified_recess: rim or finger space is uncertain"
                 clipped_edge = True
@@ -2519,7 +2522,7 @@ async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, 
                 # reading. Only the confirmed grasp uses the inner rim.
                 compact.pop("warning", None)
                 compact["geom_hint"] = hint
-                compact["fg_center_xy"] = payload["recessed_ring"]["center_xy"]
+                compact["fg_center_xy"] = payload[ring_key]["center_xy"]
                 anchor_pt = [*compact["fg_center_xy"], hint["pinch_z"]]
                 is_concave_rim = True
                 clipped_edge = slanted_uneven = is_tall_skill = False
@@ -2692,7 +2695,7 @@ async def _measure_candidate(ctx, tag, centers, thin):
         kind = "occluded"
     elif hint.get("slanted_drop_m"):
         kind = "inclined surface"
-    elif data.get("raised_ring"):
+    elif data.get("raised_ring") or data.get("tilted_ring"):
         kind = "raised ring"
     elif height < 0.012:
         kind = "flat"
@@ -2715,6 +2718,7 @@ async def _measure_candidate(ctx, tag, centers, thin):
     arm = ctx.grounding.heights.get("robot0")
     if arm and top and kind not in ("occluded", "structure"):
         ctx.measured_candidates[tag]["ee_z_above_top_m"] = round(arm["ee_z_world_m"] - top[2], 4)
+    return data
 
 
 def _context_centers(ctx):
@@ -2734,7 +2738,10 @@ def _context_centers(ctx):
 
 async def _verify_front(ctx, centers, *, priority=None, context_only=False):
     front = ctx.grounding.images.get("agentview")
-    reserve = 11 if context_only else 4
+    reserve = 4
+    if context_only:
+        # A completed survey no longer needs to reserve a second view.
+        reserve = 7 if ctx.recovery.events["edge_survey"] else 11
     if front and centers and (ctx.recovery.depth_left or 0) > reserve:
         probe = _evidence_probe(ctx)
         with Image.open(io.BytesIO(base64.b64decode(front))) as img:
@@ -2774,7 +2781,7 @@ async def _verify_front(ctx, centers, *, priority=None, context_only=False):
     return None
 
 
-async def _prepare_transfer(ctx, call_id, args, *, resurvey=False):
+async def _prepare_transfer(ctx, call_id, args, *, resurvey=False, direction=None):
     """Separate visual shape choice from localization, then measure visible candidates."""
     plan = args.get("grasp")
     if (ctx.actions or (ctx.grasp_plan and not resurvey) or ctx.direct_control
@@ -2788,7 +2795,7 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False):
     survey = resurvey or plan == "side" or ctx.requires_container
     if survey:
         previous = len(ctx.messages)
-        if await _handle_survey(ctx, call_id, {}):
+        if await _handle_survey(ctx, call_id, {"direction": direction} if direction else {}):
             return True
         del ctx.messages[previous]
     thin = {}
@@ -2810,7 +2817,17 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False):
                     or (centers and any(c["shape"] == "raised ring"
                                         for c in ctx.measured_candidates.values()))):
                 break
-        await _measure_candidate(ctx, tag, centers, thin)
+        sample = await _measure_candidate(ctx, tag, centers, thin)
+        if (not survey and not ctx.requires_between and _can_clear_view(ctx)
+                and (move := edge_survey_direction(
+                    sample, ctx.current_ee_pos, ctx.current_floor_z, ctx.grounding.step
+                )) and has_textured_peer(ctx.grounding.images.get("birdview"), ctx.visual_regions[tag])):
+            # Show both the partially hidden item and its rivals before the
+            # choice. Do not let a visible neighbor win by default.
+            ctx.recovery.events["edge_survey"] += 1
+            ctx.log({"type": "edge_survey", "turn": ctx.turns, "step": ctx.grounding.step,
+                     "direction": move, "center": sample["center_3d"], "ee": ctx.current_ee_pos})
+            return await _prepare_transfer(ctx, call_id, args, resurvey=True, direction=move)
     preview = None
     wrist_refreshed = False
     detail = []
@@ -3385,6 +3402,7 @@ async def _handle_transfer(ctx, call_id, args):
                 return finish("rotation interrupted", done)
         if not 25 <= ctx.current_tilt_deg <= 42:
             return finish("inspect approach angle")
+    vantage = ctx.current_ee_pos
     approach = [(x - 0.055, y, z), (x, y, z)] if side else [(x, y, z + 0.10), (x, y, z)]
     for waypoint in approach:
         done, motion = await travel(waypoint, 0.05 if side and not ctx.requires_container else 0.04)
@@ -3407,11 +3425,12 @@ async def _handle_transfer(ctx, call_id, args):
                 "residual_m": [round(a-b, 4) for a, b in zip(waypoint, (px, py, pz), strict=True)],
                 "contact_parts": [t.get("part") for t in motion.get("touching") or [] if isinstance(t, dict)],
             })
-            if (not done and motion.get("stop_reason") == "collision_or_blocked"
-                    and not any(ctx.recovery.fits(g, ctx.requires_container, reserve=1)
+            # Retreat to the last clear vantage before a fresh selection.
+            bounds = ctx.grounding.limits.get("robot0", {}).get("max_delta_pos_m")
+            reserve = ctx.recovery.retreat_cost(vantage, (px, py, pz), bounds)
+            if (not done and motion.get("stop_reason") in ("collision_or_blocked", "stalled_or_blocked")
+                    and not any(ctx.recovery.fits(g, ctx.requires_container, reserve=reserve)
                                 for g in ("side", "top"))):
-                # Even the cheapest restart would need to back out of contact
-                # before approaching again. Do not spend a model call on it.
                 ctx.recovery.stop_reason = "insufficient_transfer_budget"
                 return finish("approach interrupted", True)
             return finish("episode ended" if done else "approach interrupted", done)
@@ -3607,9 +3626,10 @@ def _selection_context(ctx, instruction, messages, schemas):
         prompt += (
             " The strip below the front view enlarges selected regions with their surroundings. "
             "All letters remain eligible. Look below each object for exposed edges, patterns or markings "
-            "of what it rests on. For 'in', look for enclosing edges around the object. "
-            "For 'on', look for direct support beneath it. For a spatial task "
-            "describe the requested relation in your cue and compare it with the rival's relation."
+            "of what it rests on. Infer the named support's typical 3D shape and material first. "
+            "Find that support in the front view. Check for direct support beneath the object ('on') "
+            "or enclosing edges ('in'). In support_cue describe the visible evidence for that shape. "
+            "Compare the rival's support in contrast."
         )
     preparing = ctx.turns == 0 and "prepare_transfer" in ctx.tool_names
     if preparing:

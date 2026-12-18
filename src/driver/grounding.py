@@ -8,7 +8,7 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from control.pose import quat_to_rotmat
 
@@ -45,6 +45,17 @@ def inset_patches(box):
     return [dict(x0=x-r, x1=x+r, y0=y-r, y1=y+r) for r in (3*width//8, 3*width//10)]
 
 
+def edge_survey_direction(sample, ee, floor_z, step):
+    """Clear a partially occluded elevated surface without moving the hand over it."""
+    center = xyz(sample.get("center_3d"))
+    if (step is None or sample.get("step") != step or sample.get("camera") != "birdview"
+            or sample.get("outcome") != "completed" or not sample.get("closest_on_robot")
+            or sample.get("center_on_robot") or not center or not xyz(ee) or floor_z is None
+            or not floor_z + 0.012 <= center[2] < ee[2]):
+        return None
+    return "-Y" if center[1] > ee[1] else "+Y"
+
+
 def matching_rims(original, outer, inner, floor_z):
     """The same raised rim must bound the original aim at both scales."""
     p, high = xyz(original.get("center_3d")), xyz(original.get("closest_3d"))
@@ -70,8 +81,10 @@ def recessed_contact(original, wider, floor_z, travel, ratio):
     if (not xyz([floor_z, travel, ratio]) or travel <= 0 or not 0 <= ratio < 0.8
             or not isinstance(original.get("step"), int) or original is wider):
         return None
+    tilted = bool(original.get("tilted_ring"))
+    key = "tilted_ring" if tilted else "recessed_ring"
     for sample in (original, wider):
-        ring = sample.get("recessed_ring")
+        ring = sample.get(key)
         p = xyz(sample.get("center_3d"))
         if (not isinstance(ring, dict) or not p or sample.get("camera") != "birdview"
                 or sample.get("step") != original["step"] or sample.get("outcome") != "completed"
@@ -79,11 +92,12 @@ def recessed_contact(original, wider, floor_z, travel, ratio):
                 or not xyz([ring.get("base_z"), ring.get("top_z"), ring.get("radius_m")])
                 or any(not isinstance(ring.get(k), (list, tuple)) or len(ring[k]) != 2
                        or not xyz([*ring[k], 0]) for k in ("observed_y_m", "center_xy"))
-                or ring["base_z"] - floor_z < 0.06 or ring["top_z"] - p[2] < 0.02
+                or ring["base_z"] - floor_z < (0.02 if tilted else 0.06)
+                or ring["top_z"] - p[2] < 0.02
                 or not 0.025 <= ring["top_z"] - ring["base_z"] < 0.10
                 or math.dist(p[:2], ring["center_xy"]) > 0.4 * ring["radius_m"]):
             return None
-    a, b = original["recessed_ring"], wider["recessed_ring"]
+    a, b = original[key], wider[key]
     r = a["radius_m"]
     if (not 0.025 <= r <= 0.10 or math.dist(a["center_xy"], b["center_xy"]) > 0.2 * r
             or abs(r - b["radius_m"]) > 0.15 * r or abs(a["top_z"] - b["top_z"]) > 0.004
@@ -101,11 +115,27 @@ def recessed_contact(original, wider, floor_z, travel, ratio):
         return None
     x, y = a["center_xy"]
     span = a["top_z"] - a["base_z"]
+    contact_z = a["top_z"] - 0.020
+    if tilted:
+        for fit in (a, b):
+            slope = fit.get("slope_xy")
+            if (not isinstance(slope, (tuple, list)) or len(slope) != 2
+                    or not xyz([*slope, fit.get("level_z")])
+                    or not 0.095 <= math.hypot(*slope) <= 0.505
+                    or not fit["base_z"] + 0.02 <= fit["level_z"] < fit["top_z"]):
+                return None
+        if (math.dist(a["slope_xy"], b["slope_xy"]) > 0.06
+                or abs(a["level_z"] - b["level_z"]) > 0.004):
+            return None
+        wall_z = a["level_z"] + sign * r * a["slope_xy"][1]
+        if wall_z < a["top_z"] - 0.025:
+            return None
+        contact_z = max(a["top_z"] - 0.035, wall_z - 0.020)
     return {
         "height_span_m": round(span, 4), "pinch_z": round(a["top_z"] - 0.02, 4),
         "concave_rim": True, "rim_offset_xy_m": r,
         "contact_xyz": [x, round(y + sign * offset, 4),
-                        round(max(a["base_z"] + 0.015, a["top_z"] - 0.020), 4)],
+                        round(max(a["base_z"] + 0.015, contact_z), 4)],
     }
 
 
@@ -348,24 +378,35 @@ def _textured_peer(gray, chosen):
     u, v = u[keep], v[keep]
     if not len(u):
         return None
-    windows = sliding_window_view(gray, (13, 13))
-    patches = windows[v, u].reshape(len(u), -1)
-    patches -= patches.mean(axis=1, keepdims=True)
-    patches /= np.linalg.norm(patches, axis=1, keepdims=True)
-    best, peer = 0.73, None
-    for x, y, size in templates:
-        tile = windows[y-6, x-6].ravel()
-        tile = tile - tile.mean()
-        score = patches @ (tile / np.linalg.norm(tile))
-        i = int(score.argmax())
-        if score[i] > best:
-            best, peer = score[i], (int(u[i]+6), int(v[i]+6), size)
-    return peer
+
+    def score(frame):
+        windows = sliding_window_view(frame, (13, 13))
+        patches = windows[v, u].reshape(len(u), -1).astype(float)
+        tiles = np.array([windows[y-6, x-6].ravel() for x, y, _ in templates], dtype=float)
+        for matrix in (patches, tiles):
+            matrix -= matrix.mean(axis=1, keepdims=True)
+            matrix /= np.maximum(np.linalg.norm(matrix, axis=1, keepdims=True), 1e-9)
+        return tiles @ patches.T
+
+    raw = score(gray)
+    if raw.max() > 0.73:
+        match = raw
+    elif raw.max() > 0.55:
+        # Perspective shifts fine markings by a pixel. Require both local
+        # texture agreement and a stronger match after light smoothing.
+        smooth = Image.fromarray(gray.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1))
+        match = np.where(raw > 0.55, score(np.asarray(smooth)), 0)
+        if match.max() <= 0.82:
+            return None
+    else:
+        return None
+    j, i = np.unravel_index(match.argmax(), match.shape)
+    return int(u[i]+6), int(v[i]+6), templates[j][2]
 
 
-def visual_index(encoded, *, threshold=23, limit=9):
-    """Return overhead context, detail crops and native pixel boxes from RGB edges only."""
-
+def _index_pixels(encoded):
+    if not encoded:
+        return None
     try:
         with Image.open(io.BytesIO(base64.b64decode(encoded, validate=True))) as raw:
             rgb = raw.convert("RGB")
@@ -376,6 +417,28 @@ def visual_index(encoded, *, threshold=23, limit=9):
         return None
     scale = max(w, h) / 256
     pixels = np.asarray(rgb.resize((round(w / scale), round(h / scale))), dtype=float)
+    return rgb, scale, pixels
+
+
+def has_textured_peer(encoded, region):
+    """Require a second similar patch before moving to compare obscured alternatives."""
+    frame = _index_pixels(encoded)
+    if frame is None:
+        return False
+    _, scale, pixels = frame
+    u = round((region["x0"] + region["x1"]) / (2 * scale))
+    v = round((region["y0"] + region["y1"]) / (2 * scale))
+    size = round((region["x1"] - region["x0"]) / scale)
+    return _textured_peer(pixels.mean(axis=2), [(u, v, size)]) is not None
+
+
+def visual_index(encoded, *, threshold=23, limit=9):
+    """Return overhead context, detail crops and native pixel boxes from RGB edges only."""
+    frame = _index_pixels(encoded)
+    if frame is None:
+        return None
+    rgb, scale, pixels = frame
+    w, h = rgb.size
     edge = (
         np.maximum(
             np.abs(pixels[1:, 1:] - pixels[1:, :-1]).max(axis=2),

@@ -145,6 +145,12 @@ PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1 pai bench --env libero --tas
 
 Luna stops at the first failure. Check `bench_summary.json` for its streak and `sol_check` for a single separate diagnostic on the failed state or the first holdout state after 12 passes. SOL uses Responses with low reasoning and 150,000 tokens. Inspect `sol/bench_summary.json` independently. Never rerun the command to recover an interrupted comparison without checking spend and authorization.
 
+### Episode ceiling
+
+For a four-task gate, `--max-episodes N` limits the cumulative number of paid episodes in this output directory, including the one reserved for SOL. Set a value from 2 to 13 together with `--verify-sol`. Luna stops at the first failure. Any missing usage, identity mismatch or provider error stops verification before another model call. An incomplete sequence of successful states pauses at N − 1 with exit code 3 and a `budget_pause` entry in the summary. It cannot qualify as a streak.
+
+After increased authorization, rerun the same command from the same directory with `--resume-capped` and the larger **cumulative** ceiling. The gate checks the configuration, source files, runtime, ordered results and model usage receipts before continuing at the next state. A failed attempt, altered history or different policy is ineligible. Review token headroom independently before launching or resuming.
+
 ### Step 19A preregistration
 
 Use `libero_object/5` first. The frozen launch below fixes the WSL rendering environment and task order. The Git revision fixes prompt assembly. The driver records each rendered system prompt digest and bench configuration with the result. Luna uses Chat Completions with reasoning disabled. Do not reuse this directory.
@@ -284,6 +290,21 @@ The exposed [package regressions](verification-19g.md#offline-package-checks) us
 
 The [nine repeated sample checks](evidence/19h/scripted-samples.json) matched all recorded fields from [Step 19G](evidence/19g/scripted-samples.json), including depth queries, commanded and measured grip, and terminal world height. These runs supply the image choices. They test controller repeatability only.
 
+### Step 19I preregistration
+
+Commit `338c36a` reserved `libero_object/7` by index before opening the scene. The [protocol](evidence/19i/protocol.json) has SHA-256 `f762141ede52e79fd1e73aa01d45131fe54dd882708806bf119628962615a73d` with LF endings. Check the [source and prompt digests](evidence/19i/fingerprints.json) in the LIBERO environment. The 11 authorized slots at registration allow at most 10 Luna episodes and one conditional SOL check, with at most 900,000 tokens reserved. A longer successful streak requires a higher [episode ceiling](#episode-ceiling).
+
+```bash
+export PYTHONPATH=src MUJOCO_GL=egl LIBERO_CONFIG_PATH=~/.libero
+export MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12
+export PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1 PAI_LLM_MAX_TOKENS=4096
+~/miniconda3/envs/libero/bin/python -m cli.main bench --env libero \
+  --tasks libero_object/7,libero_spatial/0,libero_object/1,libero_90/27 \
+  --require-streak --verify-sol --max-episodes 11 --legs 3 --model gpt-6-luna --policy assisted \
+  --seed 0 --init-state-index 0 --max-model-actions 40 --max-wall-seconds 180 \
+  --depth-images --out-root outputs/gate19i_01
+```
+
 ## Operating surface calibration
 
 `test_libero_multitask_zero_shot_readiness` checks the tabletop, floor and kitchen configurations. Compare the world Z of the pinch center minus `ee_z_above_floor_m` to an independent depth reading on a bare patch before and after motion. Tolerance is 2 mm. The initial floor test failed at a world Z of 0.270843 m. Feedback reported 0.3058 m of height but depth measured the surface at −0.000001 m. The fixed floor plane replaces the object placement offset. All three scenes then passed.
@@ -300,5 +321,9 @@ PYTHONPATH="$PWD/src" "$HOME/miniconda3/envs/mujoco_t701/bin/python" -m pytest t
 ```
 
 The original motion test uses simulator coordinates. The assisted tests instead script only current image letters through the model interface. The driver uses MCP depth and gripper feedback, separated trajectories, and a wrist appearance check at lift. State indices 0, 1 and 2 produce distinct deterministic position jitter at seed zero. Confirm both arms lift and release and read the independent native result. A scripted test does not establish autonomous semantic selection.
+
+In the [three recorded checks](evidence/19i/scripted-t701.json), both arms opened on the final action, at 32, 29 and 31 actions respectively. Each episode used four depth queries. The clip shows state 0 of the existing shared-tray simulation.
+
+![Both arms grasp one cube each and release them over the green tray](evidence/19i/t701-tray.gif)
 
 The helper supports separated top-down grasps of compact, visibly colored objects on a low surface with a calibrated floor height. It cannot clear arbitrary clutter, reason about unseen hazards or certify real-world safety.
