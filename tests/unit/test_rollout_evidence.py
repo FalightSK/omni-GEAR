@@ -99,3 +99,22 @@ def test_replay_evidence_covers_the_reported_actions_and_outcomes():
             assert event["recorded_actions"] == event["replayed_actions"] == actions
             assert event["recorded_success"] == event["replayed_success"] == success
     assert not expected
+
+
+def test_recorded_tool_replies_match_reviewed_luna_choices():
+    folder = EVIDENCE / "19i"
+    cases = json.loads((folder / "recorded-choices.json").read_bytes())
+    legs = json.loads((folder / "luna-and-check.json").read_bytes())["legs_detail"]
+    assert cases
+    for case, leg in zip(cases, (row for row in legs if row["success"]), strict=True):
+        assert (case["leg"], case["task"], case["state"]) == (
+            leg["leg"], leg["task"], leg["init_state_index"]
+        )
+        selection = leg["selection"]
+        assert sum(r["total_tokens"] for r in selection["requests"]) == leg["total_tokens"]
+        assert len(selection["requests"]) == 2
+        (attempt,) = selection["attempts"]
+        assert case["prepare_transfer"]["grasp"] == attempt["grasp"]["suggested"]
+        for key in ("source", "destination", "cue", "alternative", "contrast", "support_cue"):
+            assert case["transfer"].get(key) == attempt.get(key)
+        assert len(bytes.fromhex(case["actions_sha256"])) == 32

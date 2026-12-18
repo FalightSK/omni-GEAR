@@ -10,6 +10,8 @@ There is one remaining authorized slot at 48/49, reserved for SOL. After explici
 
 ## Invariants
 
+For an offline check without local outputs, [replay the recorded choices](testing.md#replaying-recorded-choices). The two recorded replies per episode let the driver recompute all 315 commands. This leaves the paid checkpoint untouched.
+
 - Use camera images, robot state and measured depth. The model assigns identities. Geometry may block unsafe or unsupported actions. Native task success is an evaluator result.
 - Keep the [single SOL diagnostic](testing.md#conditional-sol-verification) outside Luna's streak. Independent streaks on older revisions cannot be combined. Record native termination before release.
 - Steps 19A and 19B exposed the sauce tasks. Reserve fresh tasks before viewing their instructions. Check the local results and scripted fixtures as well as tracked files.

@@ -2,107 +2,55 @@
 
 ## Current verification checkpoint
 
-[Step 19 report and GIFs](rollout-report.md) records 167 unit/mock tests and 43 LIBERO checks passing across targeted runs. The 18 scripted placements test execution under supplied selections. Only native model-driven runs count toward the four-task gate. Maintain the dated evidence bundle when adding new reports.
+The [Step 19I report](verification-19i.md) covers ten consecutive Luna successes on the frozen policy. The two outstanding wine episodes require additional authorization. Only live model decisions with native simulator results count toward the [four-task gate](plan.md#frozen-acceptance-protocol). The [original sample report](rollout-report.md) and all dated results remain separate.
 
-Run deterministic tiers in conda. Paid evaluations use the built-in driver through MCP and require the authorization described in [AGENTS.md](../AGENTS.md).
-
-The cleanup checkpoint added two unit tests for asset resolution and local MCP server selection. The fast gate passed 169 tests at that checkpoint. Step 19A passed 180. The targeted WSL2 rerun covered three T701 baseline tests and the LIBERO interface. See [checkout verification](environment-setup.md#verify-a-checkout-in-wsl2).
+Use conda for every tier. See [checkout verification](environment-setup.md#verify-a-checkout-in-wsl2) for the two simulator environments. A clean checkout can run the offline checks without API credentials, local transcripts or previous recordings.
 
 ## Test tiers
 
-| Tier | Marker | Driver | Environment | Merge gate? |
-|---|---|---|---|---|
-| 1 — Unit | `unit` | none (pure Python) | none | ✅ |
-| 2 — Contract E2E | `e2e_mock` | scripted fake-model client (in-repo) | mock env via `--env mock` | ✅ |
-| 3 — Sim integration | `sim` | scripted client, fixed seed/init state | LIBERO and dual-arm T701 in separate WSL2 environments; skipped when absent | ✅ (when sim available) |
-| 4 — LLM smoke | `smoke_llm` | built-in driver with a live model | real sim | ❌ on-demand |
+| Tier | Marker | What runs | Environment |
+|---|---|---|---|
+| Unit | `unit` | Contracts, control, accounting and evidence checks | Windows `pai` |
+| Mock integration | `e2e_mock` | Scripted client and real MCP transport | Windows `pai` |
+| Simulator | `sim` | Fixed initial states and scripted or recorded choices | WSL2 `libero` or `mujoco_t701` |
+| Model smoke | `smoke_llm` | Live model and simulator, on demand | Matching simulator environment |
 
-Rules:
+## Verification order
 
-- Tier 4 is **never a merge gate** — LLM output is non-deterministic and costs money. The merge gate must be reproducible on any machine without the Orca platform.
-- The **scripted replay client** is a first-class in-repo artifact, reused by Tiers 2 and 3.
-- The MCP server needs a `--mock-env` launch path with selectable stdio/HTTP transport, so tests can start and stop it (a Phase 0 requirement).
-- The output-directory contract — `result.json`, `episode.mp4`, `observations/`, `decisions.jsonl` — is stable and machine-readable: the watchdog, the monitor analyst, and the live viewer all consume it.
+Follow the [repository rules](../AGENTS.md) for each change. The test markers identify what a test uses. The gates below determine when it runs.
 
-CI selection:
+1. **G1** runs Ruff and the unit and mock tests. Include a regression test with a behavior change.
+2. **G2** runs the relevant offline simulator checks, including reproduction of observed failures. Use [recorded choices](#replaying-recorded-choices) to test the driver's decisions and [action replay](#offline-trajectory-regression) to test the physics. A replay can reproduce a failed episode exactly.
+3. **G3** allows one bounded online smoke per major milestone after the offline checks pass. Keep model actions, time, tokens and image history bounded.
+4. **G4** requires explicit approval for a multi-episode evaluation. Use `pai bench` with the [registered settings](#step-19i-preregistration). Preserve `bench_summary.json` and update the [progress tracker](plan.md#progress-tracker). A failure ends the streak. Reproduce it offline before changing the policy.
+
+Run the fast gate from the repository root in the `pai` conda environment.
+
+```powershell
+python -m ruff check src tests
+python -m pytest -m "unit or e2e_mock" -q
+```
+
+Run the LIBERO suite in WSL2 with `bash scripts/wsl_sim_depth_test.sh`. The [two-arm checks](#two-arm-sensor-baseline) use their own interpreter.
+
+## Online observation and reporting
+
+The assisted driver sends camera observations and measured arm state to the model. It checks the proposed transfer against current depth and issues bounded MCP actions. The independent simulator evaluator decides success. A gripped object can satisfy the native predicate before release. Report the final grip, release count and any unverified placement separately.
+
+Use `--live` for the optional localhost MJPEG viewer and SSE events. The default port is 8780. Episode folders contain `result.json`, `decisions.jsonl`, `handshake.json`, camera observations and a recording when enabled. Model runs add `transcript.json` and `driver_metrics.json`. Use `pai summarize` for review and keep post-run labels outside policy inputs.
+
+## Replaying recorded choices
+
+The [recorded replies](evidence/19i/recorded-choices.json) contain the preparation and transfer arguments from each successful Luna episode in Step 19I. The [simulator test](../tests/sim/test_recorded_choices.py) substitutes those two replies at the model interface. The driver receives fresh RGB-D frames and arm feedback. It must finish using at most 40 actions, with no rejected commands, the recorded height references within 0.2 mm and at least the original number of releases. Usage values come from the original receipts to exercise budget accounting. The test makes no API calls.
+
+Run this command from the repository root in WSL2. Use a checkout that includes the tests and the unchanged source and configuration from `40086a8`.
 
 ```bash
-pytest -m unit                  # fast, runs everywhere
-pytest -m "unit or e2e_mock"    # the Phase 0 gate
-pytest -m sim                   # only with WSL2 sims installed
-pytest -m smoke_llm             # on demand, never in CI
+export MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12
+PAI_EXACT_REPLAY=1 bash scripts/wsl_sim_depth_test.sh -k recorded_choices
 ```
 
-## Model-in-the-loop smoke run (Tier 4)
-
-How an LLM smoke run is orchestrated once Phase 1 lands:
-
-```mermaid
-sequenceDiagram
-    participant O as Operator browser
-    participant P as Policy agent (Orca subagent / built-in driver)
-    participant H as Harness MCP server (episode with --live)
-    participant E as Environment (WSL2 sim)
-    participant W as Watchdog (in-repo script)
-    participant M as Monitor agent (Orca subagent / automation)
-
-    O->>H: open localhost viewer (MJPEG + SSE)
-    W->>H: watch timeout, budget exhaustion, hangs
-    loop until finish or budget exhausted
-        P->>H: observe / act (bounded deltas)
-        H->>E: execute bounded action
-        E-->>H: feedback + camera frames
-        H-->>P: outcome + new observation
-        H-->>O: live frame + decision event
-        H->>H: append decisions.jsonl
-    end
-    Note over H,W: episode ends; result.json + episode.mp4 written
-    W->>M: outputs ready
-    M->>M: classify results, review episode.mp4, summarize anomalies
-    M-->>O: report
-```
-
-Notes:
-
-- The policy agent is prompted with the task instruction and an explicit **action budget**, on a cheap/fast model. Its session transcript doubles as a prompt-ergonomics artifact.
-- From Phase 2, the **built-in driver** (any text+image provider) takes over repeatable Tier-4 runs; Orca subagents remain as independent, zero-prior-knowledge usability probes — an honest test of whether a fresh agent can figure out the tools.
-- Smoke runs are launched with `--live`, so the episode is watchable in real time (video + decision timeline) and fully recorded for replay.
-
-## Monitoring: script + agent analyst
-
-- **Watchdog (in-repo, deterministic):** timeouts, budget exhaustion, hang detection, `result.json` presence. Plain code — an LLM never decides whether a test hung.
-- **Monitor/analyst (Orca subagent or automation):** spawned after runs to classify result categories, review the episode video, summarize anomalies, and report back. Automations can schedule nightly smoke runs.
-
-## Live viewer protocol (Phase 1 minimal)
-
-| Piece | Choice | Why |
-|---|---|---|
-| Video | MJPEG over localhost HTTP | no codec dependencies, any browser, crosses the WSL2 boundary |
-| Decisions | SSE event feed | one event per tool call, trivial to consume |
-| UI | single bundled HTML page | no build tooling, no framework |
-| Sync | by step index | video file stays clean — no burned-in overlay |
-
-Reasoning text is captured at tool-call level for external MCP clients; full model reasoning appears in the timeline once the built-in driver (Phase 2) makes the API calls itself.
-
-## The change-to-rollout discipline (way of work, 2026-12-08)
-
-Learned the hard way in consistency rounds j/k (34 legs in two days, most spent debugging single changes): **rollout legs are the final gate, not the debugging instrument.** Every change climbs the tier ladder; a leg is never the first thing a change touches.
-
-**The ladder for any mechanics/harness change:**
-
-1. **Tier 0-1 (seconds):** ruff + the unit/e2e suite; a scripted-backend test for new tool logic (the `ScriptedBackend` pattern in `tests/unit/test_guided_close.py`) in the same commit.
-2. **Tier 2.5 — the offline session probe (minutes, NO LLM):** exercise the change end-to-end through the REAL session + sim with a scripted client, deterministic seeds, n≥3-5 trials. The reference implementation is `scripts/wsl_probe_gcrate.sh` (the offline catch-rate test). This is THE debugging loop: it reproduces leg failures (approach tilt, phase ordering, camera-name bugs) in minutes without model tokens, and its 5-trial rate is a real measurement, not a coin flip.
-3. **Tier 3+ rollout legs — the final gate only:** run on a **batch** of changes that passed 1-2.5, minimum **3-5 legs**, as a **rate measurement** — one pass of the parameterized reader (`scripts/read_kleg.py` pattern; never a new per-leg script), one rate number recorded in the roadmap.
-
-**Hard rules:**
-
-- **No hotfix legs.** A failed leg first goes to the offline probe: if it reproduces there, fix it there; if it does not, it is model variance — the response is more legs for the rate, never an immediate code change.
-- **No rollout after a 1-2 line change.** One leg is a coin flip at the current success rate; accept/reject verdicts on single legs are noise. Batch validated changes, then roll out the batch.
-- **Failures that reveal genuinely new mechanisms** (e.g. the settle-before-finish predicate miss, D-035-class) get an offline reproduction attempt first; only what cannot reproduce offline is debugged from leg artifacts — in batch, not per-leg.
-- **Legs measure rates; probes find causes.** Per-leg forensics is allowed only when a leg surfaces a mechanism with no offline reproduction.
-
-Rationale: an LLM rollout leg costs the episode's own tokens plus per-leg analysis tokens and 10-30 wall-clock minutes; the offline probe costs minutes and no model tokens. The k-round demonstrated the ratio: two of its three successes came after the offline loop was adopted.
-
+Exact mode also compares per-turn system prompt hashes, available tools, camera roles, action counts by phase and the ordered command digest. The digest uses SHA-256 over the accepted action dictionaries in event order, encoded as a compact JSON array with sorted keys. The default mode permits different motion paths. Both modes reuse the original object choices, so neither tests fresh visual recognition.
 
 ## Offline trajectory regression
 

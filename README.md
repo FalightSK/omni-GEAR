@@ -16,6 +16,8 @@ All three clips come from GPT-6 Luna on revision `40086a8`. The wine episode end
 
 **[Read the campaign results, costs and selected recordings](docs/rollout-report.md)**
 
+To verify the controller in a clean checkout, [replay the recorded Luna choices](docs/testing.md#replaying-recorded-choices) in WSL2. The driver regenerated all 315 commands from fresh simulator observations without calling a model.
+
 | Evaluation | Result |
 |---|---|
 | Original GPT-6 Luna sample tasks | Bowl, cream cheese and wine each reached 3/3 on different revisions |
