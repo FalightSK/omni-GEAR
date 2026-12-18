@@ -302,6 +302,16 @@ def test_container_destination_excludes_source_location():
     assert not driver._container_destination("Pick the bowl in the corner and place it on a plate")
 
 
+def test_wrist_refresh_prioritizes_correspondence_then_new_neighbors():
+    def patch(x):
+        return dict(x0=x, x1=x+10, y0=30, y1=40)
+
+    previous = {"A": patch(20), "B": patch(80), "C": patch(110)}
+    measured = {"A": {"shape": "low"}, "B": {"shape": "raised ring"}, "C": {"shape": "tall"}}
+    current = {"D": patch(71), "Z": patch(110), "Y": patch(21), "X": patch(79), "Q": patch(35)}
+    assert driver._preview_order(previous, measured, "A", current) == ["Y", "X", "Z", "Q", "D"]
+
+
 def test_selection_sends_only_evidence_for_the_current_decision():
     import hashlib
 

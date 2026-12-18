@@ -161,6 +161,8 @@ def test_front_sheet_projects_centers_and_skips_behind_camera():
     assert sheet.size == (256, 180)
     assert sheet.getpixel((60, 60)) == (0, 0, 255)
     assert sheet.getpixel((190, 60)) == (255, 0, 0)
+    single = Image.open(io.BytesIO(base64.b64decode(front_sheet(frame, pose, {"Z": centers["A"]}))))
+    assert single.size == (128, 180) and single.getpixel((60, 60)) == (255, 0, 0)
     assert front_sheet(frame, None, centers) is None
 
 

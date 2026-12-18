@@ -141,6 +141,24 @@ def test_alternative_may_be_a_current_unmeasured_region_or_a_hollow_object():
         assert driver._identity_issue(ctx, "A", "C", dict(args, alternative=alt))
 
 
+def test_longer_top_carry_requires_stable_centered_support():
+    ctx = context()
+    ctx.effect.lift_ratio = ctx.current_gripper_ratio = 0.5
+    assert driver._top_carry_step(ctx, {}) == 0.035
+    ctx.effect.mark("lift_supported")
+    assert driver._top_carry_step(ctx, {}) == 0.035
+    ctx.grasped_target_id = "one"
+    assert driver._top_carry_step(ctx, {}) == 0.045
+    assert driver._top_carry_step(ctx, {"concave_rim": True}) == 0.035
+    ctx.held_center_offset_xy = [0.01, -0.02]
+    assert driver._top_carry_step(ctx, {}) == 0.035
+    ctx.held_center_offset_xy = None
+    ctx.current_gripper_ratio = 0.55
+    assert driver._top_carry_step(ctx, {}) == 0.035
+    ctx.effect.lift_ratio = ctx.current_gripper_ratio = 0.9
+    assert driver._top_carry_step(ctx, {}) == 0.035
+
+
 def test_grasp_scoring_uses_width_clearance_and_jaw_travel():
     hint = dict(height_span_m=0.0797, pinch_z=0.06, mid_z=0.045, span_y_m=0.052)
     scores = grasp_scores(hint, 0.08, [])

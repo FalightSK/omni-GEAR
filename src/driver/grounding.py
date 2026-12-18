@@ -395,7 +395,7 @@ def front_sheet(encoded, pose, centers):
         rgb = raw.convert("RGB")
     w, h = rgb.size
     boxes = front_projections(rgb.size, pose, centers)
-    if len(boxes) < 2:
+    if not boxes:
         return None
     sheet = Image.new("RGB", (128*min(4, len(boxes)), 180*((len(boxes)+3)//4)), "#181818")
     draw = ImageDraw.Draw(sheet)

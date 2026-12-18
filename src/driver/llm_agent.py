@@ -2506,6 +2506,29 @@ def _match_region(box, regions):
     return matches[0] if len(matches) == 1 else None
 
 
+def _preview_order(boxes, measured, chosen, current):
+    """Old regions can prioritize a recheck. They cannot supply current depth."""
+    ranked = {}
+    for old, item in measured.items():
+        tag = _match_region(boxes[old], current)
+        if tag is None:
+            continue
+        if old == chosen:
+            ranked[tag] = 0
+        elif item["shape"] in {"raised ring", "inclined surface"}:
+            ranked[tag] = 1
+        elif item["shape"] in {"low", "tall"}:
+            ranked[tag] = 2
+    target = boxes[chosen]
+
+    def priority(tag):
+        box = current[tag]
+        distance = sum((box[k] - target[k]) ** 2 for k in ("x0", "y0", "x1", "y1"))
+        return ranked.get(tag, 3), distance
+
+    return sorted(current, key=priority)
+
+
 def _evidence_probe(ctx):
     """Share the observation cache and budget without selecting a manipulation target."""
     probe = _DriverContext(ctx.session, [], ctx.log, current_ee_pos=ctx.current_ee_pos)
@@ -2642,11 +2665,14 @@ async def _prepare_transfer(ctx, call_id, args):
         wrist_refreshed = True
         del ctx.messages[previous:]
         ctx.surveyed = True
-        matches = {k: new for k, box in boxes.items() if k in measured
-                   and (new := _match_region(box, ctx.visual_regions))}
-        ctx.measured_candidates = {new: measured[k] for k, new in matches.items()}
-        centers = {new: centers[k] for k, new in matches.items() if k in centers}
-        # Recheck projections on the new frame. The wrist can obscure labels.
+        centers = {}
+        ctx.measured_candidates.clear()
+        # Recheck the new frame, including newly visible alternatives. Leave
+        # depth for front correspondence, final localization and lift evidence.
+        for tag in _preview_order(boxes, measured, chosen, ctx.visual_regions)[:5]:
+            if (ctx.recovery.depth_left or 0) <= 9:
+                break
+            await _measure_candidate(ctx, tag, centers, {})
         preview = _match_region(boxes[chosen], ctx.visual_regions)
         wrist = ctx.grounding.images.get("robot0_eye_in_hand")
         if preview and wrist and abs(ctx.current_ee_pos[1]-y) < 0.015:
@@ -2694,6 +2720,17 @@ async def _prepare_transfer(ctx, call_id, args):
 
 def _release_incomplete(ratio, outcome):
     return outcome == "completed" and isinstance(ratio, (int, float)) and ratio > 0.15
+
+
+def _top_carry_step(ctx, hint):
+    """Use more of the available travel only for a stable, centered grasp."""
+    ratio = ctx.current_gripper_ratio
+    if (ctx.effect.carry_supported and ctx.grasped_target_id and ctx.held_center_offset_xy is None
+            and not hint.get("concave_rim") and ctx.effect.lift_ratio is not None
+            and isinstance(ratio, (int, float)) and 0 < ratio < 0.70
+            and abs(ratio - ctx.effect.lift_ratio) <= 0.03):
+        return 0.045
+    return 0.035
 
 
 def _competitors(ctx, source, dest):
@@ -2995,7 +3032,7 @@ async def _handle_transfer(ctx, call_id, args):
     if side and ctx.requires_container:
         x, y = ctx.current_ee_pos[:2]
     for waypoint in ((x, y, safe), (tx, ty, safe), (tx, ty, release_z)):
-        done, motion = await travel(waypoint, 0.05 if side else 0.035)
+        done, motion = await travel(waypoint, 0.05 if side else _top_carry_step(ctx, hint))
         if done or not motion.get("reached") or not ctx.holding_likely or not ctx.effect.carry_supported:
             return finish("episode ended" if done else "transport interrupted", done)
     opening = {"arms": {"robot0": {"gripper": 0.0, "delta_pos": [0, 0, 0]}}}
