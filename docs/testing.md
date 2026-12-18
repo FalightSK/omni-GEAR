@@ -423,3 +423,10 @@ For a new comparison, run `python -m driver.receipts archive --step STEP --revis
 Use `python -m driver.comparison --protocol PROTOCOL --out RESULT --pixels ARCHIVE_ROOT ...` on the original machine. Supply exactly the archived batches for the specified tasks. The checker requires matching revisions, seeds, runtime and configuration, initial poses, limits and reconciled usage. It checks mean absolute difference in the original initial PNGs against the preregistered 8-bit threshold. Without `--pixels`, differing PNG hashes leave the cost gate unverified. A pixel tolerance does not change strict replay results.
 
 Report the arithmetic mean across episodes for each timing metric. Model and simulator latency are the episode means per request and per step respectively. Report missing simulator timers separately. Tokens per success divide all tokens, including failed attempts, by successes. Successful pairs are counted only when both policies passed the same task and state.
+
+
+### Reserve cases before inspection
+
+Run `python -m cli.protocol inventory` from the repository root. It scans identifiers in Git patches, local metadata, fixtures and archived ZIPs. Check local history beyond the current tracked files. An absent identifier does not prove that an equivalent action has never been seen. Exclude discussed or previously demonstrated tasks. The [Step 31 reservation](evidence/31/reservation.json) records the order before opening a case. Its entries are reservations, not evidence of prior use.
+
+Run `python -m cli.protocol freeze` from a clean code and configuration tree. For the simulator fingerprints run `python -m cli.protocol libero --tasks OPAQUE_ID ...` or `python -m cli.protocol t701` under the respective conda interpreter. Use a new `--out FILE` for each command. Hashing reads the task and state bytes without displaying their contents.

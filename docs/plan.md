@@ -95,7 +95,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **30.1** | Limit decisions to the current observations and measured grasp options | offline passed | Ruff clean, 408 unit/mock and 13 LIBERO simulator checks passed. Live development passed 2/3. All three outcomes replayed exactly. |
 | **30.2** | Choose the receiving surface after a lateral survey | offline passed | Ruff clean, 411 unit/mock tests. The three wine states and the recorded incorrect support hypothesis followed by a scripted correction passed (4/4). |
 | **30.3** | Let the model choose one hand and keep the other idle | offline passed | Ruff clean, 412 fast tests, 15 adaptive T701 checks. Each one-hand control lifted and released one cube while leaving the other arm idle. Both scored as failures on the two-object task. |
-| **31** | Freeze and evaluate all three policies | in progress | Matched baseline state selection, usage guards and tool schema hashes added. Archive includes command traces and separate evaluator records. Cost checks reject incomplete pairs. Ruff clean and 440 unit/mock checks passed. |
+| **31** | Freeze and evaluate all three policies | in progress | Matched baseline state selection, usage guards and tool schema hashes added. Archive includes command traces and separate evaluator records. Cost checks reject incomplete pairs. [Reserved six unused Goal IDs](evidence/31/reservation.json) by digest before inspection. Ruff clean, 442 unit/mock checks. |
 
 ## Persistent goal
 
