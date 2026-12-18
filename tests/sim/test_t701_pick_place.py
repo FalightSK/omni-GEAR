@@ -121,6 +121,11 @@ def test_t701_scripted_pick_place_via_session(tmp_path, short_horizon):
         assert dq["outcome"] == "completed"
         assert "per_arm" in dq["rel"] and {"robot0", "robot1"} <= set(dq["rel"]["per_arm"])
 
+        point = session.read_depth("birdview", {"x0": 80, "y0": 120, "x1": 80, "y1": 120})
+        assert point["outcome"] == "completed" and len(point["points"]) == 1
+        assert point["center_3d"] == point["closest_3d"]
+        assert (dq["points"][-1]["u"], dq["points"][-1]["v"]) == (105, 145)
+
         cr = [float(v) for v in session.backend._cube_r_init]  # noqa: SLF001
         cl = [float(v) for v in session.backend._cube_l_init]  # noqa: SLF001
         tr = [float(v) for v in session.backend._target_r]  # noqa: SLF001

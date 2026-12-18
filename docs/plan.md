@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 58 episodes and 2,044,037 tokens. The [Box on Box run](verification-23.md) stopped after state 1. It used two of three authorized episodes and 52,391 of the 225,000 tokens. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 63 episodes and 2,150,485 tokens. The first [adaptive development check](verification-adaptive.md) scored 1/5. The [Box on Box run](verification-23.md) stopped after state 1. It used two of three authorized episodes and 52,391 of the 225,000 tokens. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -89,8 +89,8 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **25** | Establish the assisted baseline and freeze the comparison rules | [baseline recorded](verification-25.md) | Luna 0/1, SOL 1/1 separately. 19,162 tokens. Both recorded-choice replays passed. Strict initial camera comparison failed on the stationary run. Ruff clean, 336 fast tests. |
 | **26** | Introduce opt-in adaptive control | offline passed | Ruff clean, 358 unit/mock tests. Stale and cancelled motion rejected over MCP in both simulators. The second LIBERO request reserved 39,468 tokens after removing obsolete images, down from 72,991 in development. |
 | **27** | Build interruptible motion primitives | offline passed | Explicit pick and place order, synchronized movement, released supports and interruption. Ruff clean, 368 unit/mock, 6 adaptive T701, 12 adaptive LIBERO and 19 assisted T701 checks passed. [Live state 0](verification-adaptive.md) passed 1/5. All 47 decisions reproduced the same 109 actions. The audit adds three fast tests (371 passed). |
-| **28** | Plan short motion segments from observations | in progress | Adapt to changed paths and stop when no feasible path remains. |
-| **29** | Monitor effects and invalidate stale plans | planned | Detect slips, blocked motion, moved targets and missing evidence. |
+| **28** | Plan short motion segments from observations | [18/18 scripted](evidence/28/offline.json) | 636 bounded actions. Both expiry checks passed. Ruff clean and 388 fast tests passed. Detour and blockage covered by controlled tests. |
+| **29** | Monitor effects and invalidate stale plans | in progress | Detect slips, blocked motion, moved targets and missing evidence. |
 | **30** | Return decisions to Luna on meaningful events | planned | Recover under caps, preserve direct control and record decision provenance. |
 | **31** | Freeze and evaluate all three policies | planned | Report consistency, recovery, transfer and cost independently. |
 

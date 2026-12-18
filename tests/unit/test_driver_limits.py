@@ -68,6 +68,10 @@ def episode(monkeypatch):
         wall["limit"] = seconds
         if single:
             arms.pop("robot1")
+        if policy == "adaptive":
+            for i, arm in enumerate(arms.values()):
+                arm.update(ee_pos=[0, 0.25*i, 0.1], ee_z_above_floor_m=0.1,
+                           max_delta_pos_m=[0.05]*3, gripper_ratio=0.0)
         monkeypatch.setattr(driver, "_chat", chat)
         monkeypatch.setenv("PAI_LLM_EPISODE_TOKENS", str(limit))
         return asyncio.run(driver.run_llm_episode(["fake"], "", "", "", "move", max_turns=3, policy=policy))

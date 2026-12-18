@@ -143,7 +143,7 @@ def arrived(target, position, previous, tolerance, brake):
                          and math.dist(position[:2], target[:2]) <= tolerance / 2)
 
 
-async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None):
+async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None, path_heights=None):
     base, top = pairs
     picks = waypoints.picks
     marker = waypoints.marker
@@ -269,7 +269,7 @@ async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None):
         if not before:
             raise Halt("grasp unconfirmed")
         drop = support[2] + pick.point[2] - pick.floor + (0.009 if arm == base else 0.003)
-        clearance = max(origin[2] + 0.050, drop + 0.030)
+        clearance = max(origin[2] + 0.050, drop + 0.030, (path_heights or {}).get(arm, -math.inf))
         for _ in range(6):
             if ground.positions[arm][2] >= max(origin[2]+0.028, clearance-0.030):
                 break

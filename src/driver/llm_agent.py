@@ -41,7 +41,7 @@ from mcp.client.stdio import stdio_client
 from PIL import Image, ImageDraw
 
 from control.pose import quat_mul, quat_to_rotmat
-from driver import adaptive, coordinated, program, stacking
+from driver import adaptive, coordinated, planning, program, stacking
 from driver.effects import EffectCheck, wrist_probe
 from driver.evaluation import request_profile, selection_audit
 from driver.grounding import (
@@ -1260,8 +1260,14 @@ async def _step_mcp_act(
     ctx: _DriverContext, args: dict[str, Any], *, phase: str | None = None
 ) -> tuple[dict[str, Any], bool]:
     """Execute one MCP `act` call, update driver memory, return compact content + stop."""
-    if ctx.adaptive and ctx.adaptive.stop_at is not None:
+    if ctx.adaptive:
         ctx.adaptive.check(ctx.actions)
+        commands = args.get("arms")
+        if not isinstance(commands, dict) or not all(isinstance(c, dict) for c in commands.values()):
+            raise adaptive.Interrupted("Malformed arm command")
+        if issue := planning.conflict(ctx.grounding, commands):
+            ctx.log({"type": "path_rejected", "phase": phase, "reason": issue})
+            raise adaptive.Interrupted(issue)
     ctx.consecutive_depth_calls = 0
     feedback = json_text(await ctx.session.call_tool("act", {"arms": args.get("arms", {})}))
     feedback = _public_feedback(feedback)
@@ -3399,8 +3405,30 @@ async def _execute_contact(ctx, call_id, args):
     if ctx.recovery.repeated((x, y, z), ctx.current_quat):
         return finish("change contact point")
     clearance = 0.15
-    if (not side and not ctx.requires_container and not slope and hint.get("concave_rim")
-            and goal_span <= 0.025 and await _low_route(ctx, obj, goal)):
+    low = (not side and not ctx.requires_container and not slope and hint.get("concave_rim")
+           and goal_span <= 0.025)
+    if ctx.adaptive:
+        floor = ctx.current_floor_z
+        if floor is None or not goal.get("center_3d"):
+            return finish("missing calibrated support")
+        width = (obj.get("raised_ring") or {}).get("radius_m", 0.025)
+        path = await planning.survey(ctx, _depth_sample, (x, y), goal["center_3d"],
+                                     plane=floor, radius=width+0.008, reserve=1, axis_first=True)
+        if low and path.peak is not None and path.peak <= floor+0.07:
+            clearance = 0.10
+        tz = goal["closest_3d"][2] if goal_span >= 0.10 else goal["center_3d"][2]
+        nominal = _carry_z(ctx, z, tz, clearance, angled=side)
+        height, choice = planning.height(
+            ctx.grounding, [x, y, z], goal["center_3d"], nominal, path.peak,
+            max(0.01, z-floor), ctx.recovery.remaining, 0.05,
+        )
+        ctx.log({"type": "path_choice", "turn": ctx.turns, "peak": path.peak,
+                 "windows": path.windows, "reason": path.reason, **choice})
+        if height is None:
+            return finish(f"Cannot verify transport. {path.reason or choice['rejected']}")
+        if choice["selected"] != "nominal":
+            clearance = max(clearance, height - max(z, tz))
+    elif low and await _low_route(ctx, obj, goal):
         clearance = 0.10
     ctx.log({"type": "route", "clearance_m": clearance, "turn": ctx.turns})
 
@@ -3611,6 +3639,7 @@ async def _execute_program(ctx, call_id, args):
     waypoints, error = await motion.plan(pairs, ctx.observed_arms, read)
     if error:
         raise adaptive.Interrupted(error)
+    path_heights = await adaptive.transit(ctx, pairs, waypoints, plan.dependency, _depth_sample)
     ended = False
 
     async def act(command, phase):
@@ -3624,7 +3653,7 @@ async def _execute_program(ctx, call_id, args):
         ctx.log({"type": "paired_lift", "turn": ctx.turns, "checks": checks})
 
     stage = await motion.execute(pairs, waypoints, ctx.grounding, act, checked, read,
-                                 schedule=plan.schedule())
+                                 schedule=plan.schedule(), path_heights=path_heights)
     ctx.log({"type": "transfer_result", "turn": ctx.turns, "stage": stage})
     ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": stage})
     return ended

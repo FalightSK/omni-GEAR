@@ -896,8 +896,8 @@ class T701Backend(EpisodeBackend):
         x0, y0, x1, y1 = (
             max(0, min(w - 1, int(region["x0"]))),
             max(0, min(h - 1, int(region["y0"]))),
-            max(1, min(w, int(region["x1"]))),
-            max(1, min(h, int(region["y1"]))),
+            max(0, min(w - 1, int(region["x1"]))),
+            max(0, min(h - 1, int(region["y1"]))),
         )
         uc = min(w - 1, max(0, (x0 + x1) // 2))
         vc = min(h - 1, max(0, (y0 + y1) // 2))
@@ -908,17 +908,17 @@ class T701Backend(EpisodeBackend):
 
         c_xyz = backproj(np.array([uc]), np.array([vc]))[0]
         c_on_robot = int(seg[vc, uc]) in self._robot_geom_ids
-        ys, xs = np.mgrid[y0:y1, x0:x1]
-        full_pts = backproj(xs.ravel(), ys.ravel()).reshape(y1 - y0, x1 - x0, 3)
-        full_z = dep[y0:y1, x0:x1]
+        ys, xs = np.mgrid[y0:y1+1, x0:x1+1]
+        full_pts = backproj(xs.ravel(), ys.ravel()).reshape(y1 - y0 + 1, x1 - x0 + 1, 3)
+        full_z = dep[y0:y1+1, x0:x1+1]
         min_idx = int(np.argmin(full_z))
         mv, mu = int(ys.ravel()[min_idx]), int(xs.ravel()[min_idx])
         cl_xyz = full_pts.reshape(-1, 3)[min_idx]
         cl_on_robot = int(seg[mv, mu]) in self._robot_geom_ids
 
         fg_center, fg_is_solid, fg_border_shift = _fg_metrics(full_pts, w, h, floor_z=0.0)
-        su = np.linspace(x0, x1 - 1, min(4, x1 - x0), dtype=int)
-        sv = np.linspace(y0, y1 - 1, min(4, y1 - y0), dtype=int)
+        su = np.linspace(x0, x1, min(4, x1 - x0 + 1), dtype=int)
+        sv = np.linspace(y0, y1, min(4, y1 - y0 + 1), dtype=int)
         gu, gv = np.meshgrid(su, sv)
         s_pts = backproj(gu.ravel(), gv.ravel())
         samples = [

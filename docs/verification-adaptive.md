@@ -17,3 +17,12 @@ Revision `e8db5e6`, Luna, seed 0 and state 0. Each case had 75,000 total tokens,
 [Replaying the recorded choices](evidence/27/reproduction.json) generated all 109 accepted commands again, with identical action hashes, decisions consumed and outcomes. Independent command replay matched each moving episode. The [stationary check](evidence/27/dev27_bowl/replay.json) matched the eight depth reads and differed slightly on the wrist image. It remains a strict replay failure.
 
 These trials distinguish physical feasibility from the model's ability to express and repair a plan. Next steps include checking path feasibility before motion, monitoring the load, showing only valid next decisions and returning specific evidence when a goal needs revision.
+
+
+## Route planning and calibrated depth
+
+The driver evaluates a short relative motion against the latest pose, gripper ratio and floor. It compares direct movement, detours and a lift. A changed support, expired goal or insufficient evidence interrupts the request. Before carrying a load, overhead measurements and local wrist checks constrain transit height. Each synchronized action is still validated by MCP. A sparse camera survey cannot rule out every hidden obstacle or certify whole-arm collision avoidance.
+
+The first T701 preflight stopped on a gripper in the overhead view. The wrist now samples the nearby gap. A one-pixel read also exposed an inconsistent right and bottom boundary in the depth backend. Both simulators now include the final pixel. The first package trial reserved three depth reads after the route check and ran out of allowance. Reserving one required grasp read allowed the same scene to finish with 22 reads in total. The ceiling remains 24.
+
+The [planner tests](../tests/unit/test_planning.py) cover left and right bypasses, vertical clearance, missing evidence, an unreachable goal, arm interference and rotation limits. The [real simulator tests](../tests/sim/test_adaptive_control.py) use scripted choices and no provider calls. This stage measures feasibility and interruption, independently of the model's decision quality.

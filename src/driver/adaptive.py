@@ -7,7 +7,7 @@ import math
 import time
 from dataclasses import dataclass, field
 
-from driver import coordinated
+from driver import coordinated, planning
 from driver.grounding import between_candidates, visual_index, xyz
 
 
@@ -206,24 +206,78 @@ async def position(ctx, args, act, sample):
     bounds = xyz(ground.limits[arm].get("max_delta_pos_m"))
     if not bounds or min(bounds) <= 0:
         raise Interrupted("Missing arm limits")
-    previous = math.inf
-    for _ in range(goal.max_actions + 1):
+    previous = []
+    first_grip = ground.grip.get(arm)
+
+    async def clearance(start, end):
+        return await planning.survey(ctx, sample, start, end, radius=0.012,
+                                     plane=ground.heights[arm]["floor_z_world_m"])
+
+    for i in range(goal.max_actions + 1):
         current = ground.positions.get(arm)
         if not current:
             raise Interrupted("Missing current pose")
-        error = math.dist(target, current)
-        if error < 0.004:
+        if goal.region and i:
+            observed = await goal.target(ctx, sample)
+            if math.dist(observed, target) > 0.012:
+                raise Interrupted("Support moved. Inspect the new pose.")
+        if math.dist(target, current) < 0.004:
             return "reached", False
-        if previous - error < 0.0005:
+        if previous and math.dist(previous[-1], current) < 0.0005:
             raise Interrupted("Motion stalled")
-        previous = error
         ctx.adaptive.check(ctx.actions)
+        grip = ground.grip.get(arm)
+        if first_grip is not None and (grip is None or abs(first_grip - grip) > 0.10):
+            raise Interrupted("Grip changed during motion")
+        delta, report = await planning.steer(ground, arm, target, goal.max_actions-i, clearance,
+                                             previous, carrying=grip is None or grip > 0.15)
+        if hasattr(ctx, "log"):
+            ctx.log({"type": "path_choice", "arm": arm, "step": ground.step, **report})
+        if not delta:
+            raise Interrupted(f"No clear route. {report['rejected']}")
         commands = {a: {} for a in ground.limits}
-        scale = max(1.0, *(abs(x-y)/b for x, y, b in zip(target, current, bounds, strict=True)))
-        commands[arm] = {"delta_pos": [(x-y)/scale for x, y in zip(target, current, strict=True)]}
+        commands[arm] = {"delta_pos": delta}
+        previous.append(tuple(current))
+        ctx.adaptive.check(ctx.actions)
         feedback, done = await act(ctx, {"arms": commands}, phase="position")
         if done:
             return "episode ended", True
         if feedback["outcome"] == "rejected":
             raise Interrupted("Motion rejected")
     raise Interrupted("Goal expired")
+
+
+async def transit(ctx, pairs, waypoints, dependent, sample):
+    """Survey the exposed path from the wrist's local pickup area to each support."""
+    ground = ctx.grounding
+    heights = {}
+    for arm in pairs:
+        floor = ground.heights[arm]["floor_z_world_m"]
+        if dependent:
+            pick = waypoints.picks[arm]
+            start, end = pick.point, waypoints.marker
+            nominal = max(pick.point[2]+0.05, end[2]+pick.point[2]-floor+0.039)
+        else:
+            start, end = waypoints["descend"][arm], waypoints["lower"][arm]
+            nominal = waypoints["transport"][arm][2]
+        # The wrist camera covers the immediate pickup. Beyond it use the
+        # scene camera, leaving measurements for two wrist checks per grasp.
+        distance = math.dist(start[:2], end[:2])
+        frac = min(1.0, 0.11/max(distance, 1e-6))
+        edge = [p + frac*(q-p) for p, q in zip(start, end, strict=True)]
+        wrist = await planning.wrist_survey(ctx, sample, pairs[arm][0].camera, start, edge, floor)
+        if wrist.peak is None:
+            raise Interrupted(f"Cannot verify approach for {arm}. {wrist.reason}")
+        path = await planning.survey(ctx, sample, edge, end, radius=0.012, plane=floor,
+                                     reserve=2*len(pairs)+(3 if dependent else 0))
+        if path.peak is not None:
+            path = planning.Survey(max(path.peak, wrist.peak), path.windows+wrist.windows)
+        z, result = planning.height(ground, start, end, nominal, path.peak, start[2]-floor,
+                                    ctx.recovery.remaining, 0.04)
+        ctx.log({"type": "path_choice", "arm": arm, "turn": ctx.turns, "peak": path.peak,
+                 "windows": path.windows, "reason": path.reason, **result})
+        if z is None:
+            raise Interrupted(f"Cannot verify path for {arm}. {path.reason or result['rejected']}")
+        if result["selected"] != "nominal":
+            heights[arm] = z
+    return heights

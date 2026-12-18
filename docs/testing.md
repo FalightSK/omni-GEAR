@@ -379,6 +379,24 @@ Run `test_fixed_stack_controls` in the T701 simulator to check that replaying [t
 
 Run `test_stack_height_transfer` for [the height control](verification-23.md#changing-the-box-heights). The [fixture](../configs/tasks/regression/changed_stack_heights.yaml) changes the right and left box heights from 40 mm to 32 and 48 mm. A registry test checks that the rest of the configuration matches Box on Box. This is one physical variation of the stacking task. It uses the same 50-action limit and no model calls.
 
+## Adaptive controller checks
+
+Use the same conda environments as the simulator tests. The script replaces only the model transport. It uses the real session, public images, depth and action tools. The single-arm portion requires LIBERO and the two-arm portion requires the T701 simulator.
+
+```bash
+export MUJOCO_GL=egl PYTHONPATH=src
+~/miniconda3/envs/libero/bin/python -m pytest tests/sim/test_adaptive_control.py -k libero -q
+~/miniconda3/envs/mujoco_t701/bin/python -m pytest tests/sim/test_adaptive_control.py -k t701 -q
+```
+
+The decision replay command consumes the recorded provider replies and usage, with the transport replaced by an offline iterator. Use the controller revision recorded in `choices.json` and a new output path. For Step 27, use `676d16e`, which adds the replay utility to the original controller. A policy revision may deliberately reject a previously offered tool. The recorded command hash, native result, consumed replies and driver stop reason must all match for exact reproduction. The separate `pai replay` check verifies the original action trajectory against the simulator.
+
+```bash
+python -m driver.receipts reproduce docs/evidence/27/dev27_box --out outputs/check-box
+```
+
+For campaign maintainers, `python -m driver.receipts archive --step <step> --revision <commit> outputs/<run>` validates the model usage, command count and image hashes before appending a new entry in the project ledger. Run once per batch from the repository root. An optional `replay.json` in the benchmark folder must describe the same recordings in the same order.
+
 ## Local run archives
 
 Git tracks the [campaign ledger](evidence/paid-episodes.csv), compact reports, selected recordings and replay fixtures. Full working directories, credentials, rendered review videos and local archives stay outside Git.

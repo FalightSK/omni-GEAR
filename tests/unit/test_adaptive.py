@@ -92,7 +92,8 @@ async def test_interrupt_before_second_action(ctx, event):
         return {"outcome": "completed"}, False
 
     with pytest.raises(adaptive.Interrupted):
-        await adaptive.position(ctx, goal(max_actions=1 if event == "expiry" else 3), act, None)
+        await adaptive.position(ctx, goal(offset=[0, 0, 0.04], max_actions=1 if event == "expiry" else 3),
+                                act, None)
     assert ctx.actions == 1
 
 
@@ -183,3 +184,26 @@ def test_program_audit_separates_proposal_from_accepted_steps():
     assert not blocked["validated"] and blocked["source"] is None
     assert executed["validated"] and executed["source"] == "F" and executed["destination"] == "A"
     assert result["tokens_through_request"] == result["tokens_after_request"] == 39
+
+
+async def test_unreachable_before_expiry_abstains(ctx):
+    with pytest.raises(adaptive.Interrupted, match="out of reach before expiry"):
+        await adaptive.position(ctx, goal(max_actions=1), None, None)
+    assert ctx.actions == 0
+
+
+async def test_moved_support_interrupts_before_following_stale_letter(ctx):
+    async def sample(c, camera, patch):
+        point = [0, 0.025*c.actions, 1.1]
+        return {"outcome": "completed", "step": c.grounding.step,
+                "center_3d": point, "points": [{"xyz": point}]*4}
+
+    async def act(c, cmd, phase):
+        c.actions += 1
+        c.grounding.step += 1
+        c.grounding.positions["a"][2] += 0.035
+        return {"outcome": "completed"}, False
+
+    with pytest.raises(adaptive.Interrupted, match="Support moved"):
+        await adaptive.position(ctx, goal(region="X"), act, sample)
+    assert ctx.actions == 1

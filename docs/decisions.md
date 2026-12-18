@@ -518,3 +518,10 @@ Impact. Keep one fresh labeled observation and complete tool exchanges. Expire s
 Decision. In adaptive mode the model names the hand, source, support and order of each operation. A place can refer back to an object already released. Independent picks can run together.
 Why. A previously feasible pair of destinations can require different sequences. A missing dependency must be resolved before moving either hand.
 Impact. Reuse measured grasp and support skills with per-action feedback. Keep the assisted scheduler and direct delta interface. Check every reference against the current camera sheet.
+
+
+## D-086 - Use projected depth for short-horizon motion
+
+Decision. Before adaptive transport, measure the corridor from camera calibration and measured contacts. Rank transit heights by distance, clearance and time. For relative position goals compare straight, lateral and upward proposals at the current pose.
+Why. A destination within the nominal workspace can have an occluded or blocked approach. The overhead camera may see the gripper instead of the space near the grasp.
+Impact. Recheck Cartesian and orientation bounds, floor and arm separation before each MCP action. Use wrist samples for pickup gaps. Unmeasured routes return to the model. Honor the inclusive final pixel on both backends.

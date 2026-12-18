@@ -214,6 +214,7 @@ class Grounding:
     limits: dict = field(default_factory=dict)
     positions: dict = field(default_factory=dict)
     heights: dict = field(default_factory=dict)
+    grip: dict = field(default_factory=dict)
     tracks: dict = field(default_factory=dict)
     cache: dict = field(default_factory=dict)
     images: dict = field(default_factory=dict)
@@ -227,6 +228,7 @@ class Grounding:
         self.step = obs.get("step")
         self.images = images or {}
         arms = obs.get("proprio", {}).get("arms", {})
+        self.grip = {key: value.get("gripper_ratio") for key, value in arms.items()}
         self.positions = {
             arm: pos
             for arm, data in arms.items()

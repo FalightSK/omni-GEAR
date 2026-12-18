@@ -326,9 +326,13 @@ def stalled_approach(pos, target, previous, tolerance):
             and math.dist(pos, previous) < tolerance / 2)
 
 
-async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None):
+async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None, path_heights=None):
     """Stop both hands together on rejection, loss of grip, stall or termination."""
     arms = tuple(pairs)
+    if path_heights:
+        for phase in ("lift", "transport"):
+            waypoints[phase] = {k: [*p[:2], max(p[2], path_heights.get(k, p[2]))]
+                                for k, p in waypoints[phase].items()}
     closed = {}
     stalled = set()
 
