@@ -97,7 +97,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **30.3** | Let the model choose one hand and keep the other idle | offline passed | Ruff clean, 412 fast tests, 15 adaptive T701 checks. Each one-hand control lifted and released one cube while leaving the other arm idle. Both scored as failures on the two-object task. |
 | **31.0** | Prepare matching and check camera selection | offline passed | Matched baseline state selection, usage guards and tool schema hashes added. Archive includes command traces and separate evaluator records. Cost checks reject incomplete pairs. [Reserved six unused Goal IDs](evidence/31/reservation.json) by digest before inspection. Ruff clean, 446 unit/mock checks. [Sensor-directed view](evidence/31/surveys.json) passed all seven side-approach checks after three milk regressions. |
 | **31.1** | Add an authored transfer challenge without changing any policy | evaluator checked | [Signal Select](evidence/31/signal-reservation.json) reserved after the policy change. Ruff clean, 458 unit/mock, two protection counterexamples and three scripted stack checks passed. [Scoring rule](decisions.md#d-089---evaluate-selective-handling-without-exposing-the-answer). |
-| **31.2** | Evaluate a frozen revision and report costs | awaiting simulation gates | Test primary consistency, recovery and transfer separately. |
+| **31.2** | Evaluate a frozen revision and report costs | [first freeze](evidence/31a/protocol.json) | Candidate `e077936`. Awaiting simulation gates. Test primary consistency, recovery and transfer separately. |
 
 ## Persistent goal
 
