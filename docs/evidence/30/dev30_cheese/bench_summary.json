@@ -1,0 +1,302 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_object/1",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 7.0,
+  "mean_tokens": 5290.0,
+  "mean_vlm_ms": 2259.64,
+  "mean_sim_ms": 446.72,
+  "total_wall_seconds": 11.7,
+  "stop_reasons": {
+    "unresolved_selection": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_object/1",
+      "dir": "outputs/dev30_cheese/leg_01",
+      "success": false,
+      "stop_reason": "unresolved_selection",
+      "model_actions": 7,
+      "native_steps": 70,
+      "wall_seconds": 11.704,
+      "total_tokens": 5290,
+      "mean_vlm_ms": 2259.64,
+      "mean_sim_ms": 446.72,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "prompt_sha256": "c87cf4d661c3257f2a68a51424611e9d2ad9cacecb7823c006a70cc74cafc37a",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 80,
+            "source": "G",
+            "destination": "F",
+            "cue": "The cream cheese is the small flat rectangular silver packet at G, with a blue oval emblem and no legible printed name; it is separate from the upright red-and-green can at H.",
+            "alternative": "I",
+            "support_cue": "G rests directly on the floor.",
+            "contrast": "I is a more upright orange-red rectangular carton with a blue-and-black top, unlike G's low silver packet and blue oval marking.",
+            "uncertain": true,
+            "candidates": {
+              "G": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.1872
+              },
+              "F": {
+                "shape": "raised ring",
+                "height_m": 0.1425,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.0632
+              },
+              "I": {
+                "shape": "low",
+                "height_m": 0.0177,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.188
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.126
+              },
+              "E": {
+                "shape": "occluded",
+                "height_m": 0.4758,
+                "window_px": 25
+              }
+            },
+            "visibility": {
+              "G": "visible",
+              "I": "visible",
+              "H": "visible"
+            },
+            "context_letters": [],
+            "frame": 3,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "G"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "F"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "check source relation. Middle letter and bracketing pair: {'C': ['A', 'F'], 'D': ['C', 'G'], 'E': ['A', 'H'], 'G': ['E', 'I'], 'H': ['D', 'J']}"
+          },
+          {
+            "turn": 3,
+            "step": 80,
+            "source": "G",
+            "destination": "F",
+            "cue": "G is the flat blue-and-white box with an oval blue logo; no words are legible. Its compact rectangular shape and blue oval distinguish it from the milk carton at I, whose front clearly reads “Milk Milk” in red on white and is tall upright.",
+            "alternative": "I",
+            "support_cue": "The box at G rests directly on the floor.",
+            "contrast": "I is a tall red-and-white carton labeled “Milk Milk,” unlike G's low flat blue-and-white box.",
+            "uncertain": true,
+            "candidates": {
+              "G": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.1872
+              },
+              "F": {
+                "shape": "raised ring",
+                "height_m": 0.1425,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.0632
+              },
+              "I": {
+                "shape": "low",
+                "height_m": 0.0177,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.188
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.126
+              },
+              "E": {
+                "shape": "occluded",
+                "height_m": 0.4758,
+                "window_px": 25
+              }
+            },
+            "visibility": {
+              "G": "visible",
+              "I": "visible",
+              "H": "visible"
+            },
+            "context_letters": [],
+            "frame": 3,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "G"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "F"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "check source relation. Middle letter and bracketing pair: {'C': ['A', 'F'], 'D': ['C', 'G'], 'E': ['A', 'H'], 'G': ['E', 'I'], 'H': ['D', 'J']}"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "1b6e9a41c69a6f8c2353ed5427aa75784564be4d31f9d5e37b2791f7a054fffc",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19478,
+            "turn": 1,
+            "total_tokens": 753
+          },
+          {
+            "prompt_sha256": "74494519da9feb6672c4f0fd29ac8648d97d7a4ae403d94dac187efa3bad6539",
+            "tools": [
+              "manipulate",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Wrist detail",
+              "Front crops"
+            ],
+            "reserve": 55376,
+            "turn": 2,
+            "total_tokens": 1940
+          },
+          {
+            "prompt_sha256": "74494519da9feb6672c4f0fd29ac8648d97d7a4ae403d94dac187efa3bad6539",
+            "tools": [
+              "manipulate",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Wrist detail",
+              "Front crops"
+            ],
+            "reserve": 57437,
+            "turn": 3,
+            "total_tokens": 2597
+          }
+        ],
+        "tokens_through_request": 2693,
+        "tokens_after_request": 2597,
+        "actions_before_request": 7,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 7
+      },
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 2
+      },
+      "phase_tokens": {
+        "localize": 753,
+        "transfer": 4537
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 7
+  },
+  "phase_turns": {
+    "localize": 1,
+    "transfer": 2
+  },
+  "phase_tokens": {
+    "localize": 753,
+    "transfer": 4537
+  },
+  "required_per_task": 1,
+  "streak_passed": false
+}

@@ -1,0 +1,60 @@
+{
+  "revision": "b8d20465fb6fcadc24402bcdda886e44c1e5bf26",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 0,
+      "actions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "verified_images": 4,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "unresolved_selection",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"grasp\":\"top\",\"support\":\"surface\",\"between\":true,\"detail\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 729,
+            "completion_tokens": 34,
+            "total_tokens": 763
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"D\",\"destination\":\"H\",\"between\":[\"A\",\"H\"],\"cue\":\"Black Akita bowl with mottled gray interior, positioned between the small ramekin at A and the red-rimmed plate at H; specifically the lower bowl immediately above the plate.\",\"alternative\":\"B\",\"contrast\":\"B is another mottled bowl but lies to the right of the ramekin near the upper-right edge; the target is below-left of that and directly between ramekin and plate.\",\"support_cue\":\"The Akita bowl rests directly on the tabletop, not on the plate or ramekin.\",\"uncertain\":true,\"grasp\":\"side\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1781,
+            "completion_tokens": 146,
+            "total_tokens": 1927
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"E\",\"destination\":\"H\",\"between\":[\"A\",\"H\"],\"cue\":\"Small black bowl with mottled gray interior at E, immediately below-right of the ramekin at A and immediately above-left of the red-rimmed plate at H.\",\"alternative\":\"D\",\"contrast\":\"D is the other mottled gray bowl farther up-right of the target; E is the bowl centered between ramekin and plate.\",\"support_cue\":\"The target bowl rests on the bare tabletop.\",\"grasp\":\"side\",\"uncertain\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2035,
+            "completion_tokens": 124,
+            "total_tokens": 2159
+          }
+        }
+      ]
+    }
+  ]
+}

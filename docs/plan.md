@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 63 episodes and 2,150,485 tokens. The first [adaptive development check](verification-adaptive.md) scored 1/5. The [Box on Box run](verification-23.md) stopped after state 1. It used two of three authorized episodes and 52,391 of the 225,000 tokens. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 69 episodes and 2,171,917 tokens. The [adaptive development checks](verification-adaptive.md) scored 1/5 and then 4/6 including the moving-pad trial. The [Box on Box run](verification-23.md) stopped after state 1. It used two of three authorized episodes and 52,391 of the 225,000 tokens. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -91,7 +91,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **27** | Build interruptible motion primitives | offline passed | Explicit pick and place order, synchronized movement, released supports and interruption. Ruff clean, 368 unit/mock, 6 adaptive T701, 12 adaptive LIBERO and 19 assisted T701 checks passed. [Live state 0](verification-adaptive.md) passed 1/5. All 47 decisions reproduced the same 109 actions. The audit adds three fast tests (371 passed). |
 | **28** | Plan short motion segments from observations | [18/18 scripted](evidence/28/offline.json) | 636 bounded actions. Both expiry checks passed. Ruff clean and 388 fast tests passed. Detour and blockage covered by controlled tests. The T701 baseline suite passed 53/53 selected checks. |
 | **29** | Monitor effects and invalidate stale plans | [offline passed](evidence/29/controls.json) | 400 fast tests and 20 ordinary simulator checks passed. Detected all three target changes. Original commands passed 3/3 unchanged and 0/3 shifted. Recovery pending. |
-| **30** | Return decisions to Luna on meaningful events | [offline passed](verification-adaptive.md#replanning-exercises) | Ruff clean and 407 fast tests. 27 adaptive checks passed across the two simulators. Three loaded-hand corrections and one corrected spatial choice, all scripted. |
+| **30** | Return decisions to Luna on meaningful events | [offline passed](verification-adaptive.md#replanning-exercises) | Ruff clean and 407 fast tests. 27 adaptive checks passed across the two simulators. Three loaded-hand corrections and one corrected spatial choice, all scripted. Live development passed 4/6, including the first moving-pad trial. All six decision replays matched. |
 | **31** | Freeze and evaluate all three policies | planned | Report consistency, recovery, transfer and cost independently. |
 
 ## Persistent goal

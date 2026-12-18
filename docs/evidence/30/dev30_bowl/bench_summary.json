@@ -1,0 +1,320 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_spatial/0",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 0.0,
+  "mean_tokens": 4849.0,
+  "mean_vlm_ms": 2235.98,
+  "mean_sim_ms": null,
+  "total_wall_seconds": 7.7,
+  "stop_reasons": {
+    "unresolved_selection": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_spatial/0",
+      "dir": "outputs/dev30_bowl/leg_01",
+      "success": false,
+      "stop_reason": "unresolved_selection",
+      "model_actions": 0,
+      "native_steps": 0,
+      "wall_seconds": 7.695,
+      "total_tokens": 4849,
+      "mean_vlm_ms": 2235.98,
+      "mean_sim_ms": null,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "prompt_sha256": "0eb75882835d53dcf1a9f882ad1549a969be924d75658bf2cea7e6c82eb24bcd",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 10,
+            "source": "D",
+            "destination": "H",
+            "cue": "Black Akita bowl with mottled gray interior, positioned between the small ramekin at A and the red-rimmed plate at H; specifically the lower bowl immediately above the plate.",
+            "alternative": "B",
+            "support_cue": "The Akita bowl rests directly on the tabletop, not on the plate or ramekin.",
+            "contrast": "B is another mottled bowl but lies to the right of the ramekin near the upper-right edge; the target is below-left of that and directly between ramekin and plate.",
+            "uncertain": true,
+            "candidates": {
+              "A": {
+                "shape": "raised ring",
+                "height_m": 0.0426,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2317
+              },
+              "B": {
+                "shape": "raised ring",
+                "height_m": 0.0509,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2234
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 0.0253,
+                "window_px": 9
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0505,
+                "window_px": 7,
+                "ee_z_above_top_m": 0.2238
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.0509,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2234
+              },
+              "F": {
+                "shape": "structure",
+                "height_m": 0.2267,
+                "window_px": 31
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.0194,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2549
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2554
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "D"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "check source relation. Middle letter and bracketing pair: {'A': ['B', 'C'], 'C': ['A', 'F'], 'E': ['A', 'H'], 'G': ['F', 'H'], 'H': ['D', 'I']}"
+          },
+          {
+            "turn": 3,
+            "step": 10,
+            "source": "E",
+            "destination": "H",
+            "cue": "Small black bowl with mottled gray interior at E, immediately below-right of the ramekin at A and immediately above-left of the red-rimmed plate at H.",
+            "alternative": "D",
+            "support_cue": "The target bowl rests on the bare tabletop.",
+            "contrast": "D is the other mottled gray bowl farther up-right of the target; E is the bowl centered between ramekin and plate.",
+            "uncertain": false,
+            "candidates": {
+              "A": {
+                "shape": "raised ring",
+                "height_m": 0.0426,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2317
+              },
+              "B": {
+                "shape": "raised ring",
+                "height_m": 0.0509,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2234
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 0.0253,
+                "window_px": 9
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0505,
+                "window_px": 7,
+                "ee_z_above_top_m": 0.2238
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.0509,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2234
+              },
+              "F": {
+                "shape": "structure",
+                "height_m": 0.2267,
+                "window_px": 31
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.0194,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2549
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2554
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "E"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "Approach unavailable. Feasible alternatives: ['top']"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "7cb50a0c6eec52e49a439f62973c39eb2c5d3fd269243c5db205e128ade15cd1",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19518,
+            "turn": 1,
+            "total_tokens": 763
+          },
+          {
+            "prompt_sha256": "1f8785cb1ac0d0d0bdca3d94b70ec736ebfb60941471fd3a0233b42d43cc5495",
+            "tools": [
+              "manipulate",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38264,
+            "turn": 2,
+            "total_tokens": 1927
+          },
+          {
+            "prompt_sha256": "1f8785cb1ac0d0d0bdca3d94b70ec736ebfb60941471fd3a0233b42d43cc5495",
+            "tools": [
+              "manipulate",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 39428,
+            "turn": 3,
+            "total_tokens": 2159
+          }
+        ],
+        "tokens_through_request": 2690,
+        "tokens_after_request": 2159,
+        "actions_before_request": 0,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {},
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 2
+      },
+      "phase_tokens": {
+        "localize": 763,
+        "transfer": 4086
+      }
+    }
+  ],
+  "phase_actions": {},
+  "phase_turns": {
+    "localize": 1,
+    "transfer": 2
+  },
+  "phase_tokens": {
+    "localize": 763,
+    "transfer": 4086
+  },
+  "required_per_task": 1,
+  "streak_passed": false
+}

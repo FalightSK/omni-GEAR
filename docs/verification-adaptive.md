@@ -47,3 +47,21 @@ The [fixed commands](evidence/29/nominal-commands.json) passed the original thre
 With scripted model replies and the real simulator, the [three loaded-hand revisions](evidence/30/scripted-recovery.json) passed in 37, 35 and 37 actions. Each used all 24 depth reads. In the first development run the stand-in incorrectly reused old labels on the third scene. The crossed proposal stopped at action 20. The revised test uses the actual labels in the second image. The two-arm controller received no timing, layout or identity fields.
 
 The [LIBERO exercise](evidence/30/scripted-reselection.json) replayed the unsuccessful bowl choice at the selection stage. Zero actions preceded the corrected pair. Both sets use supplied decisions. A new live run is required to evaluate Luna?s decisions.
+
+
+## Live decisions after interruption
+
+Revision `b8d2046`, Luna, same state-zero limits. **4/6** at 21,432 tokens. All [six decision replays](evidence/30/reproduction.json) matched, including both failures. The independent command replays matched each result.
+
+| Task and receipt | Calls | Actions | Tokens | Observation |
+|---|---:|---:|---:|---|
+| [Box on Box](evidence/30/dev30_box/bench_summary.json) | 1 | 45 | 1,300 | Chose the correct order. Two releases and stable support. |
+| [Bowl Pickup](evidence/30/dev30_bowl/bench_summary.json) | 3 | 0 | 4,849 | Corrected the middle letter, then changed the intended top grasp to an infeasible side grasp. |
+| [Moving pad](evidence/30/dev30_drift/bench_summary.json) | 2 | 37 | 3,381 | Detected the shift, requested new destinations and placed both loads without a second grasp. |
+| [Sort Pads](evidence/30/dev30_sort/bench_summary.json) | 1 | 37 | 1,347 | Both cubes supported after opening. |
+| [Wine to Rack](evidence/30/dev30_wine/bench_summary.json) | 3 | 37 | 5,265 | Confirmed an inclined goal after measurement. Native success before release. |
+| [Cream Cheese to Basket](evidence/30/dev30_cheese/bench_summary.json) | 3 | 7 | 5,290 | Chose the correct package and basket twice but gave an unrelated spatial constraint. No closure. |
+
+![Luna revises both placement targets when a pad shifts](evidence/30/moving-pad.gif)
+
+The clip is sampled at five actions per second. The moving pad appears in the overhead panel. This is a single development episode.

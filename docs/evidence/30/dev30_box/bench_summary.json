@@ -1,0 +1,214 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "t701_box_on_box",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 50,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 1.0,
+  "successes": 1,
+  "mean_model_actions": 45.0,
+  "mean_tokens": 1300.0,
+  "mean_vlm_ms": 1864.74,
+  "mean_sim_ms": 5.44,
+  "total_wall_seconds": 8.6,
+  "stop_reasons": {
+    "environment_ended": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "t701_box_on_box",
+      "dir": "outputs/dev30_box/leg_01",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 45,
+      "native_steps": 900,
+      "wall_seconds": 8.599,
+      "total_tokens": 1300,
+      "mean_vlm_ms": 1864.74,
+      "mean_sim_ms": 5.44,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "prompt_sha256": "d98ab54d3eaf30dd8d91bd4a08806f544110b29625b8fc0d2bcc830b98a5eee9",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "birdview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot1_eye_in_hand",
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 1,
+            "step": 0,
+            "source": null,
+            "destination": null,
+            "cue": null,
+            "alternative": null,
+            "support_cue": null,
+            "contrast": null,
+            "uncertain": null,
+            "candidates": {},
+            "visibility": {},
+            "context_letters": [],
+            "frame": 1,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "B"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "A"
+              },
+              {
+                "op": "pick",
+                "arm": "robot1",
+                "region": "C"
+              },
+              {
+                "op": "place",
+                "arm": "robot1",
+                "region": "B"
+              }
+            ],
+            "validated": true,
+            "choice": "first B to A, then C on B",
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "pick",
+                [
+                  "robot1"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot1"
+                ]
+              ]
+            ],
+            "dependency": true,
+            "lift": {
+              "robot0": {
+                "lift_m": 0.0282,
+                "surface_lift_m": 0.0281,
+                "wrist_match": true,
+                "close_actions": 2,
+                "closure": 0.563741
+              },
+              "robot1": {
+                "lift_m": 0.0553,
+                "surface_lift_m": 0.0575,
+                "wrist_match": true,
+                "close_actions": 2,
+                "closure": 0.56384,
+                "measured_offset_m": -0.010495345655880128
+              }
+            },
+            "stage": "hands opened"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "7047274f6b65948b339fa905b162b12f3ed182118576355cc0ba81de9335749f",
+            "tools": [
+              "manipulate",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "birdview",
+              "robot0_eye_in_hand",
+              "robot1_eye_in_hand"
+            ],
+            "reserve": 23445,
+            "turn": 1,
+            "total_tokens": 1300
+          }
+        ],
+        "tokens_through_request": 1300,
+        "tokens_after_request": 0,
+        "actions_before_request": 0,
+        "actions_from_request": 45,
+        "release_actions": 2,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "descend": 4,
+        "close": 4,
+        "lift": 3,
+        "transport": 12,
+        "lower": 10,
+        "release": 2,
+        "retract": 1,
+        "approach": 4,
+        "settle": 5
+      },
+      "phase_turns": {
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "transfer": 1300
+      }
+    }
+  ],
+  "phase_actions": {
+    "descend": 4,
+    "close": 4,
+    "lift": 3,
+    "transport": 12,
+    "lower": 10,
+    "release": 2,
+    "retract": 1,
+    "approach": 4,
+    "settle": 5
+  },
+  "phase_turns": {
+    "transfer": 1
+  },
+  "phase_tokens": {
+    "transfer": 1300
+  },
+  "required_per_task": 1,
+  "streak_passed": true
+}
