@@ -1,0 +1,6 @@
+# Isaac Sim omnitec-bot (boxinbox scene): put the red and green boxes into the open-top tray.
+# On seeds with seed % 3 == 2 the tray starts out of the working arm's reach.
+# Start the sim with: --scene boxinbox
+env: isaacsim
+task: isaacsim_boxinbox
+layout_task: gptgear_boxinbox

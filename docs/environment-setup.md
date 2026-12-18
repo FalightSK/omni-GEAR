@@ -55,6 +55,7 @@ Rules (unchanged):
 - Each simulator gets its own conda env inside WSL2:
   - `libero` — LIBERO / robosuite benchmarks (`LIBERO_CONFIG_PATH="$HOME/.libero"`).
   - `mujoco_t701` — MuJoCo ≥ 3.2 (`MjSpec`) for the custom dual-arm `reBot-Arm-T701-HT` (`t701`) environment.
+  - `mujoco_omnitec` — MuJoCo ≥ 3.2 + scipy for the omnitec-bot MuJoCo environment (`omnitec_mujoco`, see [omnitec_mujoco.md](omnitec_mujoco.md)).
 
 ## Docker (Phase 4)
 

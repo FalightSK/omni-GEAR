@@ -21,19 +21,21 @@ def episode(monkeypatch):
     terminal = {}
     wall = {"limit": 600, "elapsed": 0}
     arms = {"robot0": {}, "robot1": {}}
+    tool_names = ["act", "finish"]
+    budgets = {"model_actions": {"limit": 3, "used": 0}, "wall_seconds": wall}
 
     class Session:
         async def initialize(self):
             pass
 
         async def list_tools(self):
-            return SimpleNamespace(tools=[SimpleNamespace(name=n, description=n) for n in ("act", "finish")])
+            return SimpleNamespace(tools=[SimpleNamespace(name=n, description=n) for n in tool_names])
 
         async def call_tool(self, name, args):
             calls.append((name, args))
             return {
                 "status": {
-                    "budgets": {"model_actions": {"limit": 3, "used": 0}, "wall_seconds": wall},
+                    "budgets": budgets,
                     "handshake": {"control_profile": {"arms": arms}},
                 },
                 "get_briefing": {},
@@ -61,8 +63,11 @@ def episode(monkeypatch):
     monkeypatch.setattr(driver, "json_text", lambda data: data)
     monkeypatch.setenv("PAI_LLM_MAX_TOKENS", "4096")
 
-    def run(chat, limit=500000, single=False, policy="assisted", seconds=600, ended=False):
+    def run(chat, limit=500000, single=False, policy="assisted", seconds=600, ended=False, depth=None):
         terminal["episode_ended"] = ended
+        if depth is not None:
+            tool_names.append("read_depth")
+            budgets["depth_queries"] = {"limit": depth, "used": 0}
         wall["limit"] = seconds
         if single:
             arms.pop("robot1")
@@ -118,6 +123,20 @@ def test_token_guard(episode, usage, reason):
 def test_no_request_when_prompt_exceeds_budget(episode):
     run, _ = episode
     assert run(None, 1)["turns"] == 0
+
+
+@pytest.mark.parametrize("depth", [0, 5])
+def test_read_depth_offered_only_with_depth_budget(episode, depth):
+    run, _ = episode
+
+    async def chat(client, url, model, key, messages, tools, **kwargs):
+        offered = "read_depth" in {t["function"]["name"] for t in tools}
+        assert offered == (depth > 0)
+        assert ("read_depth for localization" in messages[0]["content"]) == (depth > 0)
+        assert ("no depth sensing" in messages[0]["content"]) == (depth == 0)
+        return {}
+
+    run(chat, policy="minimal", depth=depth)
 
 
 @pytest.mark.parametrize("policy", ["minimal", "assisted"])

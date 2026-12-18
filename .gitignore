@@ -27,6 +27,7 @@ Thumbs.db
 
 # Project artifacts
 outputs/
+outputsdemo/
 artifacts/
 *.log
 

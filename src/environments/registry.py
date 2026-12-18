@@ -177,10 +177,88 @@ def _build_t701(
     )
 
 
+def _task_cameras(obs_cfg: dict[str, Any], task_cfg: Mapping[str, Any]) -> dict[str, Any]:
+    """Restrict the environment's cameras to a task's optional `cameras` list."""
+    wanted = task_cfg.get("cameras")
+    if wanted is None:
+        return obs_cfg
+    if not isinstance(wanted, list) or not wanted or not all(isinstance(c, str) for c in wanted):
+        raise ConfigError("task cameras: must be a non-empty list of camera names")
+    available = [c.get("name") for c in obs_cfg.get("cameras") or [] if isinstance(c, Mapping)]
+    unknown = [c for c in wanted if c not in available]
+    if unknown:
+        raise ConfigError(f"task cameras: unknown camera(s) {unknown}; available: {available}")
+    cams = [c for c in obs_cfg["cameras"] if c.get("name") in wanted]
+    cams.sort(key=lambda c: wanted.index(c["name"]))
+    out = {**obs_cfg, "cameras": cams}
+    depth = obs_cfg.get("depth")
+    if isinstance(depth, Mapping) and isinstance(depth.get("image_cameras"), list):
+        out["depth"] = {**depth, "image_cameras": [c for c in depth["image_cameras"] if c in wanted]}
+    return out
+
+
+def _build_isaacsim(
+    env_cfg: Mapping[str, Any],
+    task_cfg: Mapping[str, Any],
+    seed: int,
+    depth_images: bool | None = None,
+) -> EpisodeBundle:
+    # Local import: the backend needs rclpy and runs only in the ROS Python.
+    from environments.isaacsim.backend import build_isaacsim_backend
+
+    return _build_omnitec(env_cfg, task_cfg, seed, depth_images, build_isaacsim_backend)
+
+
+def _build_omnitec_mujoco(
+    env_cfg: Mapping[str, Any],
+    task_cfg: Mapping[str, Any],
+    seed: int,
+    depth_images: bool | None = None,
+) -> EpisodeBundle:
+    # Local import: the backend needs mujoco and runs only in the mujoco_omnitec env.
+    from environments.omnitec_mujoco.backend import build_omnitec_mujoco_backend
+
+    return _build_omnitec(env_cfg, task_cfg, seed, depth_images, build_omnitec_mujoco_backend)
+
+
+def _build_omnitec(
+    env_cfg: Mapping[str, Any],
+    task_cfg: Mapping[str, Any],
+    seed: int,
+    depth_images: bool | None,
+    build_backend: Callable[..., Any],
+) -> EpisodeBundle:
+    """omnitec-bot (Isaac Sim over ROS 2, or MuJoCo): the same robot, cameras and tasks."""
+    control_profile = control_profile_from_config(env_cfg.get("control", {}))
+    obs_cfg = _task_cameras(dict(env_cfg.get("observation") or {}), task_cfg)
+    if depth_images and not observation_profile_from_config(obs_cfg).depth:
+        raise ConfigError("this config has no depth (for Isaac Sim use env 'isaacsim' with a --depth sim)")
+    obs_cfg = _with_depth_image(obs_cfg, depth_images)
+    observation_profile = observation_profile_from_config(
+        {**obs_cfg, "frame": str(env_cfg.get("frame", "robot_base"))}
+    )
+    backend = build_backend(env_cfg, task_cfg, control_profile, observation_profile, seed)
+    briefing = env_cfg.get("briefing") or None
+    task_briefing = task_cfg.get("briefing")
+    if briefing is not None and isinstance(task_briefing, Mapping):
+        briefing = {**briefing, "task": dict(task_briefing)}
+    return EpisodeBundle(
+        backend=backend,
+        control_profile=control_profile,
+        observation_profile=observation_profile,
+        budgets=budgets_from_config(env_cfg.get("budgets", {})),
+        task_cfg=task_cfg,
+        briefing=briefing,
+    )
+
+
 _BUILDERS: dict[str, Callable[[Mapping[str, Any], Mapping[str, Any], int, bool | None], EpisodeBundle]] = {
     "mock": _build_mock,
     "libero": _build_libero,
     "t701": _build_t701,
+    "isaacsim": _build_isaacsim,
+    "isaacsim_rgb": _build_isaacsim,
+    "omnitec_mujoco": _build_omnitec_mujoco,
 }
 
 
@@ -211,7 +289,8 @@ def load_episode(
     else:
         task_cfg = _load_yaml(root / "tasks" / f"{task}.yaml")
         declared_env = task_cfg.get("env")
-        if declared_env != env:
+        # An environment variant may run another environment's tasks (e.g. isaacsim_rgb -> isaacsim).
+        if declared_env not in (env, env_cfg.get("task_env")):
             raise ConfigError(f"task {task!r} declares env {declared_env!r}, but env {env!r} was requested")
 
     builder = _BUILDERS.get(env)

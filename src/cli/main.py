@@ -454,7 +454,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         )
 
     print(json.dumps(summary, indent=2, ensure_ascii=False))
-    return 0 if summary.get("success") else 1
+    # A completed motion check is a passing run even though it does not attempt the task.
+    return 0 if summary.get("success") or summary.get("motion_check_complete") else 1
 
 
 def cmd_mcp(args: argparse.Namespace) -> int:
@@ -491,19 +492,24 @@ def cmd_mcp(args: argparse.Namespace) -> int:
 def cmd_sim_serve(args: argparse.Namespace) -> int:
     from environments.remote_backend import SimBridgeServer
 
-    bundle = load_episode(
-        args.env,
-        args.task,
-        seed=args.seed,
-        init_state_index=args.init_state_index,
-        depth_images=True if getattr(args, "depth_images", False) else None,
-    )
+    def _load():
+        return load_episode(
+            args.env,
+            args.task,
+            seed=args.seed,
+            init_state_index=args.init_state_index,
+            depth_images=True if getattr(args, "depth_images", False) else None,
+        )
+
+    bundle = _load()
+    # Each client connection (pai run/drive/codex-drive --remote-url) gets a freshly reset episode.
     bridge = SimBridgeServer(
         bundle.backend,
         briefing=bundle.briefing,
         budgets=bundle.budgets,
         host=args.host,
         port=args.port,
+        factory=lambda: _load().backend,
     )
     url = bridge.start()
     print(f"Sim bridge serving {args.env}/{args.task} at {url}", flush=True)
@@ -513,7 +519,7 @@ def cmd_sim_serve(args: argparse.Namespace) -> int:
         pass
     finally:
         bridge.stop()
-        bundle.backend.close()
+        bridge.backend.close()
     return 0
 
 

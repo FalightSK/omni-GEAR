@@ -1,0 +1,6 @@
+# omnitec-bot in MuJoCo (boxinbox scene): put the red and green boxes into the open-top tray.
+# Same layouts per seed and success rule as isaacsim_boxinbox; on seeds with seed % 3 == 2 the
+# tray starts out of the working arm's reach.
+env: omnitec_mujoco
+task: omnitec_mujoco_boxinbox
+layout_task: gptgear_boxinbox

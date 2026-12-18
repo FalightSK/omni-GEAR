@@ -1,0 +1,80 @@
+# Dual-arm omnitec-bot in Isaac Sim 6.2, reached only over ROS 2 topics.
+# The Isaac Sim side runs separately: GPT-Gear-IsaacSim/scripts/omnitec_stack_env.py --depth
+# (depth images on <camera>/depth). For a sim without --depth use env isaacsim_rgb (no read_depth).
+# This backend needs rclpy, so serve it from the ROS Python with scripts/isaacsim_sim_serve.sh
+# and drive it from the `pai` env with --remote-url.
+
+benchmark: isaacsim
+frame: robot_base
+
+# GPT-Gear-IsaacSim workspace providing gptgear_isaacsim.{layout,kinematics,ros_client} and the URDF.
+# $GPT_GEAR_ISAACSIM_ROOT overrides it.
+isaacsim_root: "~/omnitech_ws/GPT-Gear-IsaacSim"
+# ROS namespace of the sim; null -> $OMNITEC_ROS_NAMESPACE or /omnitec_bot.
+ros_namespace: null
+
+control:
+  arms:
+    left:
+      max_delta_pos_m: [0.03, 0.03, 0.03]
+      max_delta_rot_rad: 0.35
+      gripper:
+        mode: ratio
+        tolerance: 0.1
+    right:
+      max_delta_pos_m: [0.03, 0.03, 0.03]
+      max_delta_rot_rad: 0.35
+      gripper:
+        mode: ratio
+        tolerance: 0.1
+
+observation:
+  cameras:
+    - name: scene_camera
+      width: 512
+      height: 512
+    - name: left_wrist_camera
+      width: 512
+      height: 512
+    - name: right_wrist_camera
+      width: 512
+      height: 512
+  depth:
+    enabled: true          # needs omnitec_stack_env.py --depth
+    include_image: false   # --depth-images attaches colorized depth maps to observe
+    image_cameras: [left_wrist_camera, right_wrist_camera]
+
+budgets:
+  model_actions: 80
+  native_steps: 200
+  wall_seconds: 1800
+  depth_queries: 24
+
+sim:
+  horizon: 200                 # joint commands per episode
+  settle_timeout_s: 1.5        # simulation seconds to wait for joints after each command
+  success_settle_s: 1.0        # let objects come to rest before confirming success
+  ready_timeout_s: 60
+  position_tolerance_m: 0.01   # an arm counts as arrived within this distance of its target
+  ik_position_limit_m: 0.008   # larger IK residuals mean the target is out of reach; the arm holds
+  on_robot_radius_m: 0.045     # read_depth marks points this close to an arm's links as on_robot
+  on_robot_tcp_clearance_m: 0.04  # ...except the last 4 cm before the TCP (a grasped object sits there)
+  yaw_follows_arm_plane: true  # turn the target yaw with the 5-DoF arm plane before IK
+  relaxed_rot_weight: 0.02     # retry position-first when exact orientation is out of reach; null = off
+
+briefing:
+  robot:
+    arm: "omnitec-bot: two 5-DoF SO-101 arms, 'left' and 'right', on a fixed base at the edge of a table; joint position control through ROS 2 with IK on the URDF"
+    gripper: "parallel jaw, ~7 cm open. gripper ratio: 0 = open, 1 = closed. ee_pos is the TCP between the fingertips; ee_z_above_table_m is its height above the table top"
+    dof: "5-DoF: at a given gripper position its yaw is fixed by the arm plane (proprio arm_plane_yaw_rad). Translation is prioritised: commanded yaw is approximated, and near joint limits the pitch eases a few degrees (proprio orientation_relaxed_last_step)"
+    grasp: "table-level grasps use the ~45 deg forward-down pitch the arms start with (proprio approach_pitch_down_deg); straight-down grasps are out of joint range"
+    reach: "each arm reaches about 0.40 m horizontally from its shoulder (left shoulder at x=+0.175, right at x=-0.175, y=-0.02)"
+  action_principle:
+    bounds: "max 0.03 m per axis and 0.35 rad per act (hard bounds). A target outside the workspace is not executed: that arm holds and proprio ik_failed_last_step is true"
+  scene:
+    frame: "robot base_link, z up: +x is the robot's left, -y points from the robot out over the table, table top at z = -0.01; boxes are 4 cm cubes"
+    cameras:
+      scene_camera: "fixed, in front of the table looking back at the robot and work area"
+      left_wrist_camera: "on the left wrist, looking along the gripper"
+      right_wrist_camera: "on the right wrist, looking along the gripper"
+  depth: "read_depth(camera, region) back-projects the sim's depth image (distance to image plane) to robot_base: center_3d, closest_3d, fg_center_3d (points above the table), rel.per_arm.{left,right} offsets from each gripper, z_summary, and on_robot flags estimated from the arm links (not segmentation). Region at most 32x32 px"

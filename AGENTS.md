@@ -88,6 +88,20 @@ MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12 MUJOCO_GL=egl \
   "$HOME/miniconda3/envs/mujoco_t701/bin/python" -m pytest tests/sim/test_t701_pick_place.py -q
 ```
 
+omnitec-bot in MuJoCo (`--env omnitec_mujoco`, in-process, conda env `mujoco_omnitec`, see `docs/omnitec_mujoco.md`):
+
+```bash
+MUJOCO_GL=egl ~/miniconda3/envs/mujoco_omnitec/bin/python -m pytest tests/sim/test_omnitec_mujoco.py -q
+MUJOCO_GL=egl ~/miniconda3/envs/mujoco_omnitec/bin/python -m cli.main run --env omnitec_mujoco --task omnitec_mujoco_stackbox --out-dir outputs/<new-dir> --seed 0
+```
+
+Isaac Sim omnitec-bot over ROS 2 (`--env isaacsim`, Linux host, see `docs/isaacsim.md`). The backend needs `rclpy`, so it runs in the ROS Python behind the sim bridge; `pai` connects with `--remote-url`. The bridge resets the sim, so never point it at a namespace another run is using:
+
+```bash
+scripts/isaacsim_sim_serve.sh --task isaacsim_stackbox --seed 0 --port 8795   # needs omnitec_stack_env.py --depth running (or add --env isaacsim_rgb)
+pai run --remote-url http://127.0.0.1:8795 --out-dir outputs/<new-dir> --seed 0
+```
+
 Milestone-1 LLM runs (few-shot, model from `.env` — gitignored):
 
 ```bash

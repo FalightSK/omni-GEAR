@@ -1,0 +1,5 @@
+# omnitec-bot in MuJoCo (stack scene): stack the red box on the blue box.
+# Same layouts per seed and success rule as isaacsim_stackbox.
+env: omnitec_mujoco
+task: omnitec_mujoco_stackbox
+layout_task: gptgear_stackbox  # gptgear_isaacsim.layout task key: layouts by seed, instruction, success

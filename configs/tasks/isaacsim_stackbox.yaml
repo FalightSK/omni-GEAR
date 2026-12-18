@@ -1,0 +1,5 @@
+# Isaac Sim omnitec-bot (stack scene): stack the red box on the blue box.
+# Start the sim with: scripts/omnitec_stack_env.py --scene stack
+env: isaacsim
+task: isaacsim_stackbox
+layout_task: gptgear_stackbox  # gptgear_isaacsim.layout task key: layouts by seed, instruction, success

@@ -2878,6 +2878,10 @@ async def run_llm_episode(
             tool_schemas = _tool_schemas(
                 await session.list_tools(), macros=not direct, grounding=policy == "assisted"
             )
+            # No depth budget (e.g. Isaac Sim, no depth sensor): every read_depth would be rejected.
+            has_depth = int((status["budgets"].get("depth_queries") or {}).get("limit", 0)) > 0
+            if not has_depth:
+                tool_schemas = [t for t in tool_schemas if t["function"]["name"] != "read_depth"]
             transcript: list[dict[str, Any]] = []
 
             def _log(entry: dict[str, Any]) -> None:
@@ -2903,8 +2907,11 @@ async def run_llm_episode(
                     f"Task: {instruction}\nControl all arms together using act(arms=...). "
                     "Include every arm ID on each call. Use {} for an arm holding position. "
                     "Use bounded world delta_pos [x,y,z] in meters and gripper 0=open, 1=closed. "
-                    "Use observe for images, read_depth for localization and status to verify success. "
-                    "Check each arm's feedback before moving again. Finish when successful. "
+                    + ("Use observe for images, read_depth for localization and status to verify success. "
+                       if has_depth else
+                       "Use observe for images (no depth sensing: localize from the views and camera "
+                       "parameters) and status to verify success. ")
+                    + "Check each arm's feedback before moving again. Finish when successful. "
                     f"Arm IDs and limits: {json.dumps(arms)}"
                 )
             if policy == "assisted" and any(t["function"]["name"] == "read_depth" for t in tool_schemas):

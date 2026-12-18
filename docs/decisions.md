@@ -277,6 +277,24 @@ Rationale captured from the project-definition discussion. ADR-lite: each decisi
 **Why:** Validates multi-arm hardware portability of the v1.5 bounded-delta contract outside LIBERO while keeping high-FPS collision-free visuals (~35–49 FPS on RTX 5080 vs ~2.3 FPS on CPU `llvmpipe`).
 **Impact:** `tests/sim/test_t701_pick_place.py` verifies dual-arm cooperative pick-and-place, depth queries, and live streaming end-to-end in ~9–11 s.
 
+## D-069 - omnitec-bot in MuJoCo shares the Isaac Sim backend logic
+
+**Decision** Env `omnitec_mujoco` rebuilds the GPT-Gear-IsaacSim scenes (stack, boxinbox) in an in-process MuJoCo world from the same URDF and layout module. `OmnitecMujocoSim` answers the Isaac ROS client calls, and `OmnitecMujocoBackend` subclasses `IsaacSimRosBackend`. It has its own conda env, `mujoco_omnitec`.
+**Why** Same robot, tasks, control mapping, success rules and `read_depth` as Isaac, without ROS or a separate sim. That allows fast $0 iteration and exact segmentation.
+**Impact** One code path for the omnitec-bot control logic. MuJoCo adds `on_robot` from segmentation and substep `--live` frames. Contacts differ from PhysX (box slips ~1 cm in a carried grip), so success rates are not interchangeable with Isaac. See [omnitec_mujoco.md](omnitec_mujoco.md).
+
+## D-068 - Measured depth for Isaac Sim, opt-in on the sim side
+
+**Decision** `omnitec_stack_env.py --depth` publishes each camera's depth (32FC1 metres). Env `isaacsim` uses it for `read_depth` (24 queries), back-projected with `camera_info` and the camera pose at capture. `isaacsim_rgb` keeps the depth-free setup for sims started without the flag. `on_robot` flags come from distance to the arm link chain (4.5 cm radius, sparing the last 4 cm before the TCP), because no segmentation is published.
+**Why** The user chose measured depth over GPT-GEAR-style model estimates. The flag leaves GPT-GEAR runs, which forbid measured depth, unchanged.
+**Impact** omni-GEAR Isaac results with depth are not comparable with GPT-GEAR's estimate-only runs. `on_robot` is approximate (8/10 arm points flagged live, no false flags on boxes). Live check: surface points match the boxes' faces. See [isaacsim.md](isaacsim.md#depth-read_depth).
+
+## D-067 - Isaac Sim omnitec-bot reached over ROS 2 through the sim bridge
+
+**Decision** Add `--env isaacsim`, a backend that talks to the GPT-Gear-IsaacSim scene only through its ROS 2 topics. It imports that workspace's `layout`, `kinematics` and `ros_client`, not its GPT-GEAR adapter. Because `rclpy` exists only in the ROS Python, the backend is served with `pai sim-serve` (`scripts/isaacsim_sim_serve.sh`), and `pai` connects with `--remote-url`.
+**Why** One topic contract, one set of layouts and one success check for both harnesses. The `pai` env stays free of simulator dependencies, and GPT-GEAR's runs on the same workspace are unchanged. Importing the user's workspace modules is not copying GPT-GEAR code (D-002).
+**Impact** Arms `left`/`right`, frame `robot_base`, 3 cm bounds. Depth was added later (D-068). 5-DoF arms: the target yaw turns with the arm plane before IK (otherwise a 3 cm sideways move leaves about 1 cm IK error and is rejected), and when the exact orientation is out of reach, IK retries position-first (the wrist limit at home blocked a 2 cm lift). One native step = one joint command plus a settle wait in sim time. Only one controller may drive a sim namespace at a time. See [isaacsim.md](isaacsim.md).
+
 ## D-066 - Per-camera rendering and calibrated front crops
 
 **Decision** Honor each configured camera size and use 512 square for the LIBERO front view. Keep overhead and wrist at 256. For ambiguous container transfers, project measured candidates into the front view using a same-step camera pose.

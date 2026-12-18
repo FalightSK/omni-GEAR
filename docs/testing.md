@@ -14,13 +14,14 @@ The cleanup checkpoint added two unit tests for asset resolution and local MCP s
 |---|---|---|---|---|
 | 1 — Unit | `unit` | none (pure Python) | none | ✅ |
 | 2 — Contract E2E | `e2e_mock` | scripted fake-model client (in-repo) | mock env via `--env mock` | ✅ |
-| 3 — Sim integration | `sim` | scripted client, fixed seed/init state | LIBERO and dual-arm T701 in separate WSL2 environments; skipped when absent | ✅ (when sim available) |
+| 3 — Sim integration | `sim` | scripted client, fixed seed/init state | LIBERO and dual-arm T701 in separate WSL2 environments; omnitec-bot MuJoCo in conda env `mujoco_omnitec`; Isaac Sim over ROS 2 is opt-in (`OMNI_GEAR_ISAACSIM_LIVE=1`, see [isaacsim.md](isaacsim.md)); skipped when absent | ✅ (when sim available) |
 | 4 — LLM smoke | `smoke_llm` | built-in driver with a live model | real sim | ❌ on-demand |
 
 Rules:
 
 - Tier 4 is **never a merge gate** — LLM output is non-deterministic and costs money. The merge gate must be reproducible on any machine without the Orca platform.
 - The **scripted replay client** is a first-class in-repo artifact, reused by Tiers 2 and 3.
+- `pai run` uses the pick-place policy only when `status` exposes mock scene facts (`cube_pos`, `target`, `attached`). Other environments (LIBERO, T701) never expose ground truth, so `pai run` performs a proprioception-only motion check instead: bounded moves around the start pose, a gripper close/open, and a return to start. It exits 0 when the check completes and reports `success: false`, because it does not attempt the task. Use `pai drive` for task attempts.
 - The MCP server needs a `--mock-env` launch path with selectable stdio/HTTP transport, so tests can start and stop it (a Phase 0 requirement).
 - The output-directory contract — `result.json`, `episode.mp4`, `observations/`, `decisions.jsonl` — is stable and machine-readable: the watchdog, the monitor analyst, and the live viewer all consume it.
 

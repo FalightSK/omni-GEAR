@@ -108,6 +108,66 @@ class PickPlacePolicy:
         return {"hold": False, "arm": arm}
 
 
+# (offset from the start EE position in metres, gripper command) per waypoint.
+# Starts by rising, so every sideways move happens above the start pose.
+MOTION_CHECK_WAYPOINTS: tuple[tuple[tuple[float, float, float], float], ...] = (
+    ((0.0, 0.0, 0.05), 0.0),
+    ((0.05, 0.0, 0.05), 0.0),
+    ((-0.05, 0.0, 0.05), 0.0),
+    ((0.0, 0.05, 0.05), 0.0),
+    ((0.0, -0.05, 0.05), 0.0),
+    ((0.0, 0.0, 0.05), 1.0),
+    ((0.0, 0.0, 0.05), 0.0),
+    ((0.0, 0.0, 0.0), 0.0),
+)
+
+
+class MotionCheckPolicy:
+    """Ground-truth-free scripted motion check for environments without scene facts.
+
+    Uses only proprioception: visits small bounded-delta waypoints around the
+    start EE pose, closes and opens the gripper, and returns to the start. It
+    exercises MCP, the controller, the simulator and recording; it does not
+    attempt the task (that needs perception, i.e. `pai drive`).
+    """
+
+    def __init__(self, max_step: float, tol: float = 0.01, max_acts_per_waypoint: int = 6):
+        self.max_step = max_step
+        self.tol = tol
+        self.max_acts_per_waypoint = max_acts_per_waypoint
+        self.start: list[float] | None = None
+        self.index = 0
+        self.acts_here = 0
+
+    @property
+    def complete(self) -> bool:
+        return self.index >= len(MOTION_CHECK_WAYPOINTS)
+
+    def next_action(self, ee: list[float], status: dict[str, Any]) -> dict[str, Any]:
+        if self.start is None:
+            self.start = list(ee)
+        while not self.complete:
+            offset, gripper = MOTION_CHECK_WAYPOINTS[self.index]
+            goal = [self.start[i] + offset[i] for i in range(3)]
+            prev_gripper = MOTION_CHECK_WAYPOINTS[self.index - 1][1] if self.index else gripper
+            gripper_pending = gripper != prev_gripper and self.acts_here == 0
+            arrived = max(abs(goal[i] - ee[i]) for i in range(3)) <= self.tol
+            # A workspace limit can stop the arm short of a waypoint: move on after a cap.
+            if (arrived and not gripper_pending) or self.acts_here >= self.max_acts_per_waypoint:
+                self.index += 1
+                self.acts_here = 0
+                continue
+            self.acts_here += 1
+            delta = _clip_step(ee, goal, self.max_step)
+            return {"hold": False, "arm": {"delta_pos": [round(d, 6) for d in delta], "gripper": gripper}}
+        return {"hold": True}
+
+
+def _has_scene_facts(status: dict[str, Any]) -> bool:
+    backend = status.get("backend") or {}
+    return all(key in backend for key in ("cube_pos", "target", "attached"))
+
+
 async def run_scripted_episode(server_args: list[str]) -> dict[str, Any]:
     """Drive one full episode over MCP stdio and return the episode summary."""
     params = server_parameters(server_args)
@@ -117,22 +177,30 @@ async def run_scripted_episode(server_args: list[str]) -> dict[str, Any]:
 
             status = json_text(await session.call_tool("status", {}))
             handshake = status["handshake"]
-            arm_cfg = handshake["control_profile"]["arms"]["robot0"]
+            # first declared arm: robot0 on mock/LIBERO/T701, left on Isaac Sim
+            arm_id, arm_cfg = next(iter(handshake["control_profile"]["arms"].items()))
+            # the contract wants every configured arm in each act: hold the others with zero deltas
+            hold_others = {a: {"delta_pos": [0.0, 0.0, 0.0]} for a in handshake["control_profile"]["arms"]}
+            hold_others.pop(arm_id)
             max_step = min(arm_cfg["max_delta_pos_m"]) * 0.9
             budget = status["budgets"]["model_actions"]["limit"]
 
-            policy = PickPlacePolicy(max_step=max_step, tol=0.03)
+            if _has_scene_facts(status):
+                policy: PickPlacePolicy | MotionCheckPolicy = PickPlacePolicy(max_step=max_step, tol=0.03)
+            else:
+                policy = MotionCheckPolicy(max_step=max_step)
             acts = 0
             while acts < budget:
                 status = json_text(await session.call_tool("status", {}))
                 if status["backend"].get("success"):
                     break
                 obs = json_text(await session.call_tool("observe", {}))
-                ee = obs["proprio"]["arms"]["robot0"]["ee_pos"]
+                ee = obs["proprio"]["arms"][arm_id]["ee_pos"]
                 action = policy.next_action(ee, status)
                 if action["hold"]:
                     break
-                feedback = json_text(await session.call_tool("act", {"arms": {"robot0": action["arm"]}}))
+                arms = {**hold_others, arm_id: action["arm"]}
+                feedback = json_text(await session.call_tool("act", {"arms": arms}))
                 if feedback["outcome"] == "rejected":
                     if "budget" in (feedback.get("reason") or ""):
                         break
@@ -144,7 +212,11 @@ async def run_scripted_episode(server_args: list[str]) -> dict[str, Any]:
             await session.call_tool("finish", {"reason": "script_complete"})
             final = json_text(await session.call_tool("status", {}))
             result = final.get("result", {})
+            summary: dict[str, Any] = {"policy": "pick_place"}
+            if isinstance(policy, MotionCheckPolicy):
+                summary = {"policy": "motion_check", "motion_check_complete": policy.complete}
             return {
+                **summary,
                 "success": bool(result.get("success", False)),
                 "reason": result.get("reason"),
                 "stop_reason": final.get("stop_reason"),

@@ -1,0 +1,5 @@
+# Isaac Sim omnitec-bot (stack scene): stack red on blue with the working arm while the
+# other arm serves as a moving camera. Start the sim with: --scene stack
+env: isaacsim
+task: isaacsim_stackbox_twohand
+layout_task: gptgear_stackbox_twohand

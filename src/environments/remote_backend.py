@@ -118,8 +118,14 @@ class SimBridgeServer:
         budgets: Mapping[str, float] | None = None,
         host: str = "127.0.0.1",
         port: int = 8795,
+        factory: Callable[[], EpisodeBackend] | None = None,
     ):
+        """``factory`` rebuilds a fresh episode (resetting the simulator) on ``POST /reset``.
+
+        Without it the bridge serves the single episode it was given and ``/reset`` is a no-op.
+        """
         self.backend = backend
+        self.factory = factory
         self.briefing = dict(briefing) if briefing else None
         self.budgets = dict(budgets) if budgets else {}
         self.host = host
@@ -132,6 +138,22 @@ class SimBridgeServer:
         self._thread: threading.Thread | None = None
         self.port = port
         self.url = f"http://{host}:{port}"
+
+    def reset(self) -> bool:
+        """Replace the backend with a freshly built one; False when there is no factory."""
+        if self.factory is None:
+            return False
+        with self._lock:
+            old = self.backend
+            try:
+                old.close()
+            except Exception:  # noqa: BLE001 - a stale episode must not block the new one
+                pass
+            self.backend = self.factory()
+            with self._live_lock:
+                if self._live_queues:
+                    self.backend.set_live_frame_callback(self._on_live_rgb)
+        return True
 
     def _on_live_rgb(self, step: int, frames: Mapping[str, Any]) -> None:
         with self._live_lock:
@@ -254,6 +276,9 @@ class SimBridgeServer:
             def do_POST(self) -> None:
                 try:
                     body = self._read_json()
+                    if self.path == "/reset":
+                        self._send_json(200, {"reset": bridge.reset()})
+                        return
                     with bridge._lock:
                         if self.path == "/observe":
                             obs = bridge.backend.observe()
@@ -354,9 +379,14 @@ class SimBridgeServer:
 class RemoteBackend(EpisodeBackend):
     """`EpisodeBackend` client proxy talking to a `SimBridgeServer` over HTTP."""
 
-    def __init__(self, base_url: str, timeout: float = 120.0):
+    def __init__(
+        self, base_url: str, timeout: float = 120.0, *, reset: bool = True, reset_timeout: float = 300.0
+    ):
+        """``reset`` asks the bridge for a fresh episode first, so each client run starts from a reset sim."""
         self.base_url = base_url.rstrip("/")
         self.timeout = float(timeout)
+        if reset:
+            self._reset_remote(float(reset_timeout))
         hs = self._get_json("/handshake")
         self.identity = hs["identity"]
         self.control_profile = _deserialize_control_profile(hs["control_profile"])
@@ -369,6 +399,19 @@ class RemoteBackend(EpisodeBackend):
         self._live_cb: Callable[[int, Mapping[str, Any]], None] | None = None
         self._live_stop = threading.Event()
         self._live_thread: threading.Thread | None = None
+
+    def _reset_remote(self, timeout: float) -> None:
+        req = urllib.request.Request(
+            f"{self.base_url}/reset", data=b"{}", headers={"Content-Type": "application/json"}, method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:  # an older bridge without /reset: keep its current episode
+                return
+            raw = exc.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"remote bridge reset failed ({exc.code}): {raw}") from exc
 
     def _stop_live_stream(self) -> None:
         self._live_stop.set()
