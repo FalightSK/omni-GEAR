@@ -207,3 +207,53 @@ async def test_moved_support_interrupts_before_following_stale_letter(ctx):
     with pytest.raises(adaptive.Interrupted, match="Support moved"):
         await adaptive.position(ctx, goal(region="X"), act, sample)
     assert ctx.actions == 1
+
+
+@pytest.mark.parametrize("change", ["still", "expired", "moved", "stale", "occluded", "off-axis"])
+async def test_two_hands_share_reads_and_only_reuse_search_pixels(ctx, monkeypatch, change):
+    from driver import coordinated, planning
+
+    ground = ctx.grounding
+    ctx.log = lambda event: None
+    monitor = ctx.adaptive.monitor
+    pairs, views, proposals, reads = {}, {}, {}, []
+    for arm, pos in ground.positions.items():
+        pairs[arm] = (coordinated.Region(arm, (20, 40, 40, 40), 43), None)
+        views[arm] = ([0.02, pos[1], 1.0], 0.04, [0.025]*2)
+        monitor.mark(ctx, arm, "release", "confirmed")
+    monkeypatch.setattr(coordinated, "wrist_patch", lambda _, source: source)
+    monkeypatch.setattr(planning, "projected", lambda g, cam, aim, _: {"aim": aim})
+
+    async def sample(_, camera, region):
+        reads.append(camera)
+        ctx.recovery.depth_left -= 1
+        if "aim" not in region:
+            return {}
+        point = region["aim"].copy()
+        assert point[0] == 0
+        if len(reads) > 4 and change == "off-axis":
+            point[0] += 0.02
+        step = ground.step - int(len(reads) > 4 and change == "stale")
+        return {"outcome": "completed", "points": [{"xyz": point}]*4, "step": step, "center_3d": point}
+
+    async def observe(budget):
+        ctx.recovery.depth_left = budget
+        await adaptive.check_tops(ctx, pairs, pairs, views, sample, proposals)
+
+    await observe(3)
+    await observe(6)
+    assert not reads
+    ground.generation += 1
+    ground.step += 1
+    await observe(4)
+    assert reads == ["a", "a", "b", "b"]
+    ground.generation += 2 if change == "expired" else 1
+    ground.step += 1
+    if change == "moved":
+        ground.positions["b"][0] += 0.02
+    if change == "occluded":
+        monkeypatch.setattr(coordinated, "wrist_patch", lambda *_: None)
+    await observe(2)
+    for arm in pairs:
+        assert (monitor.latest[arm, "persistence"].state == "confirmed") == (change == "still")
+    assert reads[4:] == ([] if change in ("expired", "moved", "occluded") else ["a", "b"])

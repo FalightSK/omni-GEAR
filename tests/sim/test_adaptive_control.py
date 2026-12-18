@@ -192,6 +192,12 @@ def test_t701_resume_loaded_hands(tmp_path, monkeypatch, state):
     actions = [e for e in events if e["type"] == "act_result"]
     assert all(e["phase"] not in ("close", "lift") for e in actions if e["turn"] == 2)
     assert all(e["turn"] == 2 for e in actions if e["phase"] in ("release", "transport"))
+    reads = [e for e in events if e["type"] == "depth_result"]
+    assert 0 < sum(not e.get("cached") for e in reads) <= 24
+    assert not any(e["outcome"] == "rejected" for e in reads)
+    last = [e for e in events if e["type"] == "adaptive_event"][-1]
+    for arm in ("robot0", "robot1"):
+        assert last["effects"][arm]["persistence"]["state"] == "confirmed"
 
 
 def test_libero_reconsider_impossible_relation(tmp_path, monkeypatch):

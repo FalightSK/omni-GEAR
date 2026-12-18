@@ -444,10 +444,10 @@ async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None, pa
 
     async def settle(group):
         nonlocal done
-        for index in range(4):
+        for _ in range(4):
             if done:
                 break
-            if confirm and index < 2:
+            if confirm:
                 await confirm(group)
             result, done = await act({"arms": {arm: {} for arm in group}}, "settle")
             if result["outcome"] == "rejected":

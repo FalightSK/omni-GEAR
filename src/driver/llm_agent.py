@@ -3709,12 +3709,11 @@ async def _run_program(ctx, call_id, motion, pairs, waypoints, schedule, depende
         if monitor.blocked:
             raise adaptive.Interrupted(monitor.blocked)
 
+    proposals = {}
+
     async def confirm(group):
-        if ended or (ctx.recovery.depth_left or 0) < len(group):
-            return
-        for arm in group:
-            point = await adaptive.check_top(ctx, pairs[arm][0], views[arm], _depth_sample)
-            monitor.settled(ctx, arm, point, *views[arm])
+        if not ended:
+            await adaptive.check_tops(ctx, group, pairs, views, _depth_sample, proposals)
 
     opts = {} if dependent else {"confirm": confirm, "carrying": carrying}
     stage = await motion.execute(pairs, waypoints, ctx.grounding, act, checked, read,

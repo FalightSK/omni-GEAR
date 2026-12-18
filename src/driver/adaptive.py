@@ -325,20 +325,52 @@ def support_estimates(ctx, pairs, waypoints):
     return observations
 
 
-async def check_top(ctx, source, expectation, sample):
-    """A colored side wall does not measure top elevation. Reproject the support center."""
+async def check_tops(ctx, group, pairs, views, sample, proposals):
+    """Allocate a whole observation to every unsettled hand before spending a read."""
     ground = ctx.grounding
+    monitor = ctx.adaptive.monitor
+    pending = {}
+    for arm in group:
+        prior = monitor.latest.get((arm, "persistence"))
+        if prior and prior.state == "confirmed":
+            continue
+        hand = ground.positions.get(arm)
+        prev = proposals.get(arm)
+        # Reuse only the search window for a stationary wrist. Recheck color and depth.
+        reuse = (prev and hand and prev[0] == ground.generation-1
+                 and math.dist(hand, prev[1]) <= 0.006)
+        pending[arm] = prev[2] if reuse else None
+    left = ctx.recovery.depth_left or 0
+    required = sum(1 if patch else 2 for patch in pending.values())
+    if left < required:
+        return
+    # When only two frames fit, let a newly opened load fall for one tick first.
+    if left < required + 2*len(pending) and any(
+        (release := monitor.latest.get((arm, "release"))) and release.stamp == ground.generation
+        for arm in pending
+    ):
+        return
+    for arm, center in pending.items():
+        point = await _check_top(ctx, arm, pairs[arm][0], views[arm], sample, proposals, center)
+        monitor.settled(ctx, arm, point, *views[arm])
+
+
+async def _check_top(ctx, arm, source, expectation, sample, proposals, center):
+    ground = ctx.grounding
+    hand = ground.positions.get(arm)
     patch = coordinated.wrist_patch(ground.images.get(source.camera), source)
-    if not patch:
+    if not hand or not patch:
         return None
-    await sample(ctx, source.camera, patch.patch())
     target, height, _ = expectation
-    aim = [*target[:2], target[2]+height]
-    center = planning.projected(ground, source.camera, aim, 5)
+    if not center:
+        await sample(ctx, source.camera, patch.patch())
+        # Look under the actual pinch, even when the object is off-center on a large pad.
+        center = planning.projected(ground, source.camera, [*hand[:2], target[2]+height], 5)
     if center and (ctx.recovery.depth_left or 0) > 0:
+        proposals[arm] = (ground.generation, tuple(hand), center)
         hit = await sample(ctx, source.camera, center)
         point = coordinated.measured_point(hit, ground.step)
-        if point:
+        if point and math.dist(point[:2], hand[:2]) <= 0.015:
             z = [p["xyz"][2] for p in hit["points"] if isinstance(p, dict) and xyz(p.get("xyz"))]
             if z and max(z)-min(z) <= 0.003:
                 return point

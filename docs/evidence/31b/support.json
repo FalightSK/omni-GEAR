@@ -1,0 +1,136 @@
+{
+  "task": "regression/shifted_pads",
+  "policy": "adaptive",
+  "source": "Scripted MCP with two model decisions from test_t701_resume_loaded_hands. No model access.",
+  "spec": "States 0, 1 and 2. Fixed action sequence is checked with driver.receipts.commands against the prior controller. Depth counts include rejected requests.",
+  "trials": [
+    {
+      "state": 0,
+      "success": true,
+      "action_sha256": "eec065996151933b2ccdc84f30712d925beb921fb870e81ca023e82df8bd81c6",
+      "actions": 37,
+      "pre": {
+        "depth_requests": 25,
+        "denied": 1,
+        "persistence": {
+          "robot0": "contradicted",
+          "robot1": "uncertain"
+        }
+      },
+      "share": {
+        "depth_requests": 24,
+        "denied": 0,
+        "persistence": {
+          "robot0": "uncertain",
+          "robot1": "confirmed"
+        }
+      },
+      "final": {
+        "depth_requests": 24,
+        "denied": 0,
+        "persistence": {
+          "robot0": "confirmed",
+          "robot1": "confirmed"
+        }
+      }
+    },
+    {
+      "state": 1,
+      "success": true,
+      "action_sha256": "b9e8e675205d85e5252fbe52e2777c41968b482e78d93f630d60b1a2a8504e36",
+      "actions": 35,
+      "pre": {
+        "depth_requests": 25,
+        "denied": 1,
+        "persistence": {
+          "robot0": "confirmed",
+          "robot1": "uncertain"
+        }
+      },
+      "share": {
+        "depth_requests": 24,
+        "denied": 0,
+        "persistence": {
+          "robot0": "confirmed",
+          "robot1": "confirmed"
+        }
+      },
+      "final": {
+        "depth_requests": 24,
+        "denied": 0,
+        "persistence": {
+          "robot0": "confirmed",
+          "robot1": "confirmed"
+        }
+      }
+    },
+    {
+      "state": 2,
+      "success": true,
+      "action_sha256": "b339c781ea1d2c416270acea43b832a18bee3670e2a97265f2c473a7fa7a8942",
+      "actions": 37,
+      "pre": {
+        "depth_requests": 25,
+        "denied": 1,
+        "persistence": {
+          "robot0": "confirmed",
+          "robot1": "uncertain"
+        }
+      },
+      "share": {
+        "depth_requests": 24,
+        "denied": 0,
+        "persistence": {
+          "robot0": "confirmed",
+          "robot1": "confirmed"
+        }
+      },
+      "final": {
+        "depth_requests": 24,
+        "denied": 0,
+        "persistence": {
+          "robot0": "confirmed",
+          "robot1": "confirmed"
+        }
+      }
+    }
+  ],
+  "replay": [
+    {
+      "source": "docs/evidence/30/dev30_drift",
+      "task": "regression/shifted_pads",
+      "state": 0,
+      "actions": 37,
+      "exact_actions": true,
+      "turns": 2,
+      "exhausted": false,
+      "stop": null,
+      "success": true,
+      "matched": true
+    },
+    {
+      "source": "docs/evidence/30/dev30_sort",
+      "task": "t701_sort_pads",
+      "state": 0,
+      "actions": 37,
+      "exact_actions": true,
+      "turns": 1,
+      "exhausted": false,
+      "stop": null,
+      "success": true,
+      "matched": true
+    },
+    {
+      "source": "docs/evidence/30/dev30_box",
+      "task": "t701_box_on_box",
+      "state": 0,
+      "actions": 45,
+      "exact_actions": true,
+      "turns": 1,
+      "exhausted": false,
+      "stop": null,
+      "success": true,
+      "matched": true
+    }
+  ]
+}
