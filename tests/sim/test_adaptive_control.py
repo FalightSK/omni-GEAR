@@ -613,6 +613,11 @@ def test_libero_narrow_landing_detail(tmp_path, monkeypatch):
     assert run["native_success"] and native["success"], events[-2:]
     assert not any(e["type"] in {"act_result", "depth_result"} and e["turn"] == 2 for e in events)
     assert sum(not e["cached"] for e in events if e["type"] == "depth_result") <= 24
+    match, = [e for e in events if e["type"] == "location_recheck"]
+    assert match["matches"] == {"source": "F", "destination": "D"}
+    assert match["turn"] == 3
+    assert all(e["turn"] > match["turn"] for e in events if e["type"] == "act_result"
+               and e["phase"] in {"close", "lift", "transport"})
 
 
 @pytest.mark.parametrize("state", [0, 1, 2])

@@ -269,3 +269,10 @@ The [third reserved ID](evidence/31k/gate31k_a_hold/bench_summary.json), `libero
 With the [same four recorded replies](evidence/31k/side-review.json) the simulator reproduced hand contact in state 1. Moving the staging point sideways cleared the initial approach but contact blocked the final entry. Separate yaw movements stalled in both layouts, including a trial with a shorter approach. The final change [rotates the direction of tilt](decisions.md#d-095---rotate-side-entry-away-from-a-measured-flank) within the two original wrist actions. It uses the current measured geometry beside the approach. The measured pinch position, stopping conditions and native success rule are unchanged.
 
 Both layouts then passed in 31 actions each with confirmed lift and no release before termination. These are offline development checks on a known scene.
+
+
+## Remembering the place without reusing a command
+
+In 31K the initial grasp and landing choices were correct. The mistake happened when the model had to find both objects again after a retreat. The new check compares the previous and current *locations*. A region must have a unique matching window within two pixels on each boundary, an unchanged camera calibration and a fresh depth measurement on a later simulation step. The measured highest points must agree within 5 mm. Robot hits, unobserved windows and ambiguous matches are excluded. The model receives the new letters only, with a reminder to verify the objects.
+
+The [scripted test](evidence/31k/location-review.json) produced F and D as current location hints after the model stand-in had chosen J and D. No additional query was necessary. The new choice was still required. The commands were identical to [the prior test](evidence/31j/landing-review.json).

@@ -13,6 +13,43 @@ from driver.grounding import Grounding
 pytestmark = pytest.mark.unit
 
 
+@pytest.mark.parametrize("condition", ["steady", "drift", "outdated", "same", "occluded", "camera",
+                                       "duplicate", "absent", "ambiguous", "unmeasured"])
+def test_recheck_is_a_new_observation_of_the_old_location(condition):
+    import json
+
+    from driver.llm_agent import _rechecked_roles, _surface_anchor
+
+    source = dict(x0=6, x1=20, y0=6, y1=20)
+    goal = dict(x0=21, x1=40, y0=4, y1=23)
+    key = "birdview", json.dumps(goal, sort_keys=True)
+    sample = dict(step=10, camera_pose={"fovy_deg": 45}, outcome="completed", closest_3d=[1, 2, 3])
+    ground = SimpleNamespace(step=10, cache={key: sample})
+    anchor = _surface_anchor(ground, goal)
+    prior = [(source, None), (goal, anchor)]
+    ground.step = 10 if condition == "same" else 20
+    fresh = dict(sample, step=ground.step, closest_3d=[1, 2.004, 3])
+    ground.cache[key] = fresh
+    regions = {"G": goal}
+    if condition == "drift":
+        fresh["closest_3d"][1] = 2.02
+    if condition == "outdated":
+        fresh["step"] = 10
+    if condition == "occluded":
+        fresh["closest_on_robot"] = True
+    if condition == "camera":
+        fresh["camera_pose"] = {"fovy_deg": 50}
+    if condition == "duplicate":
+        prior[0] = prior[1]
+    if condition == "absent":
+        ground.cache.clear()
+    if condition == "ambiguous":
+        regions["H"] = dict(goal, x0=20)
+    ctx = SimpleNamespace(visual_regions=regions, grounding=ground,
+                          measured_candidates={} if condition == "unmeasured" else {"G": {}})
+    assert _rechecked_roles(ctx, prior) == ({"destination": "G"} if condition == "steady" else {})
+
+
 @pytest.fixture
 def ctx():
     ground = Grounding(limits={k: {"max_delta_pos_m": [0.04]*3} for k in ("a", "b")})

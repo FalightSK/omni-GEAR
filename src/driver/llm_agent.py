@@ -2645,6 +2645,33 @@ def _match_region(box, regions):
     return matches[0] if len(matches) == 1 else None
 
 
+def _surface_anchor(ground, box):
+    """Use one live overhead extremum as a position hint, never an identity."""
+    sample = ground.cache.get(("birdview", json.dumps(box, sort_keys=True)), {})
+    if (ground.step is None or sample.get("step") != ground.step
+            or sample.get("outcome") != "completed" or not sample.get("camera_pose")
+            or sample.get("center_on_robot") or sample.get("closest_on_robot")):
+        return None
+    point = xyz(sample.get("closest_3d"))
+    if point:
+        return ground.step, sample["camera_pose"], point
+    return None
+
+
+def _rechecked_roles(ctx, previous):
+    """Report unique fresh measurements at the two earlier selected locations."""
+    matches = {}
+    for role, (old_box, old) in zip(("source", "destination"), previous, strict=True):
+        tag = _match_region(old_box, ctx.visual_regions)
+        if not old or not tag or tag not in ctx.measured_candidates:
+            continue
+        fresh = _surface_anchor(ctx.grounding, ctx.visual_regions[tag])
+        if (fresh and fresh[0] > old[0] and fresh[1] == old[1]
+                and math.dist(fresh[2], old[2]) <= 0.005):
+            matches[role] = tag
+    return matches if len(set(matches.values())) == len(matches) else {}
+
+
 def _preview_order(boxes, measured, chosen, current):
     """Old regions can prioritize a recheck. They cannot supply current depth."""
     ranked = {}
@@ -2825,6 +2852,7 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False, direction=Non
         ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": "Use individual tools."})
         return False
     survey = resurvey or plan == "side" or ctx.requires_container
+    previous_locations = [(box, _surface_anchor(ctx.grounding, box)) for box in recheck]
     if survey:
         previous = len(ctx.messages)
         if await _handle_survey(ctx, call_id, {"direction": direction} if direction else {}):
@@ -2970,6 +2998,13 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False, direction=Non
     }
     if resurvey:
         evidence["previous_issue"] = "The arm blocked the view. All earlier measurements and letters expired."
+        if previous_locations and (matches := _rechecked_roles(ctx, previous_locations)):
+            evidence["remeasured_locations"] = matches
+            evidence["next"] = ("New labels at previously selected locations agree within 5 mm. "
+                                "Check each match against the image and instruction before reselecting. "
+                                "A location cannot confirm identity. You can change either choice.")
+            ctx.log({"type": "location_recheck", "turn": ctx.turns, "step": ctx.grounding.step,
+                     "matches": matches})
     ctx.log({"type": "prepared", "turn": ctx.turns, "step": ctx.grounding.step, **evidence})
     ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(evidence)})
     if survey and ctx.messages[-2]["role"] == "user":

@@ -29,6 +29,8 @@ If the first survey finds no graspable rim, [a second edge search](decisions.md#
 
 When a delivery stops with both hands loaded, [the current wrist views](decisions.md#d-094---separate-wrist-evidence-from-overhead-destinations) show what each hand holds. Only overhead regions carry destination labels. The model can use `place_held` to assign a different current support to each load. The driver validates the entire assignment and both grip readings before it spends depth queries on the new targets. It checks the new routes before carrying either load.
 
+For a side pinch, [nearby raised surfaces](decisions.md#d-095---rotate-side-entry-away-from-a-measured-flank) can change the direction of the wrist tilt before descent. The contact point still comes from the chosen object's measured geometry. A retreat before contact can trigger [a location check](verification-31.md#remembering-the-place-without-reusing-a-command). The previous region can suggest which new label to inspect. It never authorizes a motion in a new observation.
+
 | Component | Responsibility |
 |---|---|
 | [Dialogue](../src/driver/dialogue.py) | Show current options, let the model select roles and order, and expose direct control on request. A one-hand instruction leaves the other arm idle. |

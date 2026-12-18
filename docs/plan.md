@@ -118,6 +118,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.20** | Distinguish a landing from the adjacent detail | [offline passed](verification-31.md#distinguishing-an-edge-from-the-center) | Clean Ruff, 549 fast after correcting the new test fixture, 12 LIBERO and 4 T701 tests. The rejected proposal used no depth or motion. Scripted recovery matched 29/29 actions. |
 | **31.21** | Verify recovery and the third independent ID | [primary and recovery passed](verification-31.md#live-qualification-with-separate-camera-roles) | 15/15 primary, 3/3 recovery, 1/1 target control, exposed stove 0/1. The third LIBERO ID repeated the bottle task and stopped at 1/2 on approach contact. 67,289 tokens. Both replays 22/22. |
 | **31.22** | Avoid a raised structure during side entry | [offline 2/2](verification-31.md#clearing-a-crowded-approach) | Ruff clean, 562 fast checks. Recorded replies reproduced a blocked approach. The revised tilt passed both exposed states in 31 actions each. Both ended before release. |
+| **31.23** | Show remeasured locations after the hand clears an obstruction | [offline passed](verification-31.md#remembering-the-place-without-reusing-a-command) | Ruff clean, 572 fast, 15 LIBERO and 4 T701 checks. The remeasured bowl location changed from J to F. The landing stayed D. The revised approach passed both recorded layouts and all six primary Wine and exposed Milk checks. |
 
 ## Persistent goal
 
