@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 206 episodes and 2,614,757 tokens. Adaptive `acd3c2a` passed 15/15 primary but 2/3 moving targets. The next two transfer cases are sealed. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 228 episodes and 2,682,046 tokens. Adaptive `4bf7a22` passed 15/15 primary and 3/3 moving targets. A second bottle scene stopped at 1/2. Signal Select is still sealed. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -116,6 +116,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.18** | Requalify with the extended survey | [primary 15/15](verification-31.md#selecting-a-destination-with-both-hands-loaded) | Recovery 2/3, target-only check 1/1, exposed stove 0/1. Wrong camera role after the shift. 65,100 tokens. Strict and decision replays both passed 20/20. Neither transfer case was opened. |
 | **31.19** | Check both assignments and both grips before measuring replacement targets | [offline passed](evidence/31j/recovery-review.json) | Ruff clean, 542 fast, 17 T701 and 3 LIBERO checks. The original invalid choice used zero actions and depth reads. A scripted correction reproduced all 37 actions of the direct recovery. |
 | **31.20** | Distinguish a landing from the adjacent detail | [offline passed](verification-31.md#distinguishing-an-edge-from-the-center) | Clean Ruff, 549 fast after correcting the new test fixture, 12 LIBERO and 4 T701 tests. The rejected proposal used no depth or motion. Scripted recovery matched 29/29 actions. |
+| **31.21** | Verify recovery and the third independent ID | [primary and recovery passed](verification-31.md#live-qualification-with-separate-camera-roles) | 15/15 primary, 3/3 recovery, 1/1 target control, exposed stove 0/1. The third LIBERO ID repeated the bottle task and stopped at 1/2 on approach contact. 67,289 tokens. Both replays 22/22. |
 
 ## Persistent goal
 

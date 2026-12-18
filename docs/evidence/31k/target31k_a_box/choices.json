@@ -1,0 +1,32 @@
+{
+  "revision": "4bf7a22e2524ba8ee72c9054fff7dd62a7ee66bf",
+  "records": [
+    {
+      "env": "t701",
+      "task": "t701_box_on_box",
+      "state": 4,
+      "actions_sha256": "2de0de0a7a46a3953d2970a2c309b1804b32e8fd6ef0d131ad3fb5446dd31294",
+      "verified_images": 184,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"first B to A, then C on B\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1289,
+            "completion_tokens": 30,
+            "total_tokens": 1319
+          }
+        }
+      ]
+    }
+  ]
+}

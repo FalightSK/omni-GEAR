@@ -231,3 +231,34 @@ The [target-only stack control](evidence/31j/order-control.json) passed. [All 20
 The first [failed destination](evidence/31j/regression31j_a_stove/choices.json) was a 9-pixel-wide flat detail next to a 19-pixel-wide patch. Their measured tops were both 230.2 mm below the end effector. The focused level-placement menu now flags a flat detail if its larger dimension is at most half the neighboring patch's smaller dimension, the boundaries meet within two pixels and the two top elevations agree within 2 mm. This is a heuristic about available support. Two different objects can also have the same height. The model can request direct inspection, and the controller never substitutes the neighboring letter.
 
 In [the offline reconstruction](evidence/31j/landing-review.json) the first two recorded replies issued no action. The incorrect second reply spent no depth query. A supplied correction led to a three-action retreat and another decision on a fresh frame. The 29 commands matched the [earlier successful scripted run](evidence/31i/stove-review.json) exactly. The two additional replies were scripted.
+
+
+## Live qualification with separate camera roles
+
+[Revision 4bf7a22](evidence/31k/protocol.json) passed all 15 primary trials in 26 calls using 37,826 tokens. The second Wine episode needed a new comparison after the model chose an obscured alternative. All three wine episodes ended with the bottle still held. All other primary episodes included a release action.
+
+The [exposed stove trial](evidence/31k/regression31k_a_stove/choices.json) failed after three camera-clearing motions. Luna selected J and D correctly. After moving, the sheet changed. The model found the same bowl at F but changed the destination to C. The fresh frame had a wider, sloping window at C. The narrow-patch test could no longer flag it. Two repeated placements at the slope failed the clearance or duplicate-proposal check before contact. All five replies and the three motions reproduced offline. The 12,302 tokens count toward the campaign only.
+
+
+The three [shifted placements](evidence/31k/gate31k_a_drift/audit.json) passed with two calls each, 109 actions and 10,314 tokens. Both hands stayed loaded while the system checked the moved pads. The second call selected current labels. Both release and persistence checks passed for each of the six loads.
+
+| State | Physical displacement right / left | Observed correction along X | Interruption step | Actions |
+|---|---|---|---:|---:|
+| 0 | +40 / 0 mm | +44 / 0 mm | 420 | 37 |
+| 1 | 0 / -40 mm | 0 / -38 mm | 400 | 35 |
+| 2 | +40 / -40 mm | +44 / -41 mm | 400 | 37 |
+
+| Before camera-role separation | After camera-role separation |
+|---|---|
+| ![Both cubes remain in the hands after the shift](evidence/31j/interruption.gif) | ![The model selects replacement targets and releases both cubes](evidence/31k/recovery.gif) |
+
+The [stack control](evidence/31k/order-control.json) used the same initial arm poses in all four trials. Only the instruction changed between states 0 and 2. The first closing hand changed from robot0 to robot1. Only the target changed between states 0 and 4. The first hand stayed robot0 and the base moved with the target. State 4 took 45 actions and 1,319 tokens. It is outside the primary rate.
+
+
+## Another scene with the same demand
+
+The [third reserved ID](evidence/31k/gate31k_a_hold/bench_summary.json), `libero_goal/9`, had a different scene but asked for the same bottle-to-rack manipulation as the primary task. It cannot establish a distinct new ability. State 0 ended successfully after 31 actions, with the bottle still held. State 1 stopped after 13 actions. The controller detected hand contact on approach, 13.1 mm above the staging target. It lacked the remaining budget to withdraw fully and promise another complete transfer. The final budget message followed the contact. The two decisions on each state cost 5,528 tokens in total. The streak stopped before state 2.
+
+![The wrist approaches a tall object beside a raised structure and stops before closing](evidence/31k/approach.gif)
+
+[All 42 replies](evidence/31k/reproduction.json) reproduced the 729 commands and verdicts of all 22 episodes, including the two failures. All 22 strict action replays matched. The revision used 67,289 tokens. The unattempted Signal Select case remains sealed. The reservation opens only one independent ID per qualifying revision. Retire the second bottle scene as an exposed regression.

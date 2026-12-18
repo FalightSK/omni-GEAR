@@ -1,0 +1,88 @@
+{
+  "revision": "4bf7a22e2524ba8ee72c9054fff7dd62a7ee66bf",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_goal/1",
+      "state": 0,
+      "actions_sha256": "2fd73e38645813f54d4f1ce300d5c47f0276bd444d954a384ad2a08bbf566fb4",
+      "verified_images": 16,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "repeated_invalid_proposal",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 815,
+            "completion_tokens": 32,
+            "total_tokens": 847
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"J\",\"destination\":\"D\",\"cue\":\"silver bowl with dark speckled inside and scalloped rim\",\"alternative\":\"C\",\"contrast\":\"C is the broad flat black burner coil; J is a separate raised bowl, not a circular pattern on a flat surface\",\"under_source\":\"countertop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1786,
+            "completion_tokens": 78,
+            "total_tokens": 1864
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":3,\"source\":\"F\",\"destination\":\"C\",\"cue\":\"small round silver bowl with dark speckled interior, between the cabinet and burner\",\"alternative\":\"H\",\"contrast\":\"H is the larger white plate with red concentric rims; F is the separate metallic speckled bowl\",\"under_source\":\"wood tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1954,
+            "completion_tokens": 79,
+            "total_tokens": 2033
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":3,\"source\":\"F\",\"destination\":\"C\",\"cue\":\"silver bowl with dark speckled interior and gold-toned rim just below-left of the burner\",\"alternative\":\"H\",\"contrast\":\"H is a white plate with red concentric rim rings; F is a small deep silver bowl with mottled interior\",\"under_source\":\"wood tabletop\",\"place\":\"on_incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3302,
+            "completion_tokens": 90,
+            "total_tokens": 3392
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":3,\"source\":\"F\",\"destination\":\"C\",\"cue\":\"small silver bowl with dark mottled interior and gold-edged rim just left of the cooktop\",\"alternative\":\"H\",\"contrast\":\"H is the flat white plate with red concentric rings; F is a deep separate bowl\",\"under_source\":\"wood tabletop\",\"place\":\"on_incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4081,
+            "completion_tokens": 85,
+            "total_tokens": 4166
+          }
+        }
+      ]
+    }
+  ]
+}
