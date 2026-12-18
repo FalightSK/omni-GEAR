@@ -195,3 +195,39 @@ def test_low_texture_background_requires_metric_evidence_of_lift():
     assert check.carry_supported and not check.verified
     move(check, ratio=1)
     assert not check.carry_supported
+
+
+@pytest.mark.parametrize("result", ["moving", "stationary", "lost", "on_gripper", "low_budget"])
+async def test_carry_recheck_is_one_vertical_motion_and_needs_new_depth(monkeypatch, result):
+    from driver import llm_agent as driver
+
+    check = wrist_lift(wrist_frame(100))
+    assert check.carry_supported
+    move(check, ratio=0.64)
+    assert check.state == "uncertain"
+    ctx = driver._DriverContext(None, [], lambda _: None, effect=check, current_ee_pos=[0, 0, 0.33])
+    ctx.recovery.depth_left, ctx.recovery.remaining = 2, (4 if result == "low_budget" else 6)
+    ctx.holding_likely, ctx.current_gripper_ratio = True, 0.64
+    ctx.grounding.images["right_eye_in_hand"] = wrist_frame(100)
+    actions = []
+
+    async def depth(ctx, camera, patch):
+        z = 0.31 if not actions or result == "stationary" else 0.34
+        return dict(camera=camera, step=3+len(actions), region=patch, center_3d=[0, 0, z],
+                    closest_on_robot=result == "on_gripper",
+                    points=[{"xyz": [0.001*i, 0, z]} for i in range(7)])
+
+    async def act(ctx, args):
+        actions.append(args["arms"]["right"]["delta_pos"])
+        ctx.current_gripper_ratio = 1 if result == "lost" else 0.65
+        move(check, ratio=ctx.current_gripper_ratio, dz=0.06)
+        return {"outcome": "partial"}, False
+
+    monkeypatch.setattr(driver, "_depth_sample", depth)
+    monkeypatch.setattr(driver, "_step_mcp_act", act)
+    for _ in range(2):
+        _, done = await driver._recheck_carry(ctx)
+        assert not done
+    assert check.carry_supported == (result == "moving")
+    assert not check.verified
+    assert actions == ([] if result in ("low_budget", "on_gripper") else [[0, 0, 0.03]])

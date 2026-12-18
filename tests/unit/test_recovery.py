@@ -51,14 +51,48 @@ async def test_push_does_not_trigger_gripper_macros():
     assert ctx.actions == 0
 
 
-async def test_lateral_carry_requires_support_for_labeled_source():
+@pytest.mark.parametrize("depth", [None, 0, 5])
+async def test_lateral_carry_requires_support_for_labeled_source(depth):
     ctx = context()
+    ctx.recovery.depth_left = depth
     ctx.holding_likely = True
     ctx.effect.intent = "transport"
     ctx.effect.mark("awaiting_observation")
     await driver._handle_servo_to(ctx, "carry", {"x": 0.2, "y": 0, "z": 0.3})
     assert json.loads(ctx.messages[-1]["content"])["reason"] == "uncertain"
     assert not ctx.actions
+
+
+@pytest.mark.parametrize("limit,step,expected", [(1, 0.04, 1), (2, 0.04, 1), (3, 0.04, 3), (4, 0.02, 1)])
+async def test_recheck_fits_the_servo_action_and_step_limits(monkeypatch, limit, step, expected):
+    ctx = context()
+    ctx.assisted = ctx.holding_likely = True
+    ctx.effect.intent = "transport"
+    ctx.effect.mark("lift_supported")
+    ctx.grasped_target_id = "rim"
+    ctx.saved_targets = [{"id": "rim", "concave_rim": True}]
+    actions = []
+
+    async def act(ctx, args):
+        delta = args["arms"]["robot0"]["delta_pos"]
+        actions.append(delta)
+        ctx.current_ee_pos = [x+y for x, y in zip(ctx.current_ee_pos, delta, strict=True)]
+        if len(actions) == 1:
+            ctx.effect.mark("uncertain")
+        return {"outcome": "partial"}, False
+
+    async def recheck(ctx):
+        assert not ctx.effect.carry_supported
+        actions.append([0, 0, 0.03])
+        ctx.current_ee_pos[2] += 0.03
+        ctx.effect.mark("lift_supported")
+        return {"outcome": "partial"}, False
+
+    monkeypatch.setattr(driver, "_step_mcp_act", act)
+    monkeypatch.setattr(driver, "_recheck_carry", recheck)
+    await driver._handle_servo_to(ctx, "test", dict(x=0.2, y=0, z=0.3, max_acts=limit, step_limit_m=step))
+    assert json.loads(ctx.messages[-1]["content"])["acts_used"] == len(actions) == expected
+    assert max(abs(x) for dp in actions for x in dp) <= step
 
 
 def test_budget_and_duplicate_queries_are_step_scoped():
@@ -198,6 +232,47 @@ def test_wider_probe_cannot_redirect_to_a_neighbor():
     assert not driver._same_container(original, dict(wider, warning="occluded"))
     wider["raised_ring"]["center_xy"][0] = 0.08
     assert not driver._same_container(original, wider)
+
+
+def test_pitch_guard_allows_reducing_a_tilt_in_either_direction():
+    for sign in (-1, 1):
+        current = [0.955, 0, sign*0.296, 0]
+        assert driver._increases_tilt(current, [0.987, 0, sign*0.16, 0])
+        assert not driver._increases_tilt(current, [0.987, 0, -sign*0.16, 0])
+
+
+def test_top_entry_stays_in_middle_third_only_on_broad_thin_surfaces():
+    hint = dict(height_span_m=0.019, span_x_m=0.06, span_y_m=0.04)
+    assert driver._top_entry_x(0.05, 0, hint) == pytest.approx(0.04)
+    assert driver._top_entry_x(0.05, 0.3, hint) == pytest.approx(0.06)
+    assert driver._top_entry_x(0.05, 0.052, hint) == pytest.approx(0.052)
+    assert driver._top_entry_x(0.05, 0, dict(hint, span_x_m=0.18)) == pytest.approx(0.038)
+    for other in ({}, dict(hint, span_x_m=0.04), dict(hint, height_span_m=0.06),
+                  dict(hint, concave_rim=True)):
+        assert driver._top_entry_x(0.05, 0, other) == 0.05
+
+
+def test_side_entry_preserves_clearance_for_the_measured_body():
+    assert driver._entry_clearance({}) == 0.04
+    assert driver._entry_clearance({"span_x_m": 0.016}) == 0.03
+    assert driver._entry_clearance({"span_x_m": 0.060}) == pytest.approx(0.042)
+
+
+def test_inner_support_check_cannot_shift_the_aim_or_accept_an_exposed_floor():
+    original = dict(center_3d=[0.02, 0, 0.006], full_min_z=0,
+                    geom_hint={"height_span_m": 0.018}, surface={"state": "measured"})
+    box = dict(x0=14, x1=28, y0=10, y1=24)
+    inner = dict(original, outcome="completed", geom_hint={"height_span_m": 0.002})
+    assert driver._support_window(box, original) == dict(x0=18, x1=24, y0=14, y1=20)
+    assert driver._same_support(original, inner)
+    for bad in (dict(original, geom_hint={"height_span_m": 0.05}), dict(original, center_on_robot=True),
+                dict(original, closest_on_robot=True), dict(original, surface={"state": "sparse"})):
+        assert driver._support_window(box, bad) is None
+    for bad in (dict(inner, warning="occluded"), dict(inner, center_3d=[0.03, 0, 0.006]),
+                dict(inner, geom_hint={"height_span_m": 0.006}), dict(inner, outcome="rejected"),
+                dict(inner, surface={"state": "sparse"})):
+        assert not driver._same_support(original, bad)
+    assert not driver._same_support(dict(original, full_min_z=0.006), inner)
 
 
 async def test_missing_rim_gets_one_concentric_check_then_stops(monkeypatch):

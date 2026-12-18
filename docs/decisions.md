@@ -433,3 +433,15 @@ Impact. Direct act remains available. The helper composes bounded MCP commands. 
 Decision. For assisted transfers with little background texture, compare a wrist depth patch before and after the vertical lift. Require a coherent non-robot surface to move with the gripper at stable aperture. A partial rise permits one more vertical check.
 Why. Little visible parallax can obscure a successful pickup. A rim can also settle during the first lift, leaving the object moving slower than the hand.
 Impact. Spend at most three depth reads and use at most one additional vertical segment. Block lateral carry without evidence. Standalone grasp commands retain their requested lift. The check cannot establish identity or native success.
+
+## D-072 - Calibrate LIBERO tool feedback against independent sensors
+
+Decision. Convert robosuite's xyzw flange pose into the v1.5 wxyz tool frame with a fixed local half turn about X. Apply world rotations directly. Compute aperture from both robot slides and wait for commanded finger travel within the native horizon.
+Why. The earlier sign correction hid a reversed Y rotation and coupled X and Z. The wrist camera contradicted feedback on all three axes. A stationary wrist also ended some close commands after one native step.
+Impact. This supersedes the earlier rotation sign workaround. Negative world Y pitches the downward tool toward positive X. A grasp blocked by an object can report partial. Old motion recordings can diverge. The wire contract and native success criteria stay unchanged.
+
+## D-073 - Bound recovery with fresh depth evidence
+
+Decision. Keep the depth windows of newly separated silhouettes on their own sides of the image boundary. Check the original aim before accepting a wider source rim or a level inner support. Check the full projected path before shortening low transfers. If an already supported rim grasp becomes uncertain, allow one vertical depth test.
+Why. A taller neighbor can bias the landing point even after visual separation. A change in jaw width can mean settling or a slip.
+Impact. Arm occlusion takes precedence over centering advice. A failed or partial recheck cannot resume transport. Sensor evidence authorizes motion only. The model still selects identities and only the native evaluator can declare success.

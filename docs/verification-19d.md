@@ -28,3 +28,13 @@ Scripted choices on the three now-exposed states reproduced a merged candidate o
 The subsequent [sensor replay](evidence/19d/sensors.json) matched all four initial frames per model and all eight depth queries per model. Maximum depth error was 0 mm. Both native failures were preserved. This check made no model calls.
 
 The offline gate before launch passed Ruff, 198 unit and mock tests, 53 LIBERO checks and 6 T701-HT baseline tests. The 28 scripted LIBERO transfers exercised motion with supplied choices. They did not test whether all neighboring objects were individually addressable in an unseen image.
+
+## Step 19E offline follow-up
+
+![Reprocessed overhead view with separate center bowl H, neighboring bowl I, plate K and package L](evidence/19d/revised-index.png)
+
+The revised index uses the same initial pixels. H marks the center bowl, I the bowl at the right, K the plate and L the package. After the first split, the larger depth window still pulled the landing point roughly 9 cm toward the other bowl. Separating the depth windows and checking the shallow central surface removed that error.
+
+Offline motion exposed two further issues. A close command could end as soon as the wrist reached its target, with the fingers barely moving. And a [three-axis calibration test](testing.md#libero-orientation-calibration) showed that orientation feedback could contradict the physical wrist camera. Both are corrected under D-072. The controller still stops lateral motion when the grasp becomes uncertain.
+
+All three exposed states subsequently reached native success with scripted image choices across development checks. This is regression evidence. The original two paid failures remain 0/1 each, and this task is retired as a holdout.

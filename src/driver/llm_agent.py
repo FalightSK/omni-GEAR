@@ -39,6 +39,7 @@ from mcp import ClientSession
 from mcp.client.stdio import stdio_client
 from PIL import Image, ImageDraw
 
+from control.pose import quat_mul, quat_to_rotmat
 from driver import coordinated
 from driver.effects import EffectCheck, wrist_probe
 from driver.evaluation import request_profile, selection_audit
@@ -50,6 +51,7 @@ from driver.grounding import (
     front_projections,
     front_sheet,
     front_visibility,
+    sweep_windows,
     visual_index,
 )
 from driver.recovery import Recovery, grasp_scores
@@ -117,7 +119,7 @@ Rules:
    Otherwise follow applicable_skill geometry (height_span_m < 0.10 = top-down to geom_hint.pinch_z,
    ee_z_above_floor_m ~ 0.02-0.035 m; if concave_rim=true on target/saved_targets, go directly
    to y +- 0.03 m to pinch ONE rim wall on the first try. height_span_m >= 0.10 = rotate 2 pitch-Y
-   acts ([0.987,0,0.16,0], gripper=0.0, never >40 deg tilt) to tilt_deg 30-38 BEFORE descending,
+   acts ([0.987,0,-0.16,0], gripper=0.0, never >40 deg tilt) to tilt_deg 30-38 BEFORE descending,
    then 2-stage side entry from target_x-0.055 forward +X to target_x directly at mid_z with
    step_limit_m=0.05 — do NOT hover at top_z+0.08 or higher z first). Wait for grasp_and_verify("held").
 3. Recovery & Holds: state_notes.holding_likely=true (gripper_ratio < 0.965 or touching>0)
@@ -171,8 +173,8 @@ _SKILL_CARDS: dict[str, dict[str, Any]] = {
         "skill": "tall_side_grasp",
         "when": "height_span_m >= 0.10",
         "steps": [
-            "Rotate BEFORE descending: 2 pitch-Y delta_quat acts ([0.987,0,0.16,0], gripper=0.0 each) "
-            "to tilt_deg 30-38 (NEVER >42, prevents rear reach limit; +y pitches jaws & eye-in-hand +X).",
+            "Rotate BEFORE descending: 2 pitch-Y delta_quat acts ([0.987,0,-0.16,0], gripper=0.0 each) "
+            "to tilt_deg 30-38 (NEVER >42, prevents rear reach limit; -Y pitches jaws & eye-in-hand +X).",
             "2-stage side entry from -X moving +X directly at geom_hint.mid_z "
             "(NEVER add +0.10 m hover above mid_z): first servo_to (target_x - 0.055, target_y, "
             "geom_hint.mid_z, max_acts=12, step_limit_m=0.05); verify z reached near mid_z BEFORE "
@@ -195,7 +197,7 @@ _DRIVER_TOOL_SCHEMAS: list[dict[str, Any]] = [
             "description": (
                 "Closed-loop driver macro: drive the gripper toward world (x, y, z) over "
                 "1..14 bounded act steps, stopping early on arrival, collision_or_blocked, "
-                "or gripper slip."
+                "or gripper slip. A settling rim grip may use one step for a vertical depth check."
             ),
             "parameters": {
                 "type": "object",
@@ -334,7 +336,9 @@ def _tool_schemas(tool_list: Any, *, macros: bool = True, grounding: bool = True
                             "properties": {
                                 "source": {"type": "string"},
                                 "cue": {"type": "string", "description": "Visible distinguishing evidence"},
-                                "alternative": {"type": "string", "description": "Closest competing letter"},
+                                "alternative": {
+                                    "type": "string", "description": "Closest rival source letter"
+                                },
                                 "contrast": {"type": "string", "description": "Alternative cue"},
                                 "uncertain": {"type": "boolean", "description": "Inspect before grasp"},
                                 "destination": {"type": "string"},
@@ -1110,6 +1114,8 @@ def _indexed_observation(ctx, meta, images):
 def _remember_proprio(ctx: _DriverContext, payload: dict[str, Any]) -> None:
     obs_robot0 = ((payload.get("proprio") or {}).get("arms") or {}).get("robot0") or {}
     ctx.jaw_travel = obs_robot0.get("jaw_travel_m")
+    if quat := obs_robot0.get("ee_quat_wxyz"):
+        ctx.current_quat = quat
     obs_ee = obs_robot0.get("ee_pos")
     if isinstance(obs_ee, list) and len(obs_ee) == 3:
         ctx.current_ee_pos = [float(v) for v in obs_ee]
@@ -1397,6 +1403,13 @@ def _show_grasp_check(ctx: _DriverContext, phase: str) -> None:
         ctx.messages.append({"role": "user", "content": _observe_user_content(meta, images)})
 
 
+def _increases_tilt(current, delta):
+    """A world pitch can either increase or undo an existing tilt."""
+    if not current:
+        return True
+    return quat_to_rotmat(quat_mul(delta, current))[2, 2] < quat_to_rotmat(current)[2, 2]
+
+
 async def _handle_act(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
     if ctx.direct_control or ctx.effect.intent in ("push", "pull"):
         content, done = await _step_mcp_act(ctx, args)
@@ -1408,8 +1421,9 @@ async def _handle_act(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -
     if (
         isinstance(dq_cmd, list)
         and len(dq_cmd) == 4
-        and float(dq_cmd[2]) > 0.05
+        and abs(float(dq_cmd[2])) > 0.05
         and ctx.current_tilt_deg >= 29.0
+        and _increases_tilt(ctx.current_quat, dq_cmd)
         and (
             dp_cmd is None
             or (isinstance(dp_cmd, list) and len(dp_cmd) == 3 and all(abs(float(v)) < 1e-4 for v in dp_cmd))
@@ -1425,7 +1439,7 @@ async def _handle_act(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -
                         "acts_used": 0,
                         "reason": (
                             f"already_tilted (tilt_deg={round(ctx.current_tilt_deg, 1)} is already in "
-                            "the 30-40 deg side-grasp range): do NOT rotate further +Y; proceed directly "
+                            "the 30-40 deg side-grasp range): do not tilt further. Proceed directly "
                             "to servo_to side approach"
                         ),
                     },
@@ -1540,7 +1554,7 @@ async def _handle_servo_to(ctx: _DriverContext, call_id: str, args: dict[str, An
         return _defer_macro(ctx, call_id, "source_stationary")
     if ctx.effect.intent == "transport" and ctx.holding_likely and not ctx.effect.carry_supported:
         lateral = max(abs(tx - ctx.current_ee_pos[0]), abs(ty - ctx.current_ee_pos[1]))
-        if lateral > 0.012 and ctx.recovery.depth_left != 0:
+        if lateral > 0.012:
             return _defer_macro(ctx, call_id, "uncertain")
     max_acts = max(1, min(14, int(args.get("max_acts", 8))))
     if ctx.recovery.remaining is not None:
@@ -1548,6 +1562,8 @@ async def _handle_servo_to(ctx: _DriverContext, call_id: str, args: dict[str, An
     bounds = ctx.grounding.limits.get("robot0", {}).get("max_delta_pos_m", [0.05] * 3)
     step_lim = max(0.01, min(0.05, float(args.get("step_limit_m", 0.045))))
     init_z = float(ctx.current_ee_pos[2])
+    vertical_lift = (ctx.holding_likely and ctx.current_tilt_deg > 20 and tz > init_z
+                     and max(abs(tx-ctx.current_ee_pos[0]), abs(ty-ctx.current_ee_pos[1])) <= 0.012)
 
     acts_used = 0
     reached = False
@@ -1558,7 +1574,7 @@ async def _handle_servo_to(ctx: _DriverContext, call_id: str, args: dict[str, An
     z_trim = 0.0
     reach_tol = 0.008 if (not ctx.holding_likely and step_lim <= 0.045) else 0.012
 
-    for _ in range(max_acts):
+    while acts_used < max_acts:
         cur = ctx.current_ee_pos
         rem = [tx - cur[0], ty - cur[1], tz - cur[2]]
         dist = (rem[0] ** 2 + rem[1] ** 2 + rem[2] ** 2) ** 0.5
@@ -1566,9 +1582,12 @@ async def _handle_servo_to(ctx: _DriverContext, call_id: str, args: dict[str, An
             reached = True
             stop_reason = "reached"
             break
+        # Do not convert a small drift correction into a lateral carry
+        # below the required clearance for an angled grasp.
+        xy_limit = min(0.012, step_lim) if vertical_lift else step_lim
         dp = [
-            round(max(-step_lim, min(step_lim, rem[0])), 4),
-            round(max(-step_lim, min(step_lim, rem[1])), 4),
+            round(max(-xy_limit, min(xy_limit, rem[0])), 4),
+            round(max(-xy_limit, min(xy_limit, rem[1])), 4),
             0.0,
         ]
         # Integral Z-sag feedforward while carrying against gravity droop; zero when lowering.
@@ -1590,6 +1609,20 @@ async def _handle_servo_to(ctx: _DriverContext, call_id: str, args: dict[str, An
             stop_reason = str(last_content.get("reason") or "rejected")
             break
         if supported and not ctx.effect.carry_supported:
+            # A settling rim grip can be tested vertically once. Never exceed
+            # the caller's motion limit or resume after an unsupported check.
+            if (ctx.assisted and acts_used + 1 < max_acts and step_lim >= 0.03 and bounds[2] >= 0.03
+                    and not last_content.get("collision_or_blocked")
+                    and any(t.get("id") == ctx.grasped_target_id and t.get("concave_rim")
+                            for t in ctx.saved_targets)):
+                check, budget_done = await _recheck_carry(ctx)
+                if check is not None:
+                    acts_used += 1
+                    last_content = check
+                    if not budget_done and ctx.effect.carry_supported:
+                        step_lim = 0.03
+                        z_trim, stalled_steps = 0.0, 0
+                        continue
             stop_reason = "lost_hold_evidence"
             break
         if last_content.get("collision_or_blocked"):
@@ -2312,7 +2345,7 @@ async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, 
                 geom_hint["surface_top_z"] = round(top_z, 4)
                 anchor_pt = [round(float(center[0]), 4), round(float(center[1]), 4), round(top_z, 4)]
             if camera == "birdview" and payload.get("fg_span_xy_m"):
-                geom_hint["span_y_m"] = payload["fg_span_xy_m"][1]
+                geom_hint["span_x_m"], geom_hint["span_y_m"] = payload["fg_span_xy_m"]
             compact["geom_hint"] = geom_hint
             hit_held = bool(
                 ctx.holding_likely
@@ -2357,9 +2390,9 @@ async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, 
                         )
                         compact["surface_center_xy"] = surf_xy
                         compact["surface_top_z"] = round(top_z, 4)
-            elif clipped_edge:
+            elif clipped_edge and not on_arm:
                 compact["warning"] = clip_hint
-            elif slanted_uneven:
+            elif slanted_uneven and not on_arm:
                 compact["warning"] = (
                     "uneven_or_slanted_surface: height drops >=0.022 m from top_z to center_3d "
                     "(not a flat horizontal surface); check agentview to confirm destination identity "
@@ -2543,6 +2576,35 @@ async def _depth_sample(ctx, camera, patch):
     probe.direct_control = True
     await _handle_read_depth(probe, "probe", {"camera": camera, "region": patch})
     return ctx.grounding.cache.get((camera, json.dumps(patch, sort_keys=True)), {})
+
+
+async def _recheck_carry(ctx):
+    """A settling grip permits one vertical test before any more transport."""
+    effect, remaining = ctx.effect, ctx.recovery
+    camera = f"{effect.arm}_eye_in_hand"
+    ratio = ctx.current_gripper_ratio
+    if (effect.state != "uncertain" or not effect.held or effect.lift_ratio is None
+            or not ctx.holding_likely or not ctx.current_ee_pos or not isinstance(ratio, (int, float))
+            or not 0 < ratio < 0.965 or remaining.events["carry_check"]
+            or (remaining.remaining or 0) < 5 or (remaining.depth_left or 0) < 2):
+        return None, False
+    region = wrist_probe(ctx.grounding.images.get(camera), prefer_texture=True)
+    if not region:
+        return None, False
+    remaining.events["carry_check"] += 1
+    before = await _depth_sample(ctx, camera, region)
+    if not before or before.get("closest_on_robot") or before.get("center_on_robot"):
+        return None, False
+    baseline = (tuple(ctx.current_ee_pos), ratio)
+    command = {effect.arm: {"delta_pos": [0.0, 0.0, 0.03], "gripper": 1.0}}
+    feedback, done = await _step_mcp_act(ctx, {"arms": command})
+    if done or feedback["outcome"] == "rejected" or effect.state != "uncertain":
+        return feedback, done
+    after = await _depth_sample(ctx, camera, region)
+    evidence = effect.check_lift_depth(before, after, ctx.current_gripper_ratio, recheck=baseline)
+    ctx.log({"type": "carry_check", "turn": ctx.turns, "evidence": evidence})
+    feedback["effect"] = effect.summary()
+    return feedback, False
 
 
 async def _measure_candidate(ctx, tag, centers, thin):
@@ -2732,7 +2794,7 @@ def _can_clear_view(ctx):
 
 
 def _release_incomplete(ratio, outcome):
-    return outcome == "completed" and isinstance(ratio, (int, float)) and ratio > 0.15
+    return outcome in ("completed", "partial") and isinstance(ratio, (int, float)) and ratio > 0.15
 
 
 def _top_carry_step(ctx, hint):
@@ -2845,6 +2907,75 @@ def _same_container(original, wider):
     )**2
 
 
+def _top_entry_x(x, wrist_x, hint):
+    """Keep a thin, long part inside the jaws with less reach near the floor."""
+    width, length = hint.get("span_y_m"), hint.get("span_x_m")
+    if (not width or not length or hint.get("concave_rim")
+            or hint.get("height_span_m", 1) >= 0.03 or length < max(0.05, 1.3 * width)):
+        return x
+    # The closing axis is Y. Stay within the middle third along X.
+    offset = min(0.012, length / 6)
+    return x + min(offset, max(-offset, wrist_x - x))
+
+
+def _entry_clearance(hint):
+    """Allow the measured half-width plus finger clearance at side entry."""
+    width = hint.get("span_x_m")
+    return max(0.03, width/2 + 0.012) if width else 0.04
+
+
+async def _low_route(ctx, obj, goal):
+    """Check the overhead corridor before shortening a rim grasp's time in air."""
+    ring = obj.get("raised_ring")
+    image = ctx.grounding.images.get("birdview")
+    if (not ring or not image or not goal.get("center_3d") or ctx.current_floor_z is None
+            or obj.get("geom_hint", {}).get("height_span_m", 1) > 0.065):
+        return False
+    pose = next((data.get("camera_pose") for (camera, _), data in ctx.grounding.cache.items()
+                 if camera == "birdview" and data.get("camera_pose")), None)
+    ceiling = ctx.current_floor_z + 0.07
+    with Image.open(io.BytesIO(base64.b64decode(image))) as frame:
+        regions = sweep_windows(frame.size, pose, ring["center_xy"], goal["center_3d"],
+                                ring["radius_m"] + 0.008, ceiling)
+    if not regions or (ctx.recovery.depth_left or 0) < len(regions) + 3:
+        return False
+    for region in regions:
+        sample = await _depth_sample(ctx, "birdview", region)
+        if (not sample or sample.get("center_on_robot") or sample.get("closest_on_robot")
+                or not sample.get("closest_3d")
+                or not ctx.current_floor_z - 0.01 <= sample["closest_3d"][2] <= ceiling):
+            return False
+    return True
+
+
+def _support_window(box, reading):
+    """Recheck the same aim inside a shallow, edge-clipped support."""
+    center = reading.get("center_3d")
+    span = reading.get("geom_hint", {}).get("height_span_m")
+    if (not center or span is None or span > 0.025
+            or reading.get("surface", {}).get("state") != "measured"
+            or reading.get("center_on_robot") or reading.get("closest_on_robot")):
+        return None
+    half = min(box["x1"]-box["x0"], box["y1"]-box["y0"]) // 4
+    if half < 3:
+        return None
+    x, y = ((box[axis+"0"]+box[axis+"1"]) // 2 for axis in "xy")
+    return dict(x0=x-half, x1=x+half, y0=y-half, y1=y+half)
+
+
+def _same_support(original, inner):
+    """The inner patch must be level, at the original aim, above the background."""
+    a, b = original.get("center_3d"), inner.get("center_3d")
+    floor = original.get("full_min_z")
+    return bool(
+        a and b and floor is not None and a[2] >= floor + 0.003
+        and sum((u-v)**2 for u, v in zip(a, b, strict=True)) <= 0.002**2
+        and inner.get("surface", {}).get("state") == "measured"
+        and inner.get("geom_hint", {}).get("height_span_m", 1) <= 0.004
+        and not inner.get("warning") and inner.get("outcome") == "completed"
+    )
+
+
 async def _handle_transfer(ctx, call_id, args):
     """Compose existing assisted tools. A failed precondition returns control immediately."""
     source, dest = (str(args.get(k, "")).upper() for k in ("source", "destination"))
@@ -2920,6 +3051,27 @@ async def _handle_transfer(ctx, call_id, args):
             request["intent"] = "transport"
         done, data = await invoke(_handle_read_depth, request)
         warning = str(data.get("warning", ""))
+        if (tag == source and not done and warning.startswith("clipped_edge_box")
+                and not data.get("center_on_robot") and not data.get("closest_on_robot")
+                and (ctx.recovery.depth_left or 0) > 4
+                and (wider := _rim_window(ctx.visual_regions[tag], ctx.grounding.images.get("birdview")))):
+            # A split outline can leave just the depression in view. A wider
+            # fit must enclose the original aim and provide a graspable wall.
+            done, check = await invoke(_handle_read_depth, {
+                "camera": "birdview", "region": wider, "label": request["label"], "intent": "transport"
+            })
+            ctx.recovery.events["source_rim_check"] += 1
+            if not done and _same_container(data, check) and check.get("geom_hint", {}).get("contact_xyz"):
+                data, warning = check, ""
+        if (tag == dest and not ctx.requires_container and not inclined and not done
+                and warning.startswith("clipped_edge_box") and (ctx.recovery.depth_left or 0) > 3
+                and (inner := _support_window(ctx.visual_regions[tag], data))):
+            done, check = await invoke(_handle_read_depth, {
+                "camera": "birdview", "region": inner, "label": request["label"]
+            })
+            ctx.recovery.events["support_check"] += 1
+            if not done and _same_support(data, check):
+                data, warning = check, ""
         if warning.startswith("probe_hit_robot_arm") and not ctx.actions and not done:
             if _can_clear_view(ctx):
                 ctx.recovery.refresh_used = True
@@ -2989,8 +3141,15 @@ async def _handle_transfer(ctx, call_id, args):
             return finish("inspect contact point")
         contact = [*obj["fg_center_xy"], hint["pinch_z"]]
     x, y, z = contact
-    if ctx.recovery.repeated(contact, ctx.current_quat):
+    if not side and obj.get("fg_is_solid") and ctx.current_ee_pos:
+        x = _top_entry_x(x, ctx.current_ee_pos[0], hint)
+    if ctx.recovery.repeated((x, y, z), ctx.current_quat):
         return finish("change contact point")
+    clearance = 0.15
+    if (not side and not ctx.requires_container and not slope and hint.get("concave_rim")
+            and goal_span <= 0.025 and await _low_route(ctx, obj, goal)):
+        clearance = 0.10
+    ctx.log({"type": "route", "clearance_m": clearance, "turn": ctx.turns})
 
     async def travel(target, step):
         return await invoke(
@@ -3003,7 +3162,7 @@ async def _handle_transfer(ctx, call_id, args):
                 _handle_act,
                 {
                     "arms": {
-                        "robot0": {"gripper": 0.0, "delta_pos": [0, 0, 0], "delta_quat": [0.987, 0, 0.16, 0]}
+                        "robot0": {"gripper": 0.0, "delta_pos": [0, 0, 0], "delta_quat": [0.987, 0, -0.16, 0]}
                     }
                 },
             )
@@ -3020,13 +3179,19 @@ async def _handle_transfer(ctx, call_id, args):
         staged = (
             side
             and waypoint == approach[0]
-            and x - px >= 0.04
+            and x - px >= _entry_clearance(hint)
             and abs(py - y) <= 0.012
             and abs(pz - z) <= 0.014
             and not motion.get("touching")
             and motion.get("outcome") != "rejected"
         )
         if done or not (motion.get("reached") or staged):
+            ctx.log({
+                "type": "approach_stop", "turn": ctx.turns, "stage": waypoint == approach[0],
+                "reason": motion.get("stop_reason"), "aim": waypoint, "geometry": hint,
+                "residual_m": [round(a-b, 4) for a, b in zip(waypoint, (px, py, pz), strict=True)],
+                "contact_parts": [t.get("part") for t in motion.get("touching") or [] if isinstance(t, dict)],
+            })
             return finish("episode ended" if done else "approach interrupted", done)
     lift = 0.035 if side and ctx.requires_container else 0.03
     done, grasp = await invoke(_handle_grasp_and_verify, {"close_acts": 3, "lift_m": lift}, transferring=True)
@@ -3051,9 +3216,9 @@ async def _handle_transfer(ctx, call_id, args):
         dx, dy = ctx.held_center_offset_xy or (0, 0)
         tx, ty = tx - dx, ty - dy
     tz = goal["closest_3d"][2] if goal_span >= 0.10 else goal["center_3d"][2]
-    safe = max(z, tz) + 0.15
+    safe = max(z, tz) + clearance
     release_z = (goal["center_3d"][2] if slope else tz) + (0.10 if side else 0.04)
-    if side and ctx.requires_container:
+    if side:
         x, y = ctx.current_ee_pos[:2]
     for waypoint in ((x, y, safe), (tx, ty, safe), (tx, ty, release_z)):
         done, motion = await travel(waypoint, 0.05 if side else _top_carry_step(ctx, hint))
@@ -3227,8 +3392,9 @@ def _selection_context(ctx, instruction, messages, schemas):
         prompt += (
             " Identify the object independently of grasp direction. The driver chooses a feasible approach."
             " Use transfer for a clear match. When there are other objects, give cue (visible marking, "
-            "shape or spatial relation), alternative (closest rival letter) and contrast (its different "
-            "visible feature). Match the printed name when readable. Never guess from height alone. "
+            "shape or spatial relation), alternative (closest rival source) and contrast (its different "
+            "visible feature). Use distinct source, destination and alternative letters. "
+            "Match the printed name when readable. Never guess from height alone. "
             "Visibility confirms camera alignment only. For an unmeasured or uncertain source set "
             "uncertain=true for one inspection, then finish if unresolved."
         )

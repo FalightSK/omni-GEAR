@@ -180,6 +180,43 @@ def _indexed_scene(rgb, regions, sheet):
     return panel
 
 
+def _split_outline(rows, cols):
+    """Separate two compact lobes joined by a narrow neck, in any image direction."""
+    if len(rows) < 44:
+        return []
+    pixels = np.column_stack((cols, rows))
+    centered = pixels - pixels.mean(axis=0)
+    # Measure widths perpendicular to the long axis. Edge density alone
+    # would cut a single hollow or thinly textured object down the middle.
+    _, axes = np.linalg.eigh(centered.T @ centered)
+    across, along = (centered @ axes).T
+    along -= along.min()
+    extent = float(along.max())
+    if extent < max(18, 1.45 * np.ptp(across)):
+        return []
+    widths = []
+    for k in range(round(extent) + 1):
+        stripe = across[np.abs(along - k) <= 1.0]
+        widths.append(float(np.ptp(stripe)) + 1 if len(stripe) else 0)
+    middle = range(len(widths) // 3, 2 * len(widths) // 3)
+    cut = min(middle, key=lambda j: widths[j] + abs(j - extent / 2) * 0.35)
+    if widths[cut] > 0.7 * min(max(widths[:cut]), max(widths[cut+1:])):
+        return []
+    pieces = []
+    for group in (pixels[along <= cut], pixels[along > cut]):
+        if len(group) < 22:
+            return []
+        edges = np.ptp(group, axis=0) + 1
+        if edges.min() < 7 or edges.max() > 1.65 * edges.min():
+            return []
+        x, y = (group.min(axis=0) + group.max(axis=0) + 2) // 2
+        pieces.append((len(group), int(x), int(y), int(edges.max())))
+    a, b = pieces
+    if math.dist(a[1:3], b[1:3]) < 0.4 * (a[3] + b[3]):
+        return []
+    return pieces
+
+
 def visual_index(encoded, *, threshold=23, limit=9):
     """Return overhead context, detail crops and native pixel boxes from RGB edges only."""
 
@@ -207,6 +244,7 @@ def visual_index(encoded, *, threshold=23, limit=9):
         edge |= chroma > max(50, np.median(chroma) + 25)
     height, width = edge.shape
     boxes = []
+    split_limits = {}
     for row, col in zip(*np.nonzero(edge), strict=True):
         if not edge[row, col]:
             continue
@@ -242,6 +280,17 @@ def visual_index(encoded, *, threshold=23, limit=9):
                     x, y = (v, u) if dy >= dx else (u, v)
                     boxes.append((len(a), int(x), int(y), int(max(np.ptp(a), np.ptp(b))) + 1))
                 continue
+        if threshold == 23 and max(dx, dy) >= 18 and (pieces := _split_outline(rows, cols)):
+            boxes.extend(pieces)
+            # Keep all four depth-window corners on this side of the
+            # perpendicular bisector. A taller neighbor can otherwise
+            # attract the foreground estimate even after RGB separation.
+            a, b = pieces
+            du, dv = abs(a[1] - b[1]), abs(a[2] - b[2])
+            radius = (du**2 + dv**2) / (2 * (du + dv))
+            for _, u, v, _ in pieces:
+                split_limits[u, v] = max(3, math.floor(radius * scale))
+            continue
         boxes.append((len(rows), (left + right + 2) // 2, (top + bottom + 2) // 2, max(dx, dy)))
     # Thin vertical items have small, dark silhouettes that can merge with
     # nearby outlines. Find isolated high-contrast cores at the native scale.
@@ -266,7 +315,9 @@ def visual_index(encoded, *, threshold=23, limit=9):
             chosen.append((x, y, size))
         if len(chosen) == limit:
             break
-    if threshold == 23 and sum(s >= 16 and 0.4 * height < y < 0.75 * height for x, y, s in chosen) < 3:
+    if threshold == 23 and (split_limits or sum(
+        s >= 16 and 0.4 * height < y < 0.75 * height for x, y, s in chosen
+    ) < 3):
         # Busy backgrounds can connect otherwise distinct outlines. Keep
         # the small lower-contrast components as well as the strong edges.
         strong = visual_index(encoded, threshold=55)
@@ -300,6 +351,7 @@ def visual_index(encoded, *, threshold=23, limit=9):
     for i, (u, v, size) in enumerate(sorted(chosen, key=lambda p: (p[1], p[0]))):
         x, y = round(u * scale), round(v * scale)
         half = min(15, max(3, round((size / 2 + 1) * scale)))
+        half = min(half, split_limits.get((u, v), half))
         # Avoid sampling a taller neighbor through the corner of a small box.
         if size <= 12:
             spacing = min(
@@ -366,6 +418,37 @@ def front_projections(size, pose, centers):
         if 0 <= u < w and 0 <= v < h:
             boxes[tag] = (u, v)
     return boxes
+
+
+def sweep_windows(size, pose, start, end, radius, z):
+    """Cover the per-axis servo path with up to four overlapping depth windows."""
+    if not pose or not pose.get("quat_wxyz") or quat_to_rotmat(pose["quat_wxyz"])[2, 2] < 0.999:
+        return []
+    origin = np.asarray(start[:2])
+    delta = np.subtract(end[:2], origin)
+    length = float(max(abs(delta)))
+    if radius <= 0 or not math.isfinite(length):
+        return []
+    # The shorter axis reaches its destination first. Checking the entire
+    # start-to-end rectangle would include unrelated obstructions off the path.
+    for count in range(1, 5):
+        boxes = []
+        a = origin
+        for step in range(1, count+1):
+            b = origin + np.sign(delta) * np.minimum(abs(delta), length * step/count)
+            lo, hi = np.minimum(a, b)-radius, np.maximum(a, b)+radius
+            corners = {(x, y): (x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1])}
+            pixels = front_projections(size, pose, corners)
+            if len(pixels) != 4:
+                return []
+            u, v = zip(*pixels.values(), strict=True)
+            if max(max(u)-min(u), max(v)-min(v)) >= 32:
+                break
+            boxes.append(dict(x0=min(u), x1=max(u), y0=min(v), y1=max(v)))
+            a = b
+        else:
+            return boxes
+    return []
 
 
 def front_visibility(tag, boxes, size, expected, sample, step):

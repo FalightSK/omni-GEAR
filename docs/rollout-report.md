@@ -1,12 +1,14 @@
 # omni-GEAR | LIBERO rollout report
 
+**Historical ledger.** The 22 runs below document the initial Luna campaign. See [the center-bowl verification](verification-19d.md) for the later zero-action failure and sensor corrections. The [progress tracker](plan.md#progress-tracker) records the current status.
+
 [Step 19B live check](verification-19a.md#step-19b-live-check) on exposed tomato sauce state 0 scored Luna 0/1 and SOL 1/1.
 
 [Step 19A verification](verification-19a.md) failed on tomato sauce to basket. Luna and the single SOL diagnostic each scored 0/1 before grasping. The sample tasks were skipped under the stop rule.
 
 **18 December 2026 · Step 19 · Verification incomplete**
 
-GPT-6 Luna completed three consecutive episodes on each of the three sample tasks, on **three different policy revisions**. Across three fresh tasks, only **one of four** autonomous attempts succeeded. No single revision has passed the required 12 episodes. The new reBot T701 task is pending.
+At the end of Step 19, GPT-6 Luna had completed three consecutive episodes on each of the three sample tasks, on **three different policy revisions**. Across three fresh tasks, only **one of four** autonomous attempts succeeded. No single revision had passed the required 12 episodes. The new reBot T701 task was pending.
 
 [All 22 episodes (CSV)](evidence/luna/episodes.csv) · [Benchmark summaries and recordings](evidence/luna/) · [Test method](testing.md) · [Active plan](plan.md)
 

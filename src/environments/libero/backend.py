@@ -6,7 +6,7 @@ registry can import this module without LIBERO installed (the tool env), and
 the WSL `libero` env provides them at runtime.
 
 Verified conventions (probes on 2026-11-29, see scripts/wsl_libero_probe*.sh):
-- obs["robot0_eef_quat"] is wxyz; obs["robot0_gripper_qpos"] is ±symmetric.
+- _pose_obs converts the flange from xyzw to tool wxyz; obs["robot0_gripper_qpos"] is ±symmetric.
 - OSC controller input is per-control-block delta in [-1,1], mapped to
   ±0.05 m translation / ±0.5 rad rotation per block; actual EE motion is
   velocity-limited (~0.1-0.15 m/s), so deltas are realized over several
@@ -119,15 +119,35 @@ def _quat_from_axis_angle(rotvec: np.ndarray) -> np.ndarray:
 
 
 def _gripper_ratio(qpos: np.ndarray, max_open: float) -> float:
-    """ratio: 0 = open, 1 = closed (contract convention)."""
-    return float(np.clip(1.0 - abs(float(qpos)) / max_open, 0.0, 1.0))
+    """Normalize the separation of the two opposed finger slides.
+
+    Under load one finger can move while the other remains stationary.
+    """
+    left, right = qpos
+    return float(np.clip(1.0 - abs(float(left - right)) / (2 * max_open), 0.0, 1.0))
+
+
+def _tool_quaternion(xyzw) -> np.ndarray:
+    """Map the flange sensor to the contract's tool frame (approach along -Z).
+
+    Robosuite serializes the body quaternion as xyzw. On this gripper the
+    fingers extend along body +Z, so rotate the *local* frame by pi about X.
+    Right multiplication leaves world-frame rotation deltas unchanged.
+    """
+    x, y, z, w = xyzw
+    return quat_normalize([x, -w, -z, y])  # [w,x,y,z] * [0,-1,0,0]
+
+
+def _gripper_reached(command, ratio, tolerance):
+    """An omitted command leaves the previous grip latched without a new goal."""
+    return command is None or abs(command - ratio) <= tolerance
 
 
 def _tilt_deg(q_wxyz: np.ndarray) -> float:
     """v1.5 (D-029): angle (degrees) between the gripper's grasp-approach
     axis and world −Z (straight down).
 
-    VERIFIED convention (scripts/wsl_probe_tilt.sh): at the settled init
+    In the tool frame returned by _pose_obs, at the settled init
     pose the EE's local z-axis points world +Z (0.998) — the jaws approach
     along local −z — so the tilt is arccos(R[2,2]) of the EE rotation:
     0° = pointing straight down (vertical tabletop grasp), 90° = horizontal.
@@ -286,22 +306,12 @@ class LiberoBackend:
         self._touching_map: dict[int, str] = {}
         self._build_touching_map()
 
-        # v1.5 orientation semantics (D-029/D-030/D-032/D-033, final): the
-        # servo holds orientation PASSIVELY (target quat = current quat, no
-        # active correction). The active-anchor and frame-calibration
-        # variants were built, measured, and REJECTED — see D-032/D-033 in
-        # docs/decisions.md for the full evidence trail (active correction
-        # destabilized the arm during translation; the calibration left
-        # residual pose drift; both regressed the validated grasp regime).
-        # The D-030 lock keeps the model out of the orientation DOF entirely;
-        # passive drift over an episode is bounded and grasp-tolerated.
-
         # remaining-delta servo state (set by execute())
         self._remaining_pos = np.zeros(3)
         self._remaining_rot = np.zeros(3)
         # Initialize once from the settled aperture, as for an explicit initial ratio.
         # After reset, retain the command even when contact limits measured closure.
-        initial = self._pose_obs()["robot0_gripper_qpos"][0]
+        initial = self._pose_obs()["robot0_gripper_qpos"]
         self._last_gripper_input = 2.0 * round(_gripper_ratio(initial, self._max_open), 6) - 1.0
         self._pos_anchor: np.ndarray | None = None  # D-038 position hold anchor
         self._ori_anchor: np.ndarray | None = None  # D-051 orientation hold anchor
@@ -399,16 +409,18 @@ class LiberoBackend:
         return out
 
     def _pose_obs(self) -> dict[str, Any]:
-        return self._env.env._get_observations()
+        obs = self._env.env._get_observations()
+        return {**obs, "robot0_eef_quat": _tool_quaternion(obs["robot0_eef_quat"])}
 
     def _read_gripper_max_open(self) -> float:
-        try:
-            sim = self._env.sim
-            ranges = sim.model.jnt_range
-            candidates = [float(r[1]) for r in ranges if 1e-3 < float(r[1]) < 0.2]
-            return max(candidates) if candidates else 0.05
-        except Exception:
-            return 0.05
+        # Calibrate from the robot's two slides only. Articulated furniture
+        # can have equally plausible ranges that change between scenes.
+        model = self._env.sim.model
+        joints = self._env.env.robots[0].gripper_joints
+        widths = [float(np.ptp(model.jnt_range[model.joint_name2id(name)])) for name in joints]
+        if len(widths) != 2 or min(widths) <= 0:
+            raise ConfigError("Expected two opposed finger slides with known travel")
+        return sum(widths) / 2
 
     def _capture_camera_frames(self, obs: Mapping[str, Any]) -> None:
         """Capture depth buffers + camera poses for the CURRENT observation."""
@@ -457,7 +469,7 @@ class LiberoBackend:
         arm: dict[str, Any] = {
             "ee_pos": ee_pos,
             "ee_quat_wxyz": quat,
-            "gripper_ratio": round(_gripper_ratio(obs["robot0_gripper_qpos"][0], self._max_open), 6),
+            "gripper_ratio": round(_gripper_ratio(obs["robot0_gripper_qpos"], self._max_open), 6),
             "tilt_deg": _tilt_deg(np.asarray(quat, dtype=float)),
             "tilt_axis_deg": _tilt_axis_deg(np.asarray(quat, dtype=float)),
         }
@@ -512,7 +524,7 @@ class LiberoBackend:
                 round(v, 6) for v in np.asarray(obs["robot0_eef_quat"], dtype=float)
             ],
             "gripper_ratio": round(
-                _gripper_ratio(obs["robot0_gripper_qpos"][0], self._max_open), 6
+                _gripper_ratio(obs["robot0_gripper_qpos"], self._max_open), 6
             ),
             "jaw_travel_m": round(float(np.ptp(obs["robot0_gripper_qpos"])), 6),
             "tilt_deg": _tilt_deg(np.asarray(obs["robot0_eef_quat"], dtype=float)),
@@ -783,7 +795,7 @@ class LiberoBackend:
         # and tilt 3.2->51.3 deg over 10 hold acts with the arm extended,
         # probe 1.9). Zero-delta acts therefore hold the LAST COMMANDED
         # position instead of re-baselining; every nonzero-delta act re-arms
-        # the anchor. Orientation stays passive (D-032/D-037 untouched).
+        # the anchor. The orientation anchor is independent.
         cmd_pos = np.asarray(target.pos, dtype=float)
         if np.linalg.norm(cmd_pos - cur_pos) < 1e-6 and self._pos_anchor is not None:
             target = ArmTarget(
@@ -795,28 +807,11 @@ class LiberoBackend:
         else:
             self._pos_anchor = cmd_pos.copy()
 
-        # v1.5 orientation semantics (final, after D-032/D-033 were measured
-        # and rejected): the servo holds orientation PASSIVELY — the composed
-        # target quat equals the current quat when the model sends no
-        # delta_quat (the D-030 lock guarantees it never does on locked
-        # tasks), so remaining_rot ≈ 0 and the arm rides through translation
-        # without active rotation torques. Active correction variants
-        # destabilized the arm (see docs/decisions.md D-032/D-033).
         cur_quat = np.asarray(obs["robot0_eef_quat"], dtype=float)
 
-        # D-051: the orientation ANCHOR — the D-038 counterpart for the
-        # rotation channel. The passive hold above leaves the wrist damped-
-        # floating: the OSC re-baselines its orientation goal to the drifted
-        # pose each step, so contact torques tilt the wrist freely (25->77
-        # deg measured across holds; the parallel grasp then pinches at an
-        # angle and loses the rim on lift). When the profile enables the
-        # anchor and THIS act commands no rotation (remaining_rot == 0 from
-        # the composed target == cur), bias the target back toward the
-        # anchored grasp orientation with a bounded corrective rotation.
-        # The anchor arms at the episode's first act; an act that DOES carry
-        # a rotation (target != cur — an explicit delta_quat) re-arms it.
-        # Direct backend acts with quat_wxyz=None stay passive (the probe
-        # induction path relies on that).
+        # Anchor the initial tool orientation. Explicit rotation commands
+        # re-arm the anchor, while rotation-free acts can correct small drift.
+        # Direct backend probes with no orientation target remain passive.
         arm_profile = self.control_profile.arm(target.arm_id)
         if self._ori_anchor is None:
             self._ori_anchor = cur_quat.copy()
@@ -869,17 +864,9 @@ class LiberoBackend:
             if self._native_steps >= self._horizon:
                 break
             pos_cmd = np.clip(remaining_pos / _TRANSLATION_OUTPUT_MAX_M, -1.0, 1.0)
-            # D-051 (v10 measurement, wsl_probe_rotsweep.sh): the rotation
-            # channel is SIGN-INVERTED with ~1.0 gain — a commanded +0.2 rad
-            # about +Y realizes -11.0 deg about +Y (fresh-reset, deterministic,
-            # magnitude preserved: 0.1 -> 5.6 deg). The position channel is
-            # NOT inverted (sub-cm verified across the walk probes). Negate
-            # the rotation command here; other backends set their own sign.
-            rot_cmd = np.clip(
-                -remaining_rot / _ROTATION_OUTPUT_MAX_RAD,
-                -1.0,
-                1.0,
-            )
+            # The OSC applies a world-frame axis-angle on the left. The
+            # previous sign inversion compensated only for a misread Y axis.
+            rot_cmd = np.clip(remaining_rot / _ROTATION_OUTPUT_MAX_RAD, -1.0, 1.0)
             action = np.concatenate([pos_cmd, rot_cmd, [gripper_input]])
             try:
                 self._env.step(action)
@@ -925,13 +912,19 @@ class LiberoBackend:
             remaining_rot = remaining_rot - realized_rot
             cur_pos, cur_quat = new_pos, new_quat
             if np.linalg.norm(remaining_pos) < 5e-4 and np.linalg.norm(remaining_rot) < 5e-3:
-                break
+                # The wrist can already be at its goal while the fingers have
+                # barely started moving. Respect the same bounded native horizon.
+                ratio = _gripper_ratio(new_obs["robot0_gripper_qpos"], self._max_open)
+                if _gripper_reached(target.gripper, ratio, arm_profile.gripper.tolerance):
+                    break
 
         obs = self._pose_obs()
+        ratio = _gripper_ratio(obs["robot0_gripper_qpos"], self._max_open)
         fb = ArmFeedback(
             arm_id="robot0",
             completed=bool(
                 np.linalg.norm(np.asarray(target.pos) - np.asarray(obs["robot0_eef_pos"])) < 5e-3
+                and _gripper_reached(target.gripper, ratio, arm_profile.gripper.tolerance)
             ),
             ee_pos=(
                 float(obs["robot0_eef_pos"][0]),
@@ -939,7 +932,7 @@ class LiberoBackend:
                 float(obs["robot0_eef_pos"][2]),
             ),
             ee_quat_wxyz=tuple(float(v) for v in obs["robot0_eef_quat"]),
-            gripper_ratio=round(_gripper_ratio(obs["robot0_gripper_qpos"][0], self._max_open), 6),
+            gripper_ratio=round(ratio, 6),
         )
         return ExecutionResult(
             completed=fb.completed,

@@ -1,6 +1,6 @@
 # Project Objective
 
-**Milestone 1 achieved.** The [Luna report](rollout-report.md) records native bowl placement success. The next acceptance gate requires one frozen policy to pass three consecutive states on each of the three sample tasks and a fresh holdout. New T701 work follows that gate.
+**Milestone 1 achieved.** The [Luna report](rollout-report.md) records native bowl placement success. The [current gate](plan.md#frozen-acceptance-protocol) requires one frozen policy to pass three consecutive states on each of three distinct sample scenes and a fresh task. The next target is a new dual-arm task on the installed reBot T701-HT simulator.
 
 ## Goal statement
 
@@ -45,4 +45,4 @@ The environment — never the model — is the judge of success.
 
 ## Working mode
 
-Part-time, exploratory. The design favors a lean core that grows incrementally; each phase in `docs/roadmap.md` produces something runnable.
+The [active plan](plan.md) tracks implementation and verification. The [original roadmap](roadmap.md) is archived. Keep sensor-based decisions, native scoring and replay results separate in every evaluation.

@@ -4,7 +4,11 @@
 
 The model infers the requested object's identity from the instruction and camera views. The driver uses measured depth to check the proposed location, select a feasible grasp and monitor motion. A successful lift supports carrying an object. It cannot identify the object. The simulator alone evaluates the native task goal. See [D-069](decisions.md#d-069---observe-the-scene-without-supplying-the-answer).
 
-For one arm, the first transfer request uses a front view. Selection uses an overhead map paired with labeled crops. The driver can add a wrist close-up, check front projections against depth or clear an obstructed view once. Moving the camera expires the previous letters. A second vertical check can confirm a settling grip when there is little visible parallax.
+For one arm, preparation uses a front view. Selection uses an overhead map paired with labeled crops. The driver can add a wrist close-up, check front projections against depth or clear an obstructed view once. Moving the camera expires the previous letters. A narrow neck between silhouettes can split a region into two candidates. Their depth windows stay on opposite sides of the boundary. A change in window size must preserve the original aim.
+
+The driver verifies lift through wrist appearance or paired depth readings. A settling rim grasp can consume one additional vertical action to check motion. The check counts against both the servo call and the episode. A lost grip stops transport. Shorter carries of low objects require coverage of the projected path. Missing or obstructed samples retain the usual clearance. These are simulation checks and do not certify collision avoidance on hardware.
+
+The LIBERO adapter converts the wrist orientation into the contract's tool frame and normalizes finger separation using the robot's own joint limits. Its [calibration test](testing.md#libero-orientation-calibration) compares commanded world rotations with the physical wrist camera. Reaching the requested wrist pose alone does not end an explicit close command.
 
 For two compatible arms, the model pairs a source in each wrist view with a destination in the overhead view. The driver checks measured positions, separates the planned paths and requires both hands to show evidence of a lift. Both paths use bounded MCP actions. The session enforces budgets. A sliding image window limits what the model sees, while the full local transcript retains observations, actions and per-request usage.
 

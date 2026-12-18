@@ -346,6 +346,7 @@ def test_selection_sends_only_evidence_for_the_current_decision():
                 {"role": "tool", "tool_call_id": "one", "content": "measurements"}]
     ready, allowed = driver._selection_context(ctx, "place the packet", history, tools)
     second = request_profile(ready, allowed, 100)
+    assert "distinct source, destination and alternative" in ready[0]["content"]
     assert second["views"] == ["agentview", "Birdview candidates"]
     assert second["tools"] == ["transfer", "finish"]
     assert second["prompt_sha256"] != first["prompt_sha256"]
@@ -356,6 +357,7 @@ def test_selection_sends_only_evidence_for_the_current_decision():
 
 def test_repeat_open_only_for_incomplete_measured_release():
     assert driver._release_incomplete(0.36, "completed")
+    assert driver._release_incomplete(0.36, "partial")
     assert not driver._release_incomplete(0.09, "completed")
     assert not driver._release_incomplete(None, "completed")
     assert not driver._release_incomplete(0.36, "rejected")

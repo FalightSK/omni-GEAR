@@ -68,6 +68,29 @@ async def test_duplicate_queries_are_snapshot_local(monkeypatch):
     assert len(requests) == 2
 
 
+@pytest.mark.parametrize("field", ["closest_on_robot", "center_on_robot"])
+async def test_self_occlusion_takes_precedence_over_an_edge_shift(field, monkeypatch):
+    class Session:
+        async def call_tool(self, name, args):
+            data = patch(0)
+            data[field] = True
+            data["closest_3d"] = [0.04, 0, 0.5]
+            data["points"] = [
+                {"xyz": [0, 0, 0.4 if x < 12 else 0.5], "u": x, "v": y}
+                for x in (0, 5, 10, 15) for y in (0, 5, 10, 15)
+            ]
+            return data
+
+    monkeypatch.setattr(driver, "json_text", lambda r: r)
+    ctx = driver._DriverContext(Session(), [], lambda _: None)
+    ctx.assisted = True
+    query = dict(camera="birdview", region=dict(x0=0, x1=15, y0=0, y1=15))
+    await driver._handle_read_depth(ctx, "target", query)
+    result = json.loads(ctx.messages[-1]["content"])
+    assert result["warning"].startswith("probe_hit_robot_arm")
+    assert not ctx.saved_targets
+
+
 def test_raised_ring_requires_a_depression_and_surrounding_wall():
     import numpy as np
 
@@ -115,6 +138,102 @@ async def test_visual_index_maps_bounded_windows_and_rejects_expired_tags():
     assert "Birdview candidates" in json.dumps(blocks)
     await driver._handle_read_depth(ctx, "read", {"candidate": "A", "camera": "birdview"})
     assert "Expired" in ctx.messages[-1]["content"]
+
+
+@pytest.mark.parametrize("dx,dy", [(20, 0), (0, 20), (16, 12), (-12, 16), (14, -14), (-16, -12)])
+def test_separate_touching_outlines_in_any_direction(dx, dy):
+    import numpy as np
+
+    from driver.grounding import _split_outline
+
+    y, x = np.indices((80, 80))
+    center = (40, 40)
+    adjacent = (40+dx, 40+dy)
+    outer = (x-center[0])**2 + (y-center[1])**2
+    other = (x-adjacent[0])**2 + (y-adjacent[1])**2
+    # Contrast a hollow outline with a solid patch so density cannot pick the cut.
+    mask = ((outer <= 100) & (outer >= 64)) | (other <= 100)
+    pieces = _split_outline(*np.nonzero(mask))
+    assert len(pieces) == 2
+    for point in (center, adjacent):
+        assert min(np.linalg.norm(np.subtract(p[1:3], point)) for p in pieces) < 2
+
+
+def test_one_elongated_outline_and_a_small_protrusion_are_not_two_objects():
+    import numpy as np
+
+    from driver.grounding import _split_outline
+
+    y, x = np.indices((64, 64)) - 32
+    radius = (x + y)**2 / 800 + (x - y)**2 / 128
+    for mask in ((radius < 1) & (radius > 0.73),
+                 ((abs(x) <= 18) & (abs(y) <= 8)) | ((x-19)**2 + y**2 < 9)):
+        assert not _split_outline(*np.nonzero(mask))
+
+
+async def test_lower_carry_requires_coverage_and_clearance_over_the_whole_route(monkeypatch):
+    import base64
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (256, 256)).save(buf, format="PNG")
+    ctx = driver._DriverContext(None, [], lambda _: None, current_floor_z=0)
+    ctx.grounding.images["birdview"] = base64.b64encode(buf.getvalue()).decode()
+    pose = dict(pos=[0, 0, 1], quat_wxyz=[1, 0, 0, 0], fovy_deg=90)
+    ctx.grounding.cache["birdview", "source"] = {"camera_pose": pose}
+    obj = dict(raised_ring={"center_xy": [-0.1, -0.10], "radius_m": 0.04},
+               geom_hint={"height_span_m": 0.05})
+    goal = {"center_3d": [0.1, 0.1, 0.01]}
+    sample = {"closest_3d": [0, 0, 0.06]}
+    queries = []
+
+    async def check(ctx, camera, box):
+        assert camera == "birdview"
+        assert all(0 <= box[key+"1"]-box[key+"0"] < 32 for key in "xy")
+        queries.append(box)
+        return sample if len(queries) % 2 == 0 else {"closest_3d": [0, 0, 0.05]}
+
+    monkeypatch.setattr(driver, "_depth_sample", check)
+    ctx.recovery.depth_left = 4
+    assert not await driver._low_route(ctx, obj, goal)
+    ctx.recovery.depth_left = 5
+    assert not await driver._low_route(ctx, obj, {"center_3d": [2, 1, 0]})
+    assert not queries
+    assert await driver._low_route(ctx, obj, goal)
+    assert len(queries) == 2
+    assert queries[0]["x0"] < queries[1]["x0"] < queries[0]["x1"]
+    assert queries[0]["y1"] > queries[1]["y1"] > queries[0]["y0"]
+    for invalid in ({"closest_3d": [0, 0, 0.09]}, {"closest_3d": [0, 0, 0.04], "closest_on_robot": True}, {}):
+        sample = invalid
+        assert not await driver._low_route(ctx, obj, goal)
+    pose["quat_wxyz"] = [0.8, 0.6, 0, 0]
+    assert not await driver._low_route(ctx, obj, goal)
+    assert len(queries) == 8
+
+
+@pytest.mark.parametrize("dx,dy", [(16, 12), (14, 14), (18, 9)])
+def test_split_depth_windows_stay_on_their_own_side(dx, dy):
+    import base64
+    import io
+    import math
+
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (256, 256), "gray")
+    draw = ImageDraw.Draw(img)
+    centers = [(128, 128), (128+dx, 128+dy)]
+    for (x, y), fill in zip(centers, ("black", "white"), strict=True):
+        draw.ellipse((x-10, y-10, x+10, y+10), fill=fill)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    boxes, _ = driver.visual_index(base64.b64encode(buf.getvalue()).decode())
+    for i, box in enumerate(boxes.values()):
+        for x in (box["x0"], box["x1"]):
+            for y in (box["y0"], box["y1"]):
+                assert math.dist((x, y), centers[i]) <= math.dist((x, y), centers[1-i])
+    assert len(boxes) == 2
 
 
 async def test_transfer_blocks_incorrect_spatial_selection():

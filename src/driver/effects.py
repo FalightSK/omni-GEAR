@@ -77,20 +77,28 @@ def _wrist_supports_lift(before, after):
     return bool(tracked.sum() >= 6 and tracked.any(0).sum() >= 3 and tracked.any(1).sum() >= 3)
 
 
-def wrist_probe(encoded):
-    """When the distant background lacks texture, sample detail inside the open jaw area."""
+def wrist_probe(encoded, *, prefer_texture=False):
+    """Choose a wrist surface near the jaws for a paired before/after depth test."""
     tiles = _wrist_tiles(encoded)
     if tiles is None:
         return None
     gray = tiles[0]
-    if np.std(gray[:48]) >= 18:
-        return None
     # Favor surface texture over a single high-contrast contour. Exclude the
     # bottom quarter where finger hardware commonly fills the field of view.
     patches = _tiles(gray)[3:6, 2:6].reshape(3, 4, 16, 16)
     texture = np.minimum(*(np.abs(np.diff(patches, axis=i)).mean(axis=(2, 3)) for i in (2, 3)))
+    if prefer_texture:
+        # A sliding edge has high contrast but mixes the carried surface and
+        # background in a single depth patch. Seek texture in every quadrant.
+        quarters = patches.reshape(3, 4, 2, 8, 2, 8)
+        uniform = np.minimum(*(np.abs(np.diff(quarters, axis=i)).mean(axis=(3, 5)) for i in (3, 5)))
+        texture = uniform.min(axis=(2, 3))
     y, x = np.unravel_index(texture.argmax(), texture.shape)
-    if texture[y, x] < 5:
+    if not prefer_texture and np.std(gray[:48]) >= 18:
+        # A detailed background can outrank the held object. Probe between
+        # the jaws, including smooth surfaces with no usable RGB texture.
+        y, x = 1.5, 1.5
+    elif texture[y, x] < 5:
         return None
     with Image.open(io.BytesIO(base64.b64decode(encoded))) as image:
         u = int((x + 2.5) * image.width / 8)
@@ -164,9 +172,17 @@ class EffectCheck:
         self.state = state
         return state
 
-    def check_lift_depth(self, before, after, ratio):
+    def check_lift_depth(self, before, after, ratio, *, recheck=None):
         """A partial rise can justify another vertical check, never a carry."""
-        if (not self.held or self.state != "awaiting_observation" or not self.wrist_reference
+        if recheck is not None:
+            if self.state != "uncertain" or self.lift_ratio is None:
+                return None
+            origin, aperture = recheck
+        elif self.state == "awaiting_observation" and self.wrist_reference:
+            origin, aperture, _ = self.wrist_reference
+        else:
+            return None
+        if (not self.held or not origin or not isinstance(aperture, (int, float))
                 or not self.last or not isinstance(ratio, (int, float))
                 or before.get("camera") != f"{self.arm}_eye_in_hand"
                 or before.get("camera") != after.get("camera") or not before.get("region")
@@ -174,7 +190,6 @@ class EffectCheck:
                 or not isinstance(before.get("step"), int) or not isinstance(after.get("step"), int)
                 or before["step"] >= after["step"]):
             return None
-        origin, aperture, _ = self.wrist_reference
         delta = np.subtract(self.last, origin)
         a, b = _wrist_surface(before), _wrist_surface(after)
         if (not a or not b or math.dist(a, origin) > 0.10 or math.dist(b, self.last) > 0.10
@@ -203,6 +218,7 @@ class EffectCheck:
             return
         self.verified = False
         self.wrist_reference = None
+        self.lift_ratio = None
         self.source = dict(point)
         self.intent, self.arm = intent, arm
         self.start = None

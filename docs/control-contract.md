@@ -96,8 +96,10 @@ Every completed `read_depth` response gains four additive fields:
 
 ## Frozen v1.5 additions (D-029 tilt, D-030 orientation lock)
 
-- **`proprio.tilt_deg`** (per arm, additive): angle between the gripper's grasp-approach axis and world −Z (`arccos(R[2,2])` of the EE rotation; verified convention — local z points UP at the init pose, approach = local −z). 0° = vertical tabletop grasp. Readable in every `observe` result. NOTE (D-032): the value includes the passive drift the servo tolerates — it may grow through an episode; grasp tolerance is wide.
-- **`orientation_lock`** (per arm, config `control.arms.<id>.orientation_lock`, default false): when declared, acts containing `delta_quat` are **rejected** with actionable feedback (no budget consumed) and the servo holds orientation **passively** (D-032: active-correction variants were built, measured, and rejected — the passive hold is the validated semantics). Briefings state the lock explicitly when active.
+- **`proprio.tilt_deg`** gives the angle between local negative Z and world negative Z. A vertical tabletop grasp reads 0 degrees.
+- **`orientation_lock`** is a per-arm flag. When enabled, the controller rejects explicit `delta_quat` without consuming a motion action. **`orientation_anchor`** independently allows a bounded correction to the last commanded orientation during translation.
+- **LIBERO** converts the flange's xyzw sensor into the downward-facing wxyz tool frame before composing world deltas. A negative Y rotation pitches the tool toward positive X. D-072 corrects the adapter and preserves the [rotation contract](testing.md#libero-orientation-calibration).
+- **Gripper feedback** measures the separation of both slides. A command with an explicit gripper goal may end early when both the wrist and jaws arrive. Reaching the native step limit against a grasped object can leave the command partial. An omitted gripper command preserves the last demand.
 
 ## Frozen v1.3 additions (D-024 bootstrap grounding, D-025 references)
 

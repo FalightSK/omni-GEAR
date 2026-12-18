@@ -184,6 +184,46 @@ def _env(bddl):
     )
 
 
+@pytest.mark.parametrize("axis", [0, 1, 2])
+async def test_libero_world_rotation_matches_wrist_camera(tmp_path, axis):
+    """A rigidly mounted camera must see the same *world* rotation as the EE."""
+    import math
+
+    import numpy as np
+
+    from control.pose import quat_mul, quat_normalize
+
+    args = _server_args(tmp_path / "rotation")
+    async with stdio_client(server_parameters(args)) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+
+            async def orientations():
+                observation = json_text(await session.call_tool("observe", {}))
+                depth = json_text(await session.call_tool("read_depth", {
+                    "camera": "robot0_eye_in_hand", "region": dict(x0=100, y0=90, x1=110, y1=100)
+                }))
+                return {
+                    "camera": depth["camera_pose"]["quat_wxyz"],
+                    "ee": observation["proprio"]["arms"]["robot0"]["ee_quat_wxyz"],
+                }
+
+            delta = [math.cos(0.06), 0.0, 0.0, 0.0]
+            delta[1 + axis] = math.sin(0.06)
+            before = await orientations()
+            reply = json_text(await session.call_tool("act", {
+                "arms": {"robot0": {"delta_pos": [0.0, 0.0, 0.0], "delta_quat": delta}}
+            }))
+            assert reply["outcome"] in ("completed", "partial"), reply
+            after = await orientations()
+            errors = {}
+            for sensor, q in before.items():
+                expected = quat_normalize(quat_mul(delta, q))
+                dot = abs(float(np.dot(expected, quat_normalize(after[sensor]))))
+                errors[sensor] = round(2 * math.acos(min(1, dot)), 5)
+            assert max(errors.values()) < 0.03, errors
+
+
 async def test_libero_orientation_hold_under_translation(tmp_path):
     """D-031/D-032 regression: orientation stays sane through the VALIDATED
     approach regime (diagonal descending approach, as both successful runs
@@ -643,8 +683,12 @@ def test_gripper_latches_after_explicit_command():
         initial = current["robot0"]["gripper_ratio"]
         for cmd, expected in [({}, initial), ({"gripper": 1.0}, 1.0), ({}, 1.0), ({"gripper": 0.0}, 0.0)]:
             targets = validate_action({"arms": {"robot0": cmd}}, bundle.control_profile, current)
-            backend.execute(targets)
+            result = backend.execute(targets)
             assert backend._last_gripper_input == pytest.approx(2 * expected - 1)
+            if "gripper" in cmd:
+                tolerance = bundle.control_profile.arm("robot0").gripper.tolerance
+                if abs(result.arms["robot0"].gripper_ratio - expected) > tolerance:
+                    assert result.native_steps == backend.steps_per_action and not result.completed
             current = backend.observe().proprio["arms"]
     finally:
         backend.close()
@@ -705,7 +749,8 @@ async def test_off_center_depth_window_suggests_wall_contact(tmp_path, use_index
     async with stdio_client(server_parameters(args)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
-            ctx = driver._DriverContext(session, [], lambda _: None)
+            events = []
+            ctx = driver._DriverContext(session, [], events.append)
             ctx.assisted = True
             await driver._handle_observe(ctx, "initial", {})
 
@@ -774,7 +819,8 @@ async def test_off_center_depth_window_suggests_wall_contact(tmp_path, use_index
             tz = destination["center_3d"][2]
             safe_z = max(z, tz) + 0.15
             for target in [(x, y, safe_z), (tx, ty, safe_z), (tx, ty, tz + 0.04)]:
-                await driver._handle_servo_to(
+                previous = ctx.actions
+                ended = await driver._handle_servo_to(
                     ctx,
                     "transfer",
                     {
@@ -785,7 +831,17 @@ async def test_off_center_depth_window_suggests_wall_contact(tmp_path, use_index
                         "max_acts": 12,
                     },
                 )
-                assert ctx.holding_likely, (target, ctx.last_close)
+                reply = json.loads(ctx.messages[-1]["content"])
+                assert reply["acts_used"] == ctx.actions - previous <= 12
+                if ended:
+                    # LIBERO may count contact before reaching release height.
+                    status = json_text(await session.call_tool("status", {}))
+                    assert status["backend"]["success"], (status, reply)
+                    return
+                assert ctx.holding_likely and reply["reached"], (
+                    target, ctx.last_close, reply["stop_reason"],
+                    [e for e in events if e["type"] in ("carry_check", "depth_result")][-3:],
+                )
             await driver._handle_act(
                 ctx, "release", {"arms": {"robot0": {"gripper": 0.0, "delta_pos": [0, 0, 0]}}}
             )
@@ -796,11 +852,11 @@ async def test_off_center_depth_window_suggests_wall_contact(tmp_path, use_index
 @pytest.mark.parametrize("state", [0, 1, 2])
 @pytest.mark.parametrize("task", [
     "libero_object/1", "libero_object/4", "libero_object/2", "libero_object/3",
-    "libero_90/27", "libero_spatial/0", "libero_spatial/1", "libero_object/5",
+    "libero_90/27", "libero_spatial/0", "libero_spatial/1", "libero_spatial/2", "libero_object/5",
 ])
 async def test_indexed_transfer(tmp_path, state, task):
     """Scripted RGB candidate choices for development, never sent to the live policy."""
-    side = task not in ("libero_object/1", "libero_spatial/0", "libero_spatial/1")
+    side = task != "libero_object/1" and not task.startswith("libero_spatial/")
     await _indexed_transfer(tmp_path, state, task, side)
 
 
@@ -814,6 +870,11 @@ async def test_indexed_transfer_upright_top_suggestion(tmp_path):
     await _indexed_transfer(tmp_path, 0, "libero_90/27", False)
 
 
+async def test_indexed_transfer_package_contrast(tmp_path):
+    """An independent contrast exposes a bad destination even when source evidence passes."""
+    await _indexed_transfer(tmp_path, 0, "libero_spatial/2", False, package_contrast=True)
+
+
 async def test_indexed_transfer_clipped_rim(tmp_path):
     """A cropped destination must be recovered at the original aim."""
     await _indexed_transfer(tmp_path, 0, "libero_object/5", False, clip_rim=True)
@@ -824,7 +885,8 @@ async def test_indexed_transfer_reconsider(tmp_path):
     await _indexed_transfer(tmp_path, 0, "libero_object/5", True, reconsider=True)
 
 
-async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reconsider=False):
+async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reconsider=False,
+                            package_contrast=False):
     from driver import llm_agent as driver
 
     args = _server_args(tmp_path / "floor") + ["--depth-images", "--max-model-actions", "40"]
@@ -893,6 +955,14 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
 
                 return min(ctx.visual_regions, key=distance)
 
+            def center_request():
+                return {
+                    "source": nearest(130, 147), "destination": nearest(157, 169),
+                    "cue": "central dark bowl above package",
+                    "alternative": nearest(133, 169) if package_contrast else nearest(174, 157),
+                    "contrast": "rectangular package" if package_contrast else "other bowl on right",
+                }
+
             if task == "libero_90/27" and not side:
                 # The first overhead window intersects the wrist. Reveal the
                 # occluded region, discard old letters and make a new decision.
@@ -922,6 +992,14 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 }
             elif task == "libero_spatial/1":
                 request = {"source": nearest(175, 129), "destination": nearest(156, 167)}
+            elif task == "libero_spatial/2":
+                request = center_request()
+                ctx.turns = 2
+                ctx.messages.append({"role": "assistant", "tool_calls": [{
+                    "id": "move", "type": "function", "function": {
+                        "name": "transfer", "arguments": json.dumps(request)
+                    }
+                }]})
             else:
                 src, dst = ((117, 153), (156, 148)) if ctx.requires_container else ((134, 133), (82, 145))
                 if task == "libero_object/4":
@@ -957,19 +1035,29 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 assert ctx.messages[-1]["content"][0]["text"].startswith("All current letters")
                 check_budget()
             rivals = driver._competitors(ctx, request["source"], request["destination"])
-            if rivals:
+            if rivals and "alternative" not in request:
                 request.update(cue="fixture target", alternative=rivals[0], contrast="fixture distractor")
             if clip_rim:
                 box = ctx.visual_regions[request["destination"]]
                 u, v = (box["x0"] + box["x1"]) // 2, (box["y0"] + box["y1"]) // 2
                 ctx.visual_regions[request["destination"]] = dict(x0=u-2, y0=v-2, x1=u+2, y1=v+2)
             await driver._handle_transfer(ctx, "move", request)
+            if task == "libero_spatial/2" and ctx.recovery.events["occlusion_survey"]:
+                assert ctx.surveyed and 0 < ctx.actions <= 5
+                assert not any(e["type"] == "grasp_choice" for e in events)
+                check_budget()
+                request = center_request()
+                ctx.turns += 1
+                await driver._handle_transfer(ctx, "refreshed", request)
             status = json_text(await session.call_tool("status", {}))
             report = next(m["content"] for m in reversed(ctx.messages) if m["role"] == "tool")
             choices = [e for e in events if e["type"] == "grasp_choice"]
-            wrist = [e for e in events if e.get("camera") == "robot0_eye_in_hand"
-                     or e["type"] == "wrist_depth_lift"]
-            assert status["backend"]["success"], (json.dumps(wrist), report, choices, request)
+            checks = [e for e in events if e["type"] in (
+                "route", "wrist_depth_lift", "carry_check", "approach_stop"
+            )]
+            assert status["backend"]["success"], (
+                json.dumps(checks), report, choices, request, json.dumps(ctx.measured_candidates)
+            )
             if clip_rim:
                 assert ctx.recovery.events["rim_check"] == 1
             assert len(choices) == 1 and choices[0]["source"] == request["source"]

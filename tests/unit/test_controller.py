@@ -11,6 +11,46 @@ from control.pose import quat_mul, quat_normalize
 
 pytestmark = pytest.mark.unit
 
+
+def test_libero_sensor_conversion_preserves_world_rotations_and_downward_tool_frame():
+    from environments.libero.backend import _tilt_deg, _tool_quaternion
+
+    assert _tool_quaternion([1, 0, 0, 0]) == pytest.approx([1, 0, 0, 0])
+    flange = quat_normalize([0.2, 0.9, 0.1, -0.15])
+    tool = _tool_quaternion(flange[[1, 2, 3, 0]])
+    delta = quat_normalize([0.9, 0.1, 0.2, -0.1])
+    moved = quat_mul(delta, flange)
+    assert _tool_quaternion(moved[[1, 2, 3, 0]]) == pytest.approx(quat_mul(delta, tool))
+    for axis in (1, 2, 3):
+        rotation = [math.cos(0.1), 0, 0, 0]
+        rotation[axis] = math.sin(0.1)
+        q = quat_mul(rotation, [0, 1, 0, 0])
+        tilt = _tilt_deg(_tool_quaternion(q[[1, 2, 3, 0]]))
+        assert tilt == pytest.approx(0 if axis == 3 else math.degrees(0.2), abs=0.01)
+
+
+def test_loaded_gripper_measures_the_gap_between_both_fingers():
+    from environments.libero.backend import _gripper_ratio
+
+    for fingers in ([0.02, -0.02], [0.01, -0.03], [0.035, -0.005]):
+        assert _gripper_ratio(fingers, 0.04) == pytest.approx(0.5)
+    assert _gripper_ratio([0, 0], 0.04) == 1
+    assert _gripper_ratio([0.041, -0.041], 0.04) == 0
+
+
+def test_gripper_calibration_does_not_use_scene_joints():
+    from types import SimpleNamespace
+
+    from environments.libero.backend import LiberoBackend
+
+    model = SimpleNamespace(jnt_range=[(0, 0.18), (0, 0.04), (-0.04, 0)],
+                            joint_name2id={"left": 1, "right": 2}.__getitem__)
+    robot = SimpleNamespace(gripper_joints=["left", "right"])
+    backend = object.__new__(LiberoBackend)
+    backend._env = SimpleNamespace(sim=SimpleNamespace(model=model), env=SimpleNamespace(robots=[robot]))
+    assert backend._read_gripper_max_open() == 0.04
+
+
 CURRENT = {
     "robot0": {"ee_pos": [0.0, 0.0, 0.30], "ee_quat_wxyz": [1.0, 0.0, 0.0, 0.0], "gripper_ratio": 0.0},
 }
@@ -73,6 +113,17 @@ def test_unknown_field_rejected(bundle):
     with pytest.raises(ActionRejected) as exc:
         validate_action({"arms": {"robot0": {"teleport": True}}}, bundle.control_profile, CURRENT)
     assert "unknown field" in exc.value.reason
+
+
+def test_explicit_gripper_goal_must_converge_even_when_wrist_is_stationary():
+    from environments.libero.backend import _gripper_reached
+
+    assert _gripper_reached(None, 0.4, 0.05)
+    assert not _gripper_reached(1.0, 0.15, 0.05)
+    assert _gripper_reached(1.0, 0.97, 0.05)
+    assert not _gripper_reached(0.0, 0.23, 0.05)
+    assert _gripper_reached(0.5, 0.54, 0.05)
+    assert not _gripper_reached(0.5, 0.54, 0.01)
 
 
 def test_gripper_ratio_bounds(bundle):

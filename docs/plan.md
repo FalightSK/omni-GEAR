@@ -1,11 +1,11 @@
 # Active Execution Plan — GPT-GEAR Reset, Zero-Shot Core, and Real-Time Simulation
 
-[Step 19A verification](verification-19a.md) failed on tomato sauce to basket. Luna and the single SOL diagnostic each scored 0/1 before grasping. The sample tasks were skipped under the stop rule. [Step 19B offline checks](testing.md#step-19b-offline-transfer-checks) passed all 21 scripted placements across seven tasks, plus two additional tests on the original failed state. [Step 19B live check](verification-19a.md#step-19b-live-check) on exposed tomato sauce state 0 scored Luna 0/1 and SOL 1/1. Retire `libero_object/5` from holdout selection.
+[Step 19D](verification-19d.md) exposed an ambiguous overhead index. Luna and SOL both stopped before motion. [Step 19E](testing.md#step-19e-preregistration) separates those targets and corrects orientation and jaw feedback. The [frozen acceptance protocol](#frozen-acceptance-protocol) requires 12 consecutive native successes with the same revision, followed by a separate reBot T701-HT simulation.
 
 Status: **Approved plan (2026-12-13)** — supersedes the `guided_close` / `guided_release` trajectory (D-040..D-045).  
 This file is the **active progress tracker**; `docs/roadmap.md` is kept as a frozen historical archive.
 
-**Repository cleanup** The WSL helper now propagates pytest results and separates simulator environments. Local MCP subprocesses use the driver checkout. Ruff passed, 169 unit/mock tests passed, and targeted simulation checks passed (3 T701 and 1 LIBERO interface). No paid runs were added. The [dated evaluation](rollout-report.md) retains the original counts.
+**Evaluation history.** The [original report](rollout-report.md) covers 22 Luna episodes. [Later checks](verification-19a.md) include the exposed tomato sauce comparison. Each new holdout is reserved before its instruction or images are opened.
 
 ## Progress Tracker
 
@@ -43,6 +43,9 @@ This file is the **active progress tracker**; `docs/roadmap.md` is kept as a fro
 | **19D.5** | [Freeze the four-task policy](testing.md#step-19d-preregistration) | offline passed | On the frozen code, Ruff passed, 198 unit/mock tests passed, all 53 LIBERO tests passed in four disjoint groups and all 6 T701 baseline tests passed. The 28 indexed LIBERO checks use scripted selections. No paid calls during development. |
 | **Step 19E** | Separate adjacent targets and verify the whole transfer | preregistered | Reserve the next unused index `libero_spatial/3` before inspecting its instruction or images. No matches in tracked files or local results. The scene family is familiar. Resolve the four reproductions and repeat the full offline gate before paying for verification. |
 | **19E.1** | Replay an abstention | offline passed | [Sensor replay](evidence/19d/sensors.json) reproduced all eight initial frames and 16 depth queries with zero drift on both failed 19D episodes. Ruff clean, 200 fast and 6 T701 tests passed. |
+| **19E.2** | Check sensor frames and jaw motion (D-072) | offline passed | The independent wrist camera failed 3/3 rotation checks before the correction and passed 3/3 afterward. The bounded servo now waits for explicit gripper goals and measures both slides. Ruff clean and 219 fast tests passed. |
+| **19E.3** | Separate targets, verify route and recheck grasp (D-073) | targeted checks passed | [Revised index](verification-19d.md#step-19e-offline-follow-up). The formerly merged target is independently selectable. Three exposed states reached native success in scripted checks. Two grip changes were recovered with a vertical check. Three cream cheese states took 35 actions each. Ruff clean, 232 fast tests and 6 T701 baseline tests passed. |
+| **19E.4** | [Freeze and verify the registered policy](testing.md#step-19e-preregistration) | offline passed | Ruff clean, 232 unit/mock, 60 distinct LIBERO checks in four groups (13, 20, 12 and 15) and 6 T701-HT checks passed. The 32 scripted indexed transfers include all four previous reproductions. The [file and prompt hashes](evidence/19e/fingerprints.json) matched before exposure. |
 | **T701 baseline extension** | Two-arm RGB-D selection and transfer (D-070) | offline | Existing task only. Three distinct simulated states passed with scripted view assignments in 32, 29 and 31 actions. Ruff clean, 191 fast and 6 T701 tests passed. The new task remains separate. |
 | **Step 20** | New reBot T701 task | pending | Begin after all four LIBERO tasks pass three consecutive states each. |
 
