@@ -40,3 +40,10 @@ Require a sensor-based interruption, a new model decision from the updated image
 The [18 scripted programs](evidence/29/offline.json) retained their native results. Neither the first closure nor a color patch alone establishes a lift. A top surface sampled from the calibrated wrist image confirmed the expected elevation in two different observations for each of the six cube placements. This is visual consistency. Full containment and contact remain independent evaluator checks. On all three wine episodes the monitor recorded an uncertain release and uncertain persistence.
 
 The [fixed commands](evidence/29/nominal-commands.json) passed the original three scenes and failed all three moving-pad scenes. The [monitor](evidence/29/controls.json) correctly identified which destinations changed and interrupted each plan before transport. Those three safety stops are failures under the native predicate. A policy must still reobserve, revise its goal and complete the task to claim recovery.
+
+
+## Replanning exercises
+
+With scripted model replies and the real simulator, the [three loaded-hand revisions](evidence/30/scripted-recovery.json) passed in 37, 35 and 37 actions. Each used all 24 depth reads. In the first development run the stand-in incorrectly reused old labels on the third scene. The crossed proposal stopped at action 20. The revised test uses the actual labels in the second image. The two-arm controller received no timing, layout or identity fields.
+
+The [LIBERO exercise](evidence/30/scripted-reselection.json) replayed the unsuccessful bowl choice at the selection stage. Zero actions preceded the corrected pair. Both sets use supplied decisions. A new live run is required to evaluate Luna?s decisions.

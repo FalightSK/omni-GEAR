@@ -105,3 +105,12 @@ def test_external_motion_uses_simulator_time_and_validates_layouts():
                    {"offsets_xy_m": [[[0, 0.18], [0, -0.18]]]}):
         with pytest.raises(ConfigError):
             PadMotion.load({**spec, **change}, 0, origin, 0.045)
+
+
+def test_stopped_hand_cannot_translate_sideways_in_manual_recovery(ctx):
+    guard = Monitor(blocked="empty closure")
+    ctx.adaptive = SimpleNamespace(cancelled=False, generation=0, manual=True)
+    assert not guard.before(ctx, None, {"a": {"gripper": 0, "delta_pos": [0, 0, 0.01]}})
+    assert guard.before(ctx, None, {"a": {"delta_pos": [0.02, 0, 0.01]}})
+    ctx.adaptive.cancelled = True
+    assert guard.before(ctx, None, {"a": {"gripper": 0}})

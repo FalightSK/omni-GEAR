@@ -532,3 +532,10 @@ Impact. Recheck Cartesian and orientation bounds, floor and arm separation befor
 Decision. Track lift, grip, progress, support location, opening and persistence by arm and observation generation. A changed destination, expired grip, stall or lost wrist evidence interrupts the pending action.
 Why. An open gripper does not prove placement. A side-wall depth reading can look too low, and a simulator can end a task before release.
 Impact. Reproject the expected top into a live wrist view. Require separate observations for persistence. Keep support schedules and native checks outside the driver. Treat a detection without a corrected outcome as an incomplete recovery.
+
+
+## D-088 - Offer current choices and preserve verified loads across replanning
+
+Decision. Offer an inspection or the eligible visual plans at an ordinary goal boundary. Keep the full operation editor and direct deltas available through take_control. When a destination moves after lifting, require a new model choice with fresh support letters.
+Why. Unrestricted repeated inspection consumed the reply allowance. One interrupted grasp can remain valid even though its destination is stale.
+Impact. Derive alternatives from labeled camera regions without task keywords. Reject stale or repeated proposals. Validate the new route and grip, then resume only the authorized place sequence. Log measured and revised goals separately.

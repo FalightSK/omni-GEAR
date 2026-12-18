@@ -136,6 +136,13 @@ class Monitor:
 
     def before(self, ctx, phase, commands):
         if self.blocked:
+            # Explicit open or upward retreat remains available after a
+            # cancelled goal and fresh observation. No horizontal transport.
+            policy = getattr(ctx, "adaptive", None)
+            if (phase is None and getattr(policy, "manual", False) and not policy.cancelled
+                    and policy.generation == ctx.grounding.generation and not self.loads
+                    and all(self.recovery_command(cmd) for cmd in commands.values())):
+                return None
             return self.blocked
         if self.loads and phase in {"transport", "lower"}:
             for arm in self.loads:
@@ -145,6 +152,12 @@ class Monitor:
                 if commands.get(arm, {}).get("gripper") != 1.0:
                     self.stop(ctx, "missing grip during transport")
         return self.blocked
+
+    @staticmethod
+    def recovery_command(cmd):
+        delta = xyz(cmd.get("delta_pos", [0, 0, 0]))
+        return (delta is not None and delta[0] == delta[1] == 0 and delta[2] >= 0
+                and "delta_quat" not in cmd and cmd.get("gripper", 0) == 0)
 
     def motion(self, ctx, phase, commands, done):
         ground = ctx.grounding

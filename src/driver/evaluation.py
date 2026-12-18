@@ -80,10 +80,12 @@ def selection_audit(events, success, cameras=(), review=None):
                     attempts[-1]["moves"] = args.get("moves")
                     attempts[-1]["arrangement"] = args.get("arrangement", "separate")
                 elif call["name"] == "manipulate":
-                    attempts[-1].update(frame=args.get("frame"), steps=args.get("steps"), validated=False)
+                    attempts[-1].update(frame=args.get("frame"), steps=args.get("steps"), validated=False,
+                                        choice=args.get("plan"))
         elif kind == "program" and attempts and attempts[-1]["turn"] == e["turn"]:
             attempt = attempts[-1]
-            attempt.update(validated=True, schedule=e["schedule"], dependency=e["dependency"])
+            attempt.update(validated=True, schedule=e["schedule"], dependency=e["dependency"],
+                           steps=e["steps"])
             if len(e["steps"]) == 2:
                 attempt.update(source=e["steps"][0]["region"], destination=e["steps"][1]["region"])
         elif (kind == "adaptive_event" and e["skill"] == "manipulate" and attempts

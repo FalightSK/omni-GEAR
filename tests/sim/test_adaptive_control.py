@@ -52,12 +52,14 @@ def test_position_interrupt(monkeypatch, tmp_path, env, task):
     goal = dict(frame=1, arm="robot0", offset=[0, 0, 0.015], max_actions=2)
 
     def script(i, messages, tools):
+        if not i:
+            return "take_control", {}
         assert {"position", "act", "observe", "read_depth", "cancel", "finish"} <= tools
         return [("position", goal), ("position", goal), ("cancel", {}),
-                ("position", {**goal, "frame": 2}), ("finish", {})][i]
+                ("position", {**goal, "frame": 2}), ("finish", {})][i-1]
 
     run, events, _ = run_offline(monkeypatch, tmp_path / "trial", env, task, 0, script)
-    decisions = [e for e in events if e["type"] == "adaptive_event"]
+    decisions = [e for e in events if e["type"] == "adaptive_event" and e["skill"] != "take_control"]
     assert 0 < run["model_actions_used"] == decisions[0]["actions"] <= 2
     assert [e["actions"] for e in decisions[1:]] == [0, 0, 0]
     assert "Expired" in decisions[1]["stage"] and "Expired" in decisions[-1]["stage"]
@@ -86,13 +88,9 @@ def test_t701_plan(tmp_path, monkeypatch, task, state):
             first, second = (("B", "robot0"), ("C", "robot1"))
             if state:
                 first, second = second, first
-            steps = [_step("pick", *first), _step("place", "A", first[1]),
-                     _step("pick", *second), _step("place", first[0], second[1])]
-        else:
-            a, b = "BA" if state == 1 else "AB"
-            steps = [_step("pick", "C"), _step("pick", "D", "robot1"),
-                     _step("place", a), _step("place", b, "robot1")]
-        return "manipulate", {"frame": _frame(messages), "steps": steps}
+            choice = f"first {first[0]} to A, then {second[0]} on {first[0]}"
+            return "manipulate", {"frame": _frame(messages), "plan": choice}
+        return sorting_program(messages, state)
 
     run, events, native = run_offline(monkeypatch, tmp_path / "plan", "t701", task, state, script,
                                       limit=50 if stack else 40, turns=1)
@@ -126,8 +124,7 @@ def test_libero_plan(tmp_path, monkeypatch, task, state):
                                      "support": ("container" if "object" in task else "surface"),
                                      "between": bool(move.get("between"))}
         assert i == 1
-        steps = [_step("pick", move.pop("source")), _step("place", move.pop("destination"))]
-        return "manipulate", {"frame": _frame(messages), "steps": steps, **move}
+        return "manipulate", {"frame": _frame(messages), **move}
 
     run, events, native = run_offline(monkeypatch, tmp_path / "plan", "libero", task, state, script, turns=2)
     assert run["native_success"] and native["success"], events[-2:]
@@ -141,10 +138,7 @@ def test_libero_plan(tmp_path, monkeypatch, task, state):
 
 def sorting_program(messages, state):
     a, b = "BA" if state == 1 else "AB"
-    return "manipulate", {"frame": _frame(messages), "steps": [
-        _step("pick", "C"), _step("pick", "D", "robot1"),
-        _step("place", a), _step("place", b, "robot1"),
-    ]}
+    return "manipulate", {"frame": _frame(messages), "plan": f"together C to {a}, D to {b}"}
 
 
 @pytest.mark.parametrize("state", [0, 1, 2])
@@ -163,3 +157,56 @@ def test_t701_moved_destination_interrupts_before_transport(tmp_path, monkeypatc
     changed = {e["arm"] for e in events if e["type"] == "effect_observation"
                and e["effect"] == "destination" and e["state"] == "contradicted"}
     assert changed == [{"robot0"}, {"robot1"}, {"robot0", "robot1"}][state]
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_t701_resume_loaded_hands(tmp_path, monkeypatch, state):
+    def script(i, messages, tools):
+        if i == 0:
+            return sorting_program(messages, state)
+        assert i == 1 and "place_held" in tools and "manipulate" not in tools
+        assert "destination moved" in messages[0]["content"]
+        # In the two-pad disturbance the refreshed birdview swaps A and B.
+        a, b = ("B", "A") if state in (1, 2) else ("A", "B")
+        return "place_held", {"frame": _frame(messages), "destinations": {"robot0": a, "robot1": b}}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "resume", "t701",
+                                      "regression/shifted_pads", state, script, turns=2)
+    assert run["native_success"] and native["scene_gt"]["pad_motion"]["finished"], events[-2:]
+    stop, = [e for e in events if e["type"] == "safety_stop"]
+    assert stop["reason"] == "destination moved"
+    decisions = [e for e in events if e["type"] == "revised_goal"]
+    assert len(decisions) == 2 and all(e["turn"] == 2 for e in decisions)
+    assert any(abs(e["new"][0]-e["old"][0]) > 0.035 for e in decisions)
+    actions = [e for e in events if e["type"] == "act_result"]
+    assert all(e["phase"] not in ("close", "lift") for e in actions if e["turn"] == 2)
+    assert all(e["turn"] == 2 for e in actions if e["phase"] in ("release", "transport"))
+
+
+def test_libero_reconsider_impossible_relation(tmp_path, monkeypatch):
+    """Replay the failed Step 27 selection, then let the stand-in reconsider it."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence"
+    old = json.loads((root / "27/dev27_bowl/choices.json").read_bytes())["records"][0]
+    bad = json.loads(old["turns"][3]["tool_calls"][0]["arguments"])
+    steps = bad.pop("steps")
+    choices = json.loads((root / "19i/recorded-choices.json").read_bytes())
+    corrected = next(c["transfer"] for c in choices if c["task"] == "libero_spatial/0" and c["state"] == 0)
+
+    def script(i, messages, tools):
+        if i == 0:
+            return "inspect_scene", {"frame": _frame(messages), "grasp": "top",
+                                     "detail": False, "support": "surface", "between": True}
+        if i == 1:
+            return "manipulate", {**bad, "frame": _frame(messages),
+                                  "source": steps[0]["region"], "destination": steps[1]["region"]}
+        assert i == 2 and "check source relation" in str(messages)
+        assert "inspect_scene" not in tools
+        return "manipulate", {"frame": _frame(messages), **corrected}
+
+    run, events, _ = run_offline(monkeypatch, tmp_path / "corrected", "libero",
+                                 "libero_spatial/0", 0, script, turns=3)
+    assert run["native_success"]
+    assert [e["actions"] for e in events if e["type"] == "adaptive_event"][:2] == [0, 0]
+    assert all(e["turn"] == 3 for e in events if e["type"] == "act_result")

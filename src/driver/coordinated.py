@@ -100,7 +100,7 @@ def regions(camera, frame, *, grid=128):
     return sorted(found, key=lambda r: r.box[2]*r.box[3], reverse=True)[:5]
 
 
-def index_views(images, arms):
+def index_views(images, arms, *, held=False):
     """Use wrist views for occluded objects, overhead for planar supports."""
     cameras = ["birdview", *(f"{arm}_eye_in_hand" for arm in arms)]
     if len(arms) != 2 or not all(images.get(cam) for cam in cameras):
@@ -110,7 +110,7 @@ def index_views(images, arms):
     for camera in cameras:
         frame = _rgb(images[camera])
         boxes = regions(camera, frame)
-        if not boxes:
+        if not boxes and (camera == "birdview" or not held):
             return {}, []
         panel = frame.resize((256, 256))
         draw = ImageDraw.Draw(panel)
@@ -327,14 +327,14 @@ def stalled_approach(pos, target, previous, tolerance):
 
 
 async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None, path_heights=None,
-                  confirm=None):
+                  confirm=None, carrying=None):
     """Stop both hands together on rejection, loss of grip, stall or termination."""
     arms = tuple(pairs)
     if path_heights:
         for phase in ("lift", "transport"):
             waypoints[phase] = {k: [*p[:2], max(p[2], path_heights.get(k, p[2]))]
                                 for k, p in waypoints[phase].items()}
-    closed = {}
+    closed = dict(carrying or {})
     stalled = set()
 
     async def travel(phase, grip, step):
@@ -457,7 +457,8 @@ async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None, pa
 
     motions = Skills(approach, close, lift, carry, lower, release, settle)
     try:
-        await motions.perform(schedule if schedule is not None else (("pick", arms), ("place", arms)))
+        await motions.perform(schedule if schedule is not None else (("pick", arms), ("place", arms)),
+                              carrying=tuple(closed))
     except Halt as error:
         return str(error)
     return "hands opened" if done else "placement unconfirmed"

@@ -41,7 +41,7 @@ from mcp.client.stdio import stdio_client
 from PIL import Image, ImageDraw
 
 from control.pose import quat_mul, quat_to_rotmat
-from driver import adaptive, coordinated, planning, program, stacking
+from driver import adaptive, coordinated, dialogue, planning, program, stacking
 from driver.effects import EffectCheck, wrist_probe
 from driver.evaluation import request_profile, selection_audit
 from driver.grounding import (
@@ -3615,6 +3615,7 @@ async def _coordinated_transfer(ctx, call_id, args):
 
 
 async def _execute_program(ctx, call_id, args):
+    args = dialogue.expand(ctx, args)
     plan = program.Program.parse(ctx, args)
     ctx.log({"type": "program", "turn": ctx.turns, "frame": ctx.adaptive.frame,
              "schedule": plan.schedule(), "dependency": plan.dependency, "steps": args["steps"]})
@@ -3647,6 +3648,38 @@ async def _execute_program(ctx, call_id, args):
     path_heights = await adaptive.transit(ctx, pairs, waypoints, plan.dependency, _depth_sample)
     monitor = ctx.adaptive.monitor
     monitor.pending = dict(pairs)
+    ctx.adaptive.postconditions = views
+    return await _run_program(ctx, call_id, motion, pairs, waypoints, plan.schedule(),
+                              plan.dependency, read, path_heights)
+
+
+async def _redirect_program(ctx, call_id, args):
+    async def read(region, part):
+        data = await _depth_sample(ctx, region.camera, region.patch(part))
+        return coordinated.measured_point(data, ctx.grounding.step)
+
+    guard = ctx.adaptive.monitor
+    pairs, waypoints, closed = await dialogue.redirect(ctx, args, read)
+    heights = await adaptive.transit(ctx, pairs, waypoints, False, _depth_sample)
+    for arm, (_, new) in pairs.items():
+        guard.loads[arm].target = new
+        old, height, allowance = ctx.adaptive.postconditions[arm]
+        target = [*waypoints["lower"][arm][:2], waypoints["lower"][arm][2]-0.55*height-0.009]
+        ctx.adaptive.postconditions[arm] = (target, height, allowance)
+        ctx.log({"type": "revised_goal", "turn": ctx.turns, "frame": ctx.adaptive.frame,
+                 "arm": arm, "old": old, "new": target, "region": args["destinations"][arm]})
+    guard.blocked = None
+    guard.verify_destinations(ctx, required=True)
+    if guard.blocked:
+        raise adaptive.Interrupted(guard.blocked)
+    return await _run_program(ctx, call_id, coordinated, pairs, waypoints, (("place", tuple(pairs)),),
+                              False, read, heights, closed)
+
+
+async def _run_program(ctx, call_id, motion, pairs, waypoints, schedule, dependent, read,
+                       path_heights, carrying=None):
+    monitor = ctx.adaptive.monitor
+    views = ctx.adaptive.postconditions
     ended = False
 
     async def act(command, phase):
@@ -3658,7 +3691,7 @@ async def _execute_program(ctx, call_id, args):
 
     def checked(checks):
         ctx.log({"type": "paired_lift", "turn": ctx.turns, "checks": checks})
-        monitor.lifted(ctx, pairs, waypoints, checks, plan.dependency)
+        monitor.lifted(ctx, pairs, waypoints, checks, dependent)
         if monitor.blocked:
             raise adaptive.Interrupted(monitor.blocked)
 
@@ -3669,9 +3702,9 @@ async def _execute_program(ctx, call_id, args):
             point = await adaptive.check_top(ctx, pairs[arm][0], views[arm], _depth_sample)
             monitor.settled(ctx, arm, point, *views[arm])
 
-    opts = {} if plan.dependency else {"confirm": confirm}
+    opts = {} if dependent else {"confirm": confirm, "carrying": carrying}
     stage = await motion.execute(pairs, waypoints, ctx.grounding, act, checked, read,
-                                 schedule=plan.schedule(), path_heights=path_heights, **opts)
+                                 schedule=schedule, path_heights=path_heights, **opts)
     ctx.log({"type": "transfer_result", "turn": ctx.turns, "stage": stage})
     ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": stage})
     return ended
@@ -3684,13 +3717,17 @@ async def _adaptive_call(ctx, name, call_id, args):
     prior = len(ctx.messages)
     frame = policy.frame
     try:
-        if name == "cancel":
+        if name == "take_control":
+            policy.manual = True
+            stage = "Direct controls enabled. Inspect before moving if the scene has changed."
+        elif name == "cancel":
             policy.cancel()
             stage = "cancelled"
         elif name == "position":
             stage, done = await adaptive.position(ctx, args, _step_mcp_act, _depth_sample)
-        elif name in ("manipulate", "inspect_scene"):
+        elif name in ("manipulate", "inspect_scene", "place_held"):
             policy.begin(ctx, args.get("frame"), ctx.recovery.remaining)
+            dialogue.one_attempt(ctx, name, args)
             if name == "inspect_scene":
                 params = program.inspection(ctx, args)
                 view = None
@@ -3702,11 +3739,14 @@ async def _adaptive_call(ctx, name, call_id, args):
                 done = await _prepare_transfer(ctx, call_id, params)
                 if view and not done and ctx.adaptive.frame == frame + 1:
                     ctx.messages.append({"role": "user", "content": view})
+            elif name == "place_held":
+                done = await _redirect_program(ctx, call_id, args)
             else:
                 done = await _execute_program(ctx, call_id, args)
             stage = next((m["content"] for m in ctx.messages[prior:] if m["role"] == "tool"),
                          ctx.recovery.stop_reason or "interrupted")
         elif name == "act":
+            dialogue.one_attempt(ctx, name, args)
             if policy.cancelled:
                 raise adaptive.Interrupted("Observe after cancellation")
             policy.check(ctx.actions)
@@ -3714,8 +3754,16 @@ async def _adaptive_call(ctx, name, call_id, args):
             stage = feedback.get("reason") or feedback["outcome"]
         else:
             raise adaptive.Interrupted("Unknown goal")
+        if ctx.actions > start or name in ("inspect_scene", "take_control"):
+            policy.failures = 0
+            policy.last_correction = ""
     except adaptive.Interrupted as exc:
         stage = str(exc)
+        policy.last_correction = stage
+        policy.failures += 1
+        if policy.failures >= 3:
+            ctx.recovery.stop_reason = "repeated_invalid_proposal"
+            done = True
         del ctx.messages[prior:]
     except RuntimeError as exc:
         ctx.log({"type": "tool_error", "turn": ctx.turns, "tool": name, "error": str(exc)[:200]})
@@ -3819,20 +3867,13 @@ def _paired_selection(ctx, instruction, messages, schemas):
 def _selection_context(ctx, instruction, messages, schemas):
     """Use current images and a short decision prompt before any contact motion."""
     if ctx.adaptive:
-        if not ctx.direct_control and ctx.visual_regions:
+        if not ctx.direct_control and ctx.visual_regions and not ctx.adaptive.manual:
             front = ctx.grounding.images.get("agentview")
             if ctx.grasp_plan:
                 front = front_context(front, ctx.context_pixels)
             if front:
                 messages = _selection_views(messages, front, preparing=not ctx.turns)
-                heights = json.dumps(ctx.grounding.heights, separators=(",", ":"))
-                note = {"type": "text", "text": f"Current frame {ctx.adaptive.frame}. "
-                        f"Actions left {ctx.recovery.remaining}. Pinch and floor heights (m): {heights}"}
-                if messages[-1]["role"] == "user" and isinstance(messages[-1]["content"], list):
-                    messages = [*messages[:-1], {**messages[-1], "content": [*messages[-1]["content"], note]}]
-                else:
-                    messages = [*messages, {"role": "user", "content": [note]}]
-        return messages, schemas
+        return dialogue.decision(ctx, instruction, messages, schemas)
     if "coordinated_transfer" in ctx.tool_names:
         return _paired_selection(ctx, instruction, messages, schemas)
     if (
@@ -4202,6 +4243,7 @@ async def run_llm_episode(
                 initially_active = status.get("active", True) and not status.get("backend", {}).get("success")
                 while turns < turn_limit and initially_active:
                     if ctx.adaptive:
+                        ctx.adaptive.tokens = token_limit - total_tokens_total
                         pruned = adaptive.history(messages)
                     elif direct:
                         pruned = prune_image_history(messages, max_recent_obs=image_window)
@@ -4271,6 +4313,11 @@ async def run_llm_episode(
                         ],
                         "content": (choice.get("message") or {}).get("content"),
                     })
+                    if ctx.adaptive and (len(calls) != 1 or calls[0]["function"]["name"] not in offered):
+                        ctx.adaptive.failures += 1
+                        if ctx.adaptive.failures >= 3:
+                            driver_stop = "repeated_invalid_proposal"
+                            break
                     if not calls:
                         text = (choice.get("message") or {}).get("content") or ""
                         messages.append({"role": "assistant", "content": text or "(no tool call)"})
@@ -4307,6 +4354,16 @@ async def run_llm_episode(
                                                  "content": "No actions taken. Submit one decision."})
                             continue
 
+                        if (ctx.adaptive and name in {"observe", "read_depth"} and name in offered
+                                and ctx.recovery.duplicate(ctx.grounding.step, name, args)):
+                            ctx.adaptive.failures += 1
+                            if ctx.adaptive.failures >= 2:
+                                driver_stop = "unchanged_observation"
+                                stop = True
+                                break
+                            messages.append({"role": "tool", "tool_call_id": call_id,
+                                             "content": "No scene change. Use a different probe or goal."})
+                            continue
                         if ctx.assisted and not direct and ctx.grasp_plan in ("top", "side"):
                             if ctx.recovery.duplicate(ctx.grounding.step, name, args):
                                 driver_stop = "unchanged_observation"
@@ -4322,9 +4379,11 @@ async def run_llm_episode(
                         if handler is None and name in offered:
                             handler = DRIVER_MACRO_HANDLERS.get(name)
                         if ctx.adaptive and name in offered and name in (
-                            "act", "position", "cancel", "manipulate", "inspect_scene"
+                            "act", "position", "cancel", "manipulate", "inspect_scene",
+                            "place_held", "take_control",
                         ):
                             if await _adaptive_call(ctx, name, call_id, args):
+                                driver_stop = ctx.recovery.stop_reason
                                 stop = True
                                 break
                             continue

@@ -23,9 +23,9 @@ class Skills:
     release: Operator
     withdraw: Operator
 
-    async def perform(self, schedule: tuple[Step, ...]):
+    async def perform(self, schedule: tuple[Step, ...], *, carrying: Arms = ()):
         """Dispatch authorized effects. Movement stops immediately on a failed prerequisite."""
-        held = set()
+        held = set(carrying)
         for op, arms in schedule:
             if not arms or len(set(arms)) != len(arms):
                 raise Halt("invalid hand group")

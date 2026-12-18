@@ -533,3 +533,27 @@ async def test_sol_responses_round_trip_preserves_tool_links_and_usage():
     assert not driver._sol_reply({"status": "incomplete", "output": [{"type": "function_call"}]})["choices"][
         0
     ]["message"]["tool_calls"]
+
+
+def test_adaptive_repeated_probes_stop_without_another_read(episode):
+    run, calls = episode
+
+    async def chat(*args, **kwargs):
+        call = {"id": "one", "function": {"name": "observe", "arguments": "{}"}}
+        return {"usage": {"total_tokens": 10}, "choices": [{"message": {"tool_calls": [call]}}]}
+
+    metrics = run(chat, policy="adaptive", extra=("observe",))
+    assert metrics["driver_stop_reason"] == "unchanged_observation"
+    assert [name for name, _ in calls].count("observe") == 2  # Bootstrap and one new inspection.
+
+
+def test_adaptive_repeated_invalid_tool_stops(episode):
+    run, calls = episode
+
+    async def chat(*args, **kwargs):
+        call = {"id": "one", "function": {"name": "unavailable", "arguments": "{}"}}
+        return {"usage": {"total_tokens": 10}, "choices": [{"message": {"tool_calls": [call]}}]}
+
+    metrics = run(chat, policy="adaptive")
+    assert metrics["driver_stop_reason"] == "repeated_invalid_proposal"
+    assert all(name != "act" for name, _ in calls)

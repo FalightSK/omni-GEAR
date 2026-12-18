@@ -89,6 +89,13 @@ class State:
     cancelled: bool = False
     history: list = field(default_factory=list)
     monitor: Monitor = field(default_factory=Monitor)
+    manual: bool = False
+    menu: dict = field(default_factory=dict)
+    postconditions: dict = field(default_factory=dict)
+    proposals: set = field(default_factory=set)
+    failures: int = 0
+    last_correction: str = ""
+    tokens: int | None = None
 
     def refresh(self, ground):
         self.frame += 1
@@ -124,7 +131,8 @@ def observation(ctx, meta, images, render):
     state.refresh(ctx.grounding)
     ctx.observed_arms = dict(meta["proprio"].get("arms") or {})
     ctx.visual_regions.clear()
-    ctx.paired_regions, panels = coordinated.index_views(images, ctx.observed_arms)
+    ctx.paired_regions, panels = coordinated.index_views(images, ctx.observed_arms,
+                                                         held=bool(state.monitor.loads))
     front = {"agentview": images["agentview"]} if "agentview" in images else {}
     if not panels and images.get("birdview") and len(ctx.observed_arms) == 1:
         index = visual_index(images["birdview"], limit=9 if ctx.requires_between else 15)

@@ -1,0 +1,240 @@
+"""Focus each decision on the current evidence without resolving the instruction."""
+from __future__ import annotations
+
+import itertools
+import json
+import time
+
+from driver.adaptive import Interrupted, schema
+from driver.coordinated import separate
+from driver.grounding import between_candidates
+
+
+def step(op, arm, region):
+    return dict(op=op, arm=arm, region=region)
+
+
+def menus(arms, index):
+    """Enumerate alternative orderings. No task text, object class or target colors."""
+    table = [k for k, item in index.items() if item.camera == "birdview"]
+    wrist = {a: [k for k, item in index.items() if item.camera == f"{a}_eye_in_hand"] for a in arms}
+    if len(arms) != 2 or not table:
+        return {}
+    a, b = arms
+    choices = {}
+    for x, y in itertools.product(wrist[a], wrist[b]):
+        for target in table:
+            for first, second, u, v in ((a, b, x, y), (b, a, y, x)):
+                choices[f"first {u} to {target}, then {v} on {u}"] = [
+                    step("pick", first, u), step("place", first, target),
+                    step("pick", second, v), step("place", second, u),
+                ]
+        for p, q in itertools.product(table, repeat=2):
+            if p == q:
+                # Separate drops must fit side by side on the observed region.
+                _, _, w, h = index[p].box
+                if max(w, h) < 2*min(w, h):
+                    continue
+            choices[f"together {x} to {p}, {y} to {q}"] = [
+                step("pick", a, x), step("pick", b, y),
+                step("place", a, p), step("place", b, q),
+            ]
+    # Exhaustive alternatives become hard to inspect for cluttered scenes.
+    # The general ordered editor remains available with take_control.
+    if len(choices) > 24:
+        return {}
+    return choices
+
+
+def expand(ctx, args):
+    """Expand only the grammar offered to the model on this exact request."""
+    state = ctx.adaptive
+    if state.manual:
+        return args
+    if state.menu:
+        if (set(args) != {"frame", "plan"} or not isinstance(args["plan"], str)
+                or args["plan"] not in state.menu):
+            raise Interrupted("Choose one of the current plans or request direct control.")
+        return {"frame": args["frame"], "steps": state.menu[args["plan"]]}
+    if len(ctx.grounding.limits) == 1 and ctx.grasp_plan:
+        if not {"frame", "source", "destination"} <= args.keys() or "steps" in args:
+            raise Interrupted("Select the source and support by their current letters.")
+        fields = dict(args)
+        arm, = ctx.grounding.limits
+        fields["steps"] = [step("pick", arm, fields.pop("source")),
+                           step("place", arm, fields.pop("destination"))]
+        return fields
+    return args
+
+
+def one_attempt(ctx, name, args):
+    """Block repeat proposals without treating every new letter as a new image."""
+    state = ctx.adaptive
+    if name in {"cancel", "take_control", "finish"}:
+        return
+    key = json.dumps([ctx.grounding.generation, name, {k: v for k, v in args.items() if k != "frame"}],
+                     sort_keys=True, separators=(",", ":"))
+    if key in state.proposals:
+        raise Interrupted("Unchanged proposal. Change the plan using the latest evidence or stop.")
+    state.proposals.add(key)
+
+
+def revision(ctx, frame):
+    loads = ctx.adaptive.monitor.loads
+    destinations = [key for key, region in ctx.paired_regions.items() if region.camera == "birdview"]
+    if not loads or not destinations:
+        return None
+    targets = {arm: {"type": "string", "enum": destinations} for arm in loads}
+    return schema("place_held", "Revise the placement of all objects already held. Select current "
+                  "overhead letters for the hands. The robot checks release and support.", {
+                      "frame": frame, "destinations": {"type": "object", "additionalProperties": False,
+                                                    "properties": targets, "required": list(loads)},
+                  }, ("frame", "destinations"))
+
+
+def decision(ctx, instruction, messages, schemas):
+    state = ctx.adaptive
+    state.menu.clear()
+    tools = {t["function"]["name"]: t for t in schemas}
+    if "manipulate" not in tools or state.manual:
+        return messages, schemas
+    intro = f"Task: {instruction}\n"
+    frame = {"type": "integer", "enum": [state.frame]}
+    manual = schema("take_control", "Use individual MCP motions, inspection or the full plan editor.", {})
+    choices = [manual, *([tools["finish"]] if "finish" in tools else [])]
+    hands = tuple(ctx.grounding.limits)
+    prompt = ""
+    guard = state.monitor
+    if guard.loads and guard.blocked:
+        held = {k: round(load.closure, 3) for k, load in guard.loads.items()}
+        prompt = (f"Interrupted before transport: {guard.blocked}. Holding objects in {held} "
+                  "(measured closure ratios). Keep holding. Inspect only the NEW overhead and wrist "
+                  "images. Match the destinations to the held objects using the instruction. "
+                  "Use place_held with the new letters. Do not pick them again.")
+        update = revision(ctx, frame)
+        if guard.blocked in {"destination moved", "destination visibility lost"} and update:
+            choices.insert(0, update)
+    elif guard.blocked or ctx.holding_likely:
+        prompt = ("The previous goal was interrupted. Check the hand and the visible evidence. "
+                  "Use take_control for a different safe action or finish.")
+    elif len(hands) == 2 and ctx.paired_regions:
+        state.menu = menus(hands, ctx.paired_regions)
+        if not state.menu:
+            return messages, schemas
+        prompt = (
+            "Choose one complete manipulation plan matching the whole instruction, using manipulate now. "
+            "Wrist letters are the graspable objects. Birdview letters are fixed supports. "
+            "For one object on another, identify the bottom object first. Move it onto the fixed "
+            "support before stacking the other on it. For independent placements choose together "
+            "and match each object to its destination. Use take_control for single moves or other tasks."
+        )
+        choices.insert(0, schema(
+            "manipulate", "Choose an exact ordered sequence from the visual alternatives.",
+            {"frame": frame, "plan": {"type": "string", "enum": list(state.menu)}}, ("frame", "plan")
+        ))
+    elif len(hands) == 1 and ctx.visual_regions and "inspect_scene" in tools:
+        if not ctx.grasp_plan and not ctx.actions:
+            prompt = (
+                "For pick and place call inspect_scene first, without choosing letters yet. "
+                "Choose side for a tall upright source and top for a low object. "
+                "For a flat box or thin packet set detail=true to read its label. "
+                "For a spatial relation between landmarks set between=true. "
+                "Use container for placing inside a rim, incline for a slope and surface otherwise. "
+                "Use take_control for a different kind of task."
+            )
+            tool = tools["inspect_scene"]["function"]
+            args = tool["parameters"]["properties"]
+            choices.insert(0, schema("inspect_scene", tool["description"], {**args, "frame": frame},
+                                     ("frame", "grasp", "support", "between", "detail")))
+        elif ctx.grasp_plan in ("top", "side"):
+            fields = dict(tools["manipulate"]["function"]["parameters"]["properties"])
+            fields.pop("steps")
+            letter = {"type": "string", "enum": list(ctx.visual_regions)}
+            fields.update(frame=frame, source=letter, destination=letter, alternative=letter)
+            required = ["frame", "source", "destination"]
+            prompt = (
+                "Inspection complete. Call manipulate once. Choose the source and destination on the latest "
+                "birdview letter sheet. Match shapes, markings and neighbors with the front view. "
+                "Rear is up, front down, left stays left. A tall bottle can look like a small cap overhead. "
+                "For similar items give a visible cue, the closest alternative source and a contrasting "
+                "feature. Read printed names where legible. Distinguish what the object rests on. "
+                "Use distinct source, destination and alternative letters. Choose uncertain=true to inspect "
+                "a difficult match. You may change the grasp. Never substitute an easier object."
+            )
+            if ctx.requires_between:
+                relations = between_candidates(ctx.visual_regions)
+                prompt += (" The source must lie between the two named landmarks. Match the landmarks "
+                           f"to their images, then select the middle. Middle to endpoints: {relations}. "
+                           "Include both endpoint letters in between.")
+                required.append("between")
+            if ctx.requires_container:
+                prompt += " Choose a container with a raised rim as the destination."
+            if ctx.context_pixels:
+                prompt += (" Compare exposed edges and patterns under each rival in the enlarged strip. "
+                           "In support_cue describe the evidence for the named support.")
+            choices.insert(0, schema("manipulate", "Pick the source, lift and place it at the destination.",
+                                     fields, required))
+    if not prompt:
+        return messages, schemas
+    if state.last_correction:
+        prompt += "\nPrevious outcome: " + state.last_correction
+    summary = (
+        f"Current frame {state.frame}. Actions left {ctx.recovery.remaining}, "
+        f"depth reads {ctx.recovery.depth_left}, tokens {state.tokens}, "
+        f"seconds {max(0, int(state.deadline-time.monotonic()))}. "
+        "Choose one tool. Pinch and floor heights (m) "
+        + json.dumps(ctx.grounding.heights, separators=(",", ":"))
+    )
+    # Keep the prompt itself stable across wall-clock measurements.
+    brief = [{"role": "system", "content": intro+prompt}, *messages[1:]]
+    note = {"type": "text", "text": summary}
+    if brief[-1]["role"] == "user" and isinstance(brief[-1]["content"], list):
+        brief[-1] = {**brief[-1], "content": [*brief[-1]["content"], note]}
+    else:
+        brief.append({"role": "user", "content": [note]})
+    return brief, choices
+
+
+async def redirect(ctx, args, read):
+    """Bind a new support to each already verified load without closing again."""
+    state = ctx.adaptive
+    guard = state.monitor
+    requested = args.get("destinations")
+    if (set(args) != {"frame", "destinations"} or not isinstance(requested, dict)
+            or not guard.loads or requested.keys() != guard.loads.keys()
+            or guard.blocked not in ("destination moved", "destination visibility lost")
+            or any(not isinstance(v, str) or v not in ctx.paired_regions for v in requested.values())
+            or len(set(requested.values())) != len(requested)):
+        raise Interrupted("Supply one new overhead destination for every loaded arm")
+    ground = ctx.grounding
+    pairs, starts, ends, lift, descend, closed = {}, {}, {}, {}, {}, {}
+    for arm, load in guard.loads.items():
+        key = requested[arm]
+        support = ctx.paired_regions[key]
+        if support.camera != "birdview":
+            raise Interrupted("Use overhead letters")
+        current = ground.positions.get(arm)
+        aperture = ground.grip.get(arm)
+        grip = guard.latest.get((arm, "grip"))
+        if (not current or aperture is None or abs(aperture-load.closure) > 0.08
+                or not grip or grip.stamp != ground.generation or grip.state != "confirmed"):
+            raise Interrupted("Grip must be reconfirmed before revising the delivery")
+        target = await read(support, 0.5)
+        floor = ground.heights[arm]["floor_z_world_m"]
+        if (not target or not -0.005 <= target[2]-floor <= 0.025
+                or ((target[0]-current[0])**2+(target[1]-current[1])**2)**0.5 > 0.25):
+            raise Interrupted("Remeasure a low reachable support")
+        starts[arm] = current
+        ends[arm] = [*target[:2], target[2]+0.55*load.height+0.009]
+        descend[arm] = [*current[:2], floor+0.55*load.height]
+        lift[arm] = [*current[:2], max(ends[arm][2], descend[arm][2])+load.height+0.035]
+        pairs[arm] = load.source, support
+        closed[arm] = load.closure
+    for a in starts:
+        for b, idle in ground.positions.items():
+            if b != a and separate((starts[a], ends[a]), (idle, ends.get(b, idle))) < 0.14:
+                raise Interrupted("Revised paths lack arm clearance")
+    z = max(v[2] for v in lift.values())
+    waypoints = {"lift": lift, "lower": ends, "descend": descend,
+                 "transport": {k: [*v[:2], z] for k, v in ends.items()}}
+    return pairs, waypoints, closed
