@@ -68,6 +68,33 @@ async def test_duplicate_queries_are_snapshot_local(monkeypatch):
     assert len(requests) == 2
 
 
+@pytest.mark.parametrize("adaptive, calls", [(False, 13), (True, 12)])
+async def test_survey_preserves_same_frame_candidates_for_lift_budget(monkeypatch, adaptive, calls):
+    from driver.adaptive import State
+
+    requests = []
+
+    class Session:
+        async def call_tool(self, name, args):
+            requests.append(args)
+            return patch(0.12)
+
+    monkeypatch.setattr(driver, "json_text", lambda r: r)
+    ctx = driver._DriverContext(Session(), [], lambda _: None, direct_control=True)
+    ctx.grounding.snapshot({"step": 7}, {})
+    if adaptive:
+        State(10).refresh(ctx.grounding)
+    probe = driver._evidence_probe(ctx)
+    probe.direct_control = True
+    for x in [*range(12), 0]:
+        await driver._handle_read_depth(probe, "probe", {
+            "camera": "side" if x < 8 else "front", "region": dict(x0=x, x1=x+2, y0=2, y1=5),
+        })
+    assert len(requests) == calls
+    ctx.grounding.snapshot({"step": 8}, {}, moved=True)
+    assert not probe.grounding.cache
+
+
 @pytest.mark.parametrize("field", ["closest_on_robot", "center_on_robot"])
 async def test_self_occlusion_takes_precedence_over_an_edge_shift(field, monkeypatch):
     class Session:

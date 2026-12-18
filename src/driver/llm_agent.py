@@ -1653,7 +1653,8 @@ async def _handle_servo_to(ctx: _DriverContext, call_id: str, args: dict[str, An
         if supported and not ctx.effect.carry_supported:
             # A settling rim grip can be tested vertically once. Never exceed
             # the caller's motion limit or resume after an unsupported check.
-            if (ctx.assisted and acts_used + 1 < max_acts and step_lim >= 0.03 and bounds[2] >= 0.03
+            if ((ctx.assisted or ctx.adaptive)
+                    and acts_used + 1 < max_acts and step_lim >= 0.03 and bounds[2] >= 0.03
                     and not last_content.get("collision_or_blocked")
                     and any(t.get("id") == ctx.grasped_target_id and t.get("concave_rim")
                             for t in ctx.saved_targets)):
@@ -1898,8 +1899,11 @@ async def _handle_grasp_and_verify(
         region = None
         rim = any(t.get("id") == ctx.grasped_target_id and t.get("concave_rim")
                   for t in ctx.saved_targets)
+        # The adaptive policy can use the final pair for lift evidence. A later
+        # change of grip still blocks transport if another check cannot fit.
+        start_reads = 2 if ctx.adaptive else 4
         if (transferring and ctx.effect.state == "awaiting_observation"
-                and ctx.effect.wrist_reference and (ctx.recovery.depth_left or 0) >= 4):
+                and ctx.effect.wrist_reference and (ctx.recovery.depth_left or 0) >= start_reads):
             wrist = ctx.grounding.images.get(camera)
             if rim:
                 region = wrist_probe(wrist, prefer_texture=True)
@@ -1917,22 +1921,25 @@ async def _handle_grasp_and_verify(
                     or last_content.get("outcome") == "rejected"):
                 break
             after = await _depth_sample(ctx, camera, region)
-            evidence = ctx.effect.check_lift_depth(before, after, ctx.current_gripper_ratio)
+            evidence = ctx.effect.check_lift_depth(
+                before, after, ctx.current_gripper_ratio, settling_rim=bool(ctx.adaptive and rim)
+            )
             ctx.log({"type": "wrist_depth_lift", "turn": ctx.turns, "evidence": evidence,
                      "patch": region, "start": before.get("center_3d"), "end": after.get("center_3d"),
                      "gripper_ratio": ctx.current_gripper_ratio})
             partial_rise |= evidence == "partial"
             if (attempt == 2 or (attempt and (not rim or not partial_rise or lift_m > 0.035))
-                    or evidence == "lift_supported" or (ctx.recovery.depth_left or 0) < 2
+                    or evidence == "lift_supported"
+                    or (ctx.recovery.depth_left or 0) < (1 if ctx.adaptive else 2)
                     or (ctx.recovery.remaining or 0) < 3):
                 break
             if evidence != "partial":
                 # A tilting rim can rotate out of its first depth patch. Take
                 # a fresh pair on texture near the hand. Do not mix regions.
-                if not rim or (ctx.recovery.depth_left or 0) < 3:
+                if not rim or (not ctx.adaptive and (ctx.recovery.depth_left or 0) < 3):
                     break
                 patch = wrist_probe(ctx.grounding.images.get(camera), prefer_texture=True)
-                if not patch:
+                if not patch or (ctx.recovery.depth_left or 0) < 1 + int(patch != region):
                     break
                 after = after if patch == region else await _depth_sample(ctx, camera, patch)
                 if not ctx.effect.can_resample_lift(
@@ -2050,7 +2057,7 @@ async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, 
         payload = _public_feedback(json_text(raw))
         if (ground.step is not None and payload.get("step") == ground.step
                 and payload.get("outcome") == "completed"):
-            if len(ground.cache) >= 8:
+            if len(ground.cache) >= ground.cache_limit:
                 ground.cache.pop(next(iter(ground.cache)))
             ground.cache[key] = payload
     ctx.log({
@@ -2523,7 +2530,7 @@ async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, 
             compact.pop("applicable_skill", None)
             compact["warning"] = "Views disagree. Re-identify this object before moving."
         ring_key = "tilted_ring" if payload.get("tilted_ring") else "recessed_ring"
-        if (ctx.assisted and camera == "birdview" and args.get("intent") == "transport"
+        if ((ctx.assisted or ctx.adaptive) and camera == "birdview" and args.get("intent") == "transport"
                 and not conflict and not ctx.holding_likely and payload.get(ring_key)):
             wider = _rim_window(region, ctx.grounding.images.get(camera))
             check = {}
@@ -2702,6 +2709,9 @@ async def _recheck_carry(ctx):
     after = await _depth_sample(ctx, camera, region)
     evidence = effect.check_lift_depth(before, after, ctx.current_gripper_ratio, recheck=baseline)
     ctx.log({"type": "carry_check", "turn": ctx.turns, "evidence": evidence})
+    if ctx.adaptive and effect.carry_supported:
+        ctx.adaptive.monitor.mark(ctx, effect.arm, "grip", "confirmed",
+                                  ratio=ctx.current_gripper_ratio, method="vertical depth check")
     feedback["effect"] = effect.summary()
     return feedback, False
 
@@ -2822,6 +2832,7 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False, direction=Non
         del ctx.messages[previous]
     thin = {}
     centers = {}
+    blocked = set()
     # Probe only live regions and leave depth headroom for corrections.
     regions = ctx.visual_regions.items()
     if len(ctx.visual_regions) > 8 and (plan == "top" or ctx.requires_container) and not ctx.requires_between:
@@ -2850,6 +2861,14 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False, direction=Non
             ctx.log({"type": "edge_survey", "turn": ctx.turns, "step": ctx.grounding.step,
                      "direction": move, "center": sample["center_3d"], "ee": ctx.current_ee_pos})
             return await _prepare_transfer(ctx, call_id, args, resurvey=True, direction=move)
+        if ctx.adaptive and not survey and not ctx.requires_between and _can_clear_view(ctx):
+            move = adaptive.jaw_survey(ctx, sample)
+            if move or adaptive.obscured(ctx.grounding, sample, blocked, len(ctx.measured_candidates)):
+                ctx.log({"type": "jaw_survey" if move else "blocked_view",
+                         "turn": ctx.turns, "step": ctx.grounding.step, "blocked": len(blocked),
+                         "direction": move or "+Y", "width_m": sample.get("geom_hint", {}).get("span_y_m"),
+                         "opening_m": ctx.jaw_travel, "closure": ctx.current_gripper_ratio})
+                return await _prepare_transfer(ctx, call_id, args, resurvey=True, direction=move)
     preview = None
     wrist_refreshed = False
     detail = []
@@ -3390,6 +3409,8 @@ async def _execute_contact(ctx, call_id, args):
     scores = grasp_scores(hint, ctx.jaw_travel, neighbors)
     feasible = [g for g in scores if ctx.recovery.fits(g, ctx.requires_container)]
     if not feasible:
+        ctx.log({"type": "grasp_unavailable", "turn": ctx.turns, "source": source, "hint": hint,
+                 "jaw_travel_m": ctx.jaw_travel, "scores": scores, "actions_left": ctx.recovery.remaining})
         ctx.recovery.stop_reason = "insufficient_transfer_budget" if scores else "no_feasible_grasp"
         return finish(ctx.recovery.stop_reason, True)
     if ctx.adaptive:
@@ -3432,13 +3453,24 @@ async def _execute_contact(ctx, call_id, args):
         if low and path.peak is not None and path.peak <= floor+0.07:
             clearance = 0.10
         tz = goal["closest_3d"][2] if goal_span >= 0.10 else goal["center_3d"][2]
+        load = max(0.01, z-floor)
+        recess = obj.get("tilted_ring") or obj.get("recessed_ring")
+        reach = planning.rim_reach(recess or obj.get("raised_ring"), hint)
+        if recess and reach:
+            # The support stays behind. Only the verified inner wall travels.
+            load = reach
+        if reach and not side and not ctx.requires_container and tz > z + hint["height_span_m"]:
+            # The goal itself is elevated. The measured load and highest obstacle
+            # set the required lift, without adding the entire generic overflight.
+            load = max(load, reach)
+            clearance = max(0.05, load + 0.010)
         nominal = _carry_z(ctx, z, tz, clearance, angled=side)
         height, choice = planning.height(
             ctx.grounding, [x, y, z], goal["center_3d"], nominal, path.peak,
-            max(0.01, z-floor), ctx.recovery.remaining, 0.05,
+            load, ctx.recovery.remaining, 0.05,
         )
         ctx.log({"type": "path_choice", "turn": ctx.turns, "peak": path.peak,
-                 "windows": path.windows, "reason": path.reason, **choice})
+                 "windows": path.windows, "reason": path.reason, "load_depth_m": load, **choice})
         if height is None:
             return finish(f"Cannot verify transport. {path.reason or choice['rejected']}")
         if choice["selected"] != "nominal":

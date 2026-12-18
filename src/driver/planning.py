@@ -208,6 +208,23 @@ async def steer(ground, arm, target, remaining, clearance, history, *, carrying)
     return delta, {"selected": name, "score": round(score, 5), "rejected": rejected}
 
 
+def rim_reach(ring, hint):
+    """Estimate how far the opposite wall can swing below an off-center pinch."""
+    if not ring or not hint.get("concave_rim"):
+        return None
+    hand, center = xyz(hint.get("contact_xyz")), ring.get("center_xy")
+    radius, span = ring.get("radius_m"), hint.get("height_span_m")
+    if (not hand or not isinstance(center, (list, tuple)) or len(center) != 2
+            or not xyz([*center, radius]) or not xyz([span, radius, ring.get("top_z")])
+            or min(radius, span) <= 0):
+        return None
+    offset = math.dist(hand[:2], center)
+    depth = ring["top_z"] - hand[2]
+    if offset > radius or not 0 <= depth <= span:
+        return None
+    return math.hypot(offset + radius, max(depth, span-depth))
+
+
 def height(ground, start, end, preferred, peak, load, remaining, step):
     """Choose the shortest transit height consistent with the swept depth and grip."""
     if peak is None:

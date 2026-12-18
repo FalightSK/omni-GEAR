@@ -73,10 +73,15 @@ async def test_lateral_carry_requires_support_for_labeled_source(depth):
     assert not ctx.actions
 
 
+@pytest.mark.parametrize("adaptive", [False, True])
 @pytest.mark.parametrize("limit,step,expected", [(1, 0.04, 1), (2, 0.04, 1), (3, 0.04, 3), (4, 0.02, 1)])
-async def test_recheck_fits_the_servo_action_and_step_limits(monkeypatch, limit, step, expected):
+async def test_recheck_fits_the_servo_action_and_step_limits(monkeypatch, limit, step, expected, adaptive):
+    from driver.adaptive import State
+
     ctx = context()
-    ctx.assisted = ctx.holding_likely = True
+    ctx.holding_likely = True
+    ctx.assisted = not adaptive
+    ctx.adaptive = State(float("inf")) if adaptive else None
     ctx.effect.intent = "transport"
     ctx.effect.mark("lift_supported")
     ctx.grasped_target_id = "rim"

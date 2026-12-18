@@ -12,7 +12,7 @@ All three clips come from GPT-6 Luna on revision `40086a8`. The wine episode end
 
 ## Verification status | 19 December 2026
 
-The [adaptive evaluation](docs/verification-31.md) checks five manipulation tasks, physical recovery and transfer on a single frozen policy. The first candidate passed 12 of 13 attempts before the Cream Cheese comparison exceeded the local reserve. The table below covers earlier assisted runs. Every live trial used the simulator's native verdict and no demonstrations.
+The [adaptive evaluation](docs/verification-31.md) checks five manipulation tasks, physical recovery and transfer on a single frozen policy. Revision `4b18406` passed all 15 primary episodes and all three moving-target trials. It stopped before grasping on the first reserved LIBERO task. The [cabinet regression](docs/verification-31.md#elevated-and-recessed-supports) now uses that scene for development. The table below covers earlier assisted runs. Every live trial used the simulator's native verdict and no demonstrations.
 
 | Evaluation | Result | Reported tokens | What the recordings show |
 |---|---:|---:|---|

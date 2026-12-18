@@ -391,6 +391,10 @@ export MUJOCO_GL=egl PYTHONPATH=src
 ~/miniconda3/envs/mujoco_t701/bin/python -m pytest tests/sim/test_adaptive_control.py -k t701 -q
 ```
 
+The elevated and recessed support checks use exposed scenes. They supply visual selections through a scripted model. A correct selection alone cannot pass. On the elevated task, the test requires fresh regions after the arm moves, clearance for the observed load and a new wrist check after grip drift. The two recessed tasks require agreement between the inner wall and a second, larger depth patch. In all nine trials LIBERO must accept the placement. Replaying them measures execution only.
+
+The adaptive cache holds up to 24 distinct depth windows for one sensor snapshot. Hits spend no further depth reads and provide no new evidence of movement. The next action or simulation step expires the cache. A rise during grip settlement permits one more vertical measurement within the bounded lift. Only confirmed motion can authorize transport. A later grip change interrupts transport again.
+
 The decision replay command consumes the recorded provider replies and usage, with the transport replaced by an offline iterator. Use the controller revision recorded in `choices.json` and a new output path. For Step 27, use `676d16e`, which adds the replay utility to the original controller. A policy revision may deliberately reject a previously offered tool. The recorded command hash, native result, consumed replies and driver stop reason must all match for exact reproduction. The separate `pai replay` check verifies the original action trajectory against the simulator.
 
 ```bash

@@ -276,3 +276,40 @@ def test_new_comparison_supersedes_only_prior_front_crops():
     fresh = log + [{"role": "user", "content": comparison}]
     assert adaptive.history(fresh) == [log[0], {"role": "user", "content": scene + wrist}, *fresh[2:]]
     assert log[1]["content"] == scene + wrist + crops
+
+
+def test_half_closed_hand_triggers_a_new_view_only_with_current_width(ctx):
+    ctx.current_ee_pos = [0.0, 0.0, 1.1]
+    ctx.current_gripper_ratio = 0.5
+    ctx.jaw_travel = 0.04
+    sample = {"outcome": "completed", "step": 17, "camera": "birdview",
+              "center_3d": [0.05, 0.01, 1.03], "geom_hint": {"height_span_m": 0.045, "span_y_m": 0.05}}
+    assert adaptive.jaw_survey(ctx, sample) == "-Y"
+    assert adaptive.jaw_survey(ctx, {**sample, "center_3d": [0.05, -0.01, 1.03]}) == "+Y"
+    for change in ({"step": 16}, {"camera": "other"}, {"center_on_robot": True},
+                   {"raised_ring": {"radius_m": 0.055}}, {"geom_hint": {}},
+                   {"geom_hint": {"height_span_m": 0.04, "span_y_m": 0.13}},
+                   {"geom_hint": {"height_span_m": 0.2, "span_y_m": 0.10}}):
+        assert adaptive.jaw_survey(ctx, {**sample, **change}) is None
+    ctx.jaw_travel = 0.06
+    assert adaptive.jaw_survey(ctx, sample) is None
+    ctx.current_gripper_ratio, ctx.jaw_travel = 0.02, 0.04
+    assert adaptive.jaw_survey(ctx, sample) is None
+
+
+def test_view_blockage_needs_distinct_current_robot_hits(ctx):
+    sample = {"outcome": "completed", "step": 17, "camera": "birdview",
+              "center_3d": [0, 0, 1.2], "center_on_robot": True}
+    blocked = set()
+    assert not adaptive.obscured(ctx.grounding, sample, blocked, 1)
+    assert not adaptive.obscured(ctx.grounding, sample, blocked, 2)
+    other = {**sample, "center_3d": [0, 0.02, 1.1]}
+    for change in ({"step": 16}, {"camera": "wrist"}, {"outcome": "rejected"}, {"center_on_robot": False}):
+        assert not adaptive.obscured(ctx.grounding, {**other, **change}, blocked, 3)
+    assert adaptive.obscured(ctx.grounding, other, blocked, 3)
+    assert not adaptive.obscured(ctx.grounding, other, blocked, 5)
+    blocked.clear()
+    for row in (sample, other):
+        hit = {**row, "closest_on_robot": True, "closest_3d": [0.1, 0.1, 1.3]}
+        assert not adaptive.obscured(ctx.grounding, hit, blocked, 2)
+    assert len(blocked) == 1

@@ -220,6 +220,7 @@ class Grounding:
     images: dict = field(default_factory=dict)
     step: int | None = None
     generation: int = 0
+    cache_limit: int = 8
 
     def snapshot(self, obs, images, *, moved=False):
         if moved or obs.get("step") != self.step:

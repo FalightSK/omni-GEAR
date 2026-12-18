@@ -95,3 +95,14 @@ def test_bounds_and_orientation_lock(ground, value):
     ground.limits["a"]["orientation_lock"] = True
     assert planning.conflict(ground, {"a": {"delta_quat": [1, 0, 0, 0]}}) == "rotation bound"
     assert planning.conflict(ground, {"a": {"gripper": 1.1}}) == "gripper bound"
+
+
+def test_swing_clearance_accounts_for_an_off_center_pinch():
+    ring = {"center_xy": [0.01, 0.2], "radius_m": 0.05, "top_z": 0.85}
+    hint = {"concave_rim": True, "height_span_m": 0.05, "contact_xyz": [0.01, 0.23, 0.82]}
+    assert planning.rim_reach(ring, hint) == pytest.approx(math.hypot(0.08, 0.03))
+    for change in ({"contact_xyz": [0.01, 0.3, 0.82]}, {"contact_xyz": [0.01, 0.2, 0.72]},
+                   {"height_span_m": 0}, {"concave_rim": False}):
+        assert planning.rim_reach(ring, {**hint, **change}) is None
+    for change in ({"center_xy": [0]}, {"radius_m": float("nan")}, {"top_z": None}):
+        assert planning.rim_reach({**ring, **change}, hint) is None

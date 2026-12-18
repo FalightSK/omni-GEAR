@@ -16,6 +16,36 @@ class Interrupted(Exception):
     """Return initiative to the model before issuing another action."""
 
 
+def jaw_survey(ctx, sample):
+    """A half-closed hand can obscure a wider patch. Get a new view before selection."""
+    hint = sample.get("geom_hint", {})
+    width, height = hint.get("span_y_m"), hint.get("height_span_m")
+    center, hand = xyz(sample.get("center_3d")), xyz(ctx.current_ee_pos)
+    ratio, gap = ctx.current_gripper_ratio, ctx.jaw_travel
+    if (not center or not hand or sample.get("step") != ctx.grounding.step
+            or sample.get("outcome") != "completed" or sample.get("camera") != "birdview"
+            or sample.get("center_on_robot") or sample.get("closest_on_robot")
+            or sample.get("raised_ring") or hint.get("concave_rim")
+            or not xyz([height, width, gap]) or not 0.012 <= height < 0.10
+            or type(ratio) not in (int, float) or not 0.15 < ratio < 0.9
+            or not 0 < gap <= width < gap/(1-ratio) or center[2] >= hand[2]):
+        return None
+    return "-Y" if center[1] > hand[1] else "+Y"
+
+
+def obscured(ground, sample, blocked, measured):
+    """Clear a view dominated by distinct robot hits, ignoring an incidental obstruction."""
+    if (sample.get("outcome") != "completed" or sample.get("camera") != "birdview"
+            or sample.get("step") != ground.step or ground.step is None
+            or not (sample.get("center_on_robot") or sample.get("closest_on_robot"))):
+        return False
+    # Overlapping windows can hit exactly the same part of the arm.
+    key = "closest_3d" if sample.get("closest_on_robot") else "center_3d"
+    if point := xyz(sample.get(key)):
+        blocked.add(tuple(point))
+    return len(blocked) >= 2 and 2*len(blocked) > measured
+
+
 def schema(name, description, properties, required=()):
     return {"type": "function", "function": {
         "name": name, "description": description,
@@ -101,6 +131,9 @@ class State:
     slope: str | None = None
 
     def refresh(self, ground):
+        # Retain both cameras' candidate windows until motion invalidates the
+        # snapshot. Re-reading a source would consume the lift-check budget.
+        ground.cache_limit = 24
         self.frame += 1
         self.generation = ground.generation
         if self.stop_at is None:

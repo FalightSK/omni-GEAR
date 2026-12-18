@@ -187,7 +187,7 @@ class EffectCheck:
                     and 0.02 <= self.last[2] - origin[2] <= 0.045
                     and math.dist(self.last[:2], origin[:2]) <= 0.015)
 
-    def check_lift_depth(self, before, after, ratio, *, recheck=None):
+    def check_lift_depth(self, before, after, ratio, *, recheck=None, settling_rim=False):
         """A partial rise can justify another vertical check, never a carry."""
         if recheck is not None:
             if self.state != "uncertain" or self.lift_ratio is None:
@@ -214,10 +214,12 @@ class EffectCheck:
         rise = b[2] - a[2]
         residual = np.subtract(b, a) - delta
         if abs(ratio - aperture) > 0.05:
-            # A closing grip may settle onto a thinner cross-section during
-            # lift. Require a rising near-hand surface before asking for a
-            # second vertical measurement. This cannot authorize a carry.
-            if (recheck is None and 0.05 < ratio - aperture <= 0.15
+            # A tilting rim can also wedge the fingers slightly farther apart.
+            # Either direction needs a rising patch. Only another vertical
+            # measurement can follow, never a carry or a resumed carry.
+            change = ratio - aperture
+            settling = 0.05 < change <= 0.15 or (settling_rim and -0.10 <= change < -0.05)
+            if (recheck is None and settling
                     and 0.010 <= rise <= delta[2] + 0.010 and np.linalg.norm(residual[:2]) <= 0.010):
                 return "partial"
             return None

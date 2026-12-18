@@ -202,6 +202,11 @@ def test_low_texture_background_requires_metric_evidence_of_lift():
     assert not check.check_lift_depth(before, after, 0.39)
     assert not check.check_lift_depth(before, reading(0.28, 3), 0.61)
     assert not check.check_lift_depth(before, reading(0.36, 3), 0.61)
+    assert not check.check_lift_depth(before, after, 0.42)
+    assert not check.check_lift_depth(before, after, 0.38, settling_rim=True)
+    assert not check.check_lift_depth(before, reading(0.28, 3), 0.42, settling_rim=True)
+    assert check.check_lift_depth(before, reading(0.295, 3), 0.42, settling_rim=True) == "partial"
+    assert not check.carry_supported
     assert check.check_lift_depth(before, after, 0.61) == "partial"
     assert not check.carry_supported
     assert check.check_lift_depth(before, reading(0.294, 3), 0.52) == "partial"
@@ -212,15 +217,19 @@ def test_low_texture_background_requires_metric_evidence_of_lift():
     assert not check.carry_supported
 
 
+@pytest.mark.parametrize("adaptive", [False, True])
 @pytest.mark.parametrize("result", ["moving", "stationary", "lost", "on_gripper", "low_budget"])
-async def test_carry_recheck_is_one_vertical_motion_and_needs_new_depth(monkeypatch, result):
+async def test_carry_recheck_is_one_vertical_motion_and_needs_new_depth(monkeypatch, result, adaptive):
     from driver import llm_agent as driver
+    from driver.adaptive import State
 
     check = wrist_lift(wrist_frame(100))
     assert check.carry_supported
     move(check, ratio=0.64)
     assert check.state == "uncertain"
     ctx = driver._DriverContext(None, [], lambda _: None, effect=check, current_ee_pos=[0, 0, 0.33])
+    ctx.adaptive = State(float("inf")) if adaptive else None
+    ctx.assisted = not adaptive
     ctx.recovery.depth_left, ctx.recovery.remaining = 2, (4 if result == "low_budget" else 6)
     ctx.holding_likely, ctx.current_gripper_ratio = True, 0.64
     ctx.grounding.images["right_eye_in_hand"] = wrist_frame(100)
@@ -244,5 +253,7 @@ async def test_carry_recheck_is_one_vertical_motion_and_needs_new_depth(monkeypa
         _, done = await driver._recheck_carry(ctx)
         assert not done
     assert check.carry_supported == (result == "moving")
+    if adaptive:
+        assert (("right", "grip") in ctx.adaptive.monitor.latest) == (result == "moving")
     assert not check.verified
     assert actions == ([] if result in ("low_budget", "on_gripper") else [[0, 0, 0.03]])

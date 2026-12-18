@@ -1,0 +1,1073 @@
+{
+  "description": "Scripted proposals on real LIBERO via MCP, zero provider calls. Includes intermediate view probes, geometry experiments and failed motion checks. Use final rows only for the post-fix scripted regression. The failed Luna holdout stays separate.",
+  "seed": 0,
+  "final_runs": [
+    "31da"
+  ],
+  "final_cases": 9,
+  "final_passes": 9,
+  "records": [
+    {
+      "run": "dev31esl0",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 0,
+      "native": false,
+      "actions": 4,
+      "depth": 13,
+      "cameras_verified": 20,
+      "commands_sha256": "3ef2c355fa2be0edb322fadd86f78c5bef0017ca00d07e2f938ac7e41ac20ef1",
+      "view": [
+        "jaw_survey"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": []
+    },
+    {
+      "run": "dev31esl0",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 1,
+      "native": false,
+      "actions": 0,
+      "depth": 11,
+      "cameras_verified": 4,
+      "commands_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "view": [],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": []
+    },
+    {
+      "run": "dev31esl0",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 2,
+      "native": false,
+      "actions": 0,
+      "depth": 11,
+      "cameras_verified": 4,
+      "commands_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "view": [],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": []
+    },
+    {
+      "run": "dev31evl0",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 0,
+      "native": false,
+      "actions": 30,
+      "depth": 21,
+      "cameras_verified": 124,
+      "commands_sha256": "4a1c82112a4aa4ce40226266a2539f781c00f455025fec03ddf55cc1a1f3d7fb",
+      "view": [
+        "jaw_survey"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": [
+        "transport interrupted"
+      ]
+    },
+    {
+      "run": "dev31evl1",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 1,
+      "native": false,
+      "actions": 4,
+      "depth": 13,
+      "cameras_verified": 20,
+      "commands_sha256": "cbfda14e8dffbbcb6043656c35e76d1c4b10a92f493e835ae693b9fceaa376c2",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": []
+    },
+    {
+      "run": "dev31evl2",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 2,
+      "native": false,
+      "actions": 4,
+      "depth": 13,
+      "cameras_verified": 20,
+      "commands_sha256": "11788fddbdc5b6f7c66dcecef15d97bf2284d579bf53718b903c240116f09749",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": []
+    },
+    {
+      "run": "dev31etl1",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 1,
+      "native": true,
+      "actions": 38,
+      "depth": 21,
+      "cameras_verified": 156,
+      "commands_sha256": "18c291691356cee646b49cb7ec151ed425fa370623dae4a17556c9d1267b29be",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [
+        "confirmed"
+      ],
+      "stages": [
+        "release attempted"
+      ]
+    },
+    {
+      "run": "dev31etl2",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 2,
+      "native": true,
+      "actions": 38,
+      "depth": 23,
+      "cameras_verified": 156,
+      "commands_sha256": "7669a72b545a950cea0ad4fde7111b1eead584016e51fe119eb49ea77236e5da",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "confirmed"
+      ],
+      "stages": [
+        "release attempted"
+      ]
+    },
+    {
+      "run": "dev31eul0",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 0,
+      "native": false,
+      "actions": 30,
+      "depth": 21,
+      "cameras_verified": 124,
+      "commands_sha256": "789c9c34bc7f8d162360cf0b1bd3e5ed22d6e8110a51f7dc46abfaaf38fd0f5a",
+      "view": [
+        "jaw_survey"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": [
+        "transport interrupted"
+      ]
+    },
+    {
+      "run": "dev31eul1",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 1,
+      "native": true,
+      "actions": 35,
+      "depth": 21,
+      "cameras_verified": 144,
+      "commands_sha256": "efcace42560b2c0482b5dbb285a82e7047fdffd273b7e34c78555d86a5e257f6",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [
+        "confirmed"
+      ],
+      "stages": [
+        "release attempted"
+      ]
+    },
+    {
+      "run": "dev31eul2",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 2,
+      "native": true,
+      "actions": 34,
+      "depth": 23,
+      "cameras_verified": 140,
+      "commands_sha256": "a382001a96c58168cc2c0b3e5e175585eca62e545a484fb78233a42e042b01d9",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31erl0",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 0,
+      "native": true,
+      "actions": 35,
+      "depth": 23,
+      "cameras_verified": 144,
+      "commands_sha256": "ea244ec3f958d0041c8d9fdf99c7240c40022610edc5220ecdef23cb53008409",
+      "view": [
+        "jaw_survey"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [
+        "lift_supported"
+      ],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31efl0",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 0,
+      "native": true,
+      "actions": 35,
+      "depth": 23,
+      "cameras_verified": 144,
+      "commands_sha256": "ea244ec3f958d0041c8d9fdf99c7240c40022610edc5220ecdef23cb53008409",
+      "view": [
+        "jaw_survey"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [
+        "lift_supported"
+      ],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31efl1",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 1,
+      "native": true,
+      "actions": 35,
+      "depth": 21,
+      "cameras_verified": 144,
+      "commands_sha256": "efcace42560b2c0482b5dbb285a82e7047fdffd273b7e34c78555d86a5e257f6",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [
+        "confirmed"
+      ],
+      "stages": [
+        "release attempted"
+      ]
+    },
+    {
+      "run": "dev31efl2",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 2,
+      "native": true,
+      "actions": 34,
+      "depth": 23,
+      "cameras_verified": 140,
+      "commands_sha256": "a382001a96c58168cc2c0b3e5e175585eca62e545a484fb78233a42e042b01d9",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31cvl0",
+      "final": false,
+      "task": "libero_spatial/4",
+      "state": 0,
+      "native": false,
+      "actions": 19,
+      "depth": 21,
+      "cameras_verified": 80,
+      "commands_sha256": "024b27a914469ca1274b2f11d3576e1b6ed3c44f4526eea48c435d2a4c6ec5b9",
+      "view": [
+        "jaw_survey"
+      ],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [
+        null,
+        null
+      ],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": [
+        "inspect lift before transport"
+      ]
+    },
+    {
+      "run": "dev31cvl0",
+      "final": false,
+      "task": "libero_spatial/5",
+      "state": 0,
+      "native": false,
+      "actions": 4,
+      "depth": 13,
+      "cameras_verified": 20,
+      "commands_sha256": "27a59b3e9186cd9401695b2fd52638ebbdcd3da336b498135d5ecd7232fdc1af",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": []
+    },
+    {
+      "run": "dev31cvl1",
+      "final": false,
+      "task": "libero_spatial/4",
+      "state": 1,
+      "native": false,
+      "actions": 40,
+      "depth": 24,
+      "cameras_verified": 164,
+      "commands_sha256": "0e2b61d6ab08eff9cd297aacc167ba093179663867b798ca6716d7c398ec2a6b",
+      "view": [
+        "jaw_survey"
+      ],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [
+        "partial",
+        null,
+        "lift_supported"
+      ],
+      "recheck": [
+        "lift_supported"
+      ],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31cvl1",
+      "final": false,
+      "task": "libero_spatial/5",
+      "state": 1,
+      "native": false,
+      "actions": 4,
+      "depth": 14,
+      "cameras_verified": 20,
+      "commands_sha256": "6a7b3068f2be4150ba1b7aae81dadee79f0aa8427a60cc8016eded5932be8c24",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": []
+    },
+    {
+      "run": "dev31cwl0",
+      "final": false,
+      "task": "libero_spatial/4",
+      "state": 0,
+      "native": true,
+      "actions": 34,
+      "depth": 20,
+      "cameras_verified": 140,
+      "commands_sha256": "a02382a45a3ecbaf333ec9843559257773ff8da0cab02ebbc5ca2e99afdd60f6",
+      "view": [],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [],
+      "recheck": [
+        "lift_supported"
+      ],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31cwl0",
+      "final": false,
+      "task": "libero_spatial/5",
+      "state": 0,
+      "native": false,
+      "actions": 4,
+      "depth": 13,
+      "cameras_verified": 20,
+      "commands_sha256": "27a59b3e9186cd9401695b2fd52638ebbdcd3da336b498135d5ecd7232fdc1af",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": []
+    },
+    {
+      "run": "dev31cwl1",
+      "final": false,
+      "task": "libero_spatial/4",
+      "state": 1,
+      "native": false,
+      "actions": 15,
+      "depth": 22,
+      "cameras_verified": 64,
+      "commands_sha256": "63fa0f4bf82945de60cd166ad135eef1086426571fd85aaa3ca2e3b7789b2dab",
+      "view": [],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [
+        "partial",
+        null
+      ],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": [
+        "inspect lift before transport"
+      ]
+    },
+    {
+      "run": "dev31cwl1",
+      "final": false,
+      "task": "libero_spatial/5",
+      "state": 1,
+      "native": false,
+      "actions": 4,
+      "depth": 14,
+      "cameras_verified": 20,
+      "commands_sha256": "6a7b3068f2be4150ba1b7aae81dadee79f0aa8427a60cc8016eded5932be8c24",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": []
+    },
+    {
+      "run": "dev31cxl2",
+      "final": false,
+      "task": "libero_spatial/4",
+      "state": 2,
+      "native": false,
+      "actions": 20,
+      "depth": 23,
+      "cameras_verified": 84,
+      "commands_sha256": "363920c2800aab03b32983dafa8938c29f77ac0468e97273599676f1d705604a",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [
+        null,
+        null
+      ],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": [
+        "inspect lift before transport"
+      ]
+    },
+    {
+      "run": "dev31cxl2",
+      "final": false,
+      "task": "libero_spatial/5",
+      "state": 2,
+      "native": true,
+      "actions": 37,
+      "depth": 23,
+      "cameras_verified": 152,
+      "commands_sha256": "242ab5f6cb7abd28c513e97c16e8fa70457175411d9b0bdf151a0db84f8ed687",
+      "view": [
+        "edge_survey"
+      ],
+      "checks": [
+        "tilted_ring"
+      ],
+      "lift": [
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31cxl3",
+      "final": false,
+      "task": "libero_spatial/5",
+      "state": 0,
+      "native": false,
+      "actions": 21,
+      "depth": 21,
+      "cameras_verified": 88,
+      "commands_sha256": "8a33fb78551e1660952312ee4c12918fa76e698e2531da323154ec889e7e85cb",
+      "view": [
+        "edge_survey"
+      ],
+      "checks": [
+        "tilted_ring"
+      ],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": [
+        "inspect lift before transport"
+      ]
+    },
+    {
+      "run": "dev31cyl0",
+      "final": false,
+      "task": "libero_spatial/4",
+      "state": 0,
+      "native": true,
+      "actions": 34,
+      "depth": 20,
+      "cameras_verified": 140,
+      "commands_sha256": "a02382a45a3ecbaf333ec9843559257773ff8da0cab02ebbc5ca2e99afdd60f6",
+      "view": [],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [],
+      "recheck": [
+        "lift_supported"
+      ],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31cyl0",
+      "final": false,
+      "task": "libero_spatial/5",
+      "state": 0,
+      "native": true,
+      "actions": 38,
+      "depth": 23,
+      "cameras_verified": 156,
+      "commands_sha256": "a5a9ac0d3ccbef32b2039566e1f60bc15c1336061e86629823266ad3865d3335",
+      "view": [
+        "edge_survey"
+      ],
+      "checks": [
+        "tilted_ring"
+      ],
+      "lift": [
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31cyl1",
+      "final": false,
+      "task": "libero_spatial/4",
+      "state": 1,
+      "native": false,
+      "actions": 20,
+      "depth": 23,
+      "cameras_verified": 84,
+      "commands_sha256": "05ba023ee511905d5cba1ee17acd6ffdb72a3ef2c8d9dd706738c52823da6e42",
+      "view": [],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [
+        "partial",
+        null,
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": [
+        "transport interrupted"
+      ]
+    },
+    {
+      "run": "dev31cyl1",
+      "final": false,
+      "task": "libero_spatial/5",
+      "state": 1,
+      "native": true,
+      "actions": 37,
+      "depth": 23,
+      "cameras_verified": 152,
+      "commands_sha256": "39cf86d263c080e2bfcfc39d62ca47f41e624f8991aceb3dac8b54baa6c41101",
+      "view": [
+        "edge_survey"
+      ],
+      "checks": [
+        "tilted_ring"
+      ],
+      "lift": [
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31cyl2",
+      "final": false,
+      "task": "libero_spatial/4",
+      "state": 2,
+      "native": false,
+      "actions": 20,
+      "depth": 22,
+      "cameras_verified": 84,
+      "commands_sha256": "363920c2800aab03b32983dafa8938c29f77ac0468e97273599676f1d705604a",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [
+        null,
+        null
+      ],
+      "recheck": [],
+      "release_evidence": [],
+      "stages": [
+        "inspect lift before transport"
+      ]
+    },
+    {
+      "run": "dev31cyl2",
+      "final": false,
+      "task": "libero_spatial/5",
+      "state": 2,
+      "native": true,
+      "actions": 37,
+      "depth": 23,
+      "cameras_verified": 152,
+      "commands_sha256": "242ab5f6cb7abd28c513e97c16e8fa70457175411d9b0bdf151a0db84f8ed687",
+      "view": [
+        "edge_survey"
+      ],
+      "checks": [
+        "tilted_ring"
+      ],
+      "lift": [
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31czl0",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 0,
+      "native": true,
+      "actions": 35,
+      "depth": 23,
+      "cameras_verified": 144,
+      "commands_sha256": "ea244ec3f958d0041c8d9fdf99c7240c40022610edc5220ecdef23cb53008409",
+      "view": [
+        "jaw_survey"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [
+        "lift_supported"
+      ],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31czl0",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 1,
+      "native": true,
+      "actions": 35,
+      "depth": 21,
+      "cameras_verified": 144,
+      "commands_sha256": "efcace42560b2c0482b5dbb285a82e7047fdffd273b7e34c78555d86a5e257f6",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [
+        "confirmed"
+      ],
+      "stages": [
+        "release attempted"
+      ]
+    },
+    {
+      "run": "dev31czl0",
+      "final": false,
+      "task": "libero_goal/4",
+      "state": 2,
+      "native": true,
+      "actions": 34,
+      "depth": 23,
+      "cameras_verified": 140,
+      "commands_sha256": "a382001a96c58168cc2c0b3e5e175585eca62e545a484fb78233a42e042b01d9",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31dal0",
+      "final": true,
+      "task": "libero_spatial/4",
+      "state": 0,
+      "native": true,
+      "actions": 34,
+      "depth": 19,
+      "cameras_verified": 140,
+      "commands_sha256": "a02382a45a3ecbaf333ec9843559257773ff8da0cab02ebbc5ca2e99afdd60f6",
+      "view": [],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [],
+      "recheck": [
+        "lift_supported"
+      ],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31dal0",
+      "final": true,
+      "task": "libero_spatial/5",
+      "state": 0,
+      "native": true,
+      "actions": 38,
+      "depth": 21,
+      "cameras_verified": 156,
+      "commands_sha256": "a5a9ac0d3ccbef32b2039566e1f60bc15c1336061e86629823266ad3865d3335",
+      "view": [
+        "edge_survey"
+      ],
+      "checks": [
+        "tilted_ring"
+      ],
+      "lift": [
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31dal1",
+      "final": true,
+      "task": "libero_spatial/4",
+      "state": 1,
+      "native": true,
+      "actions": 37,
+      "depth": 23,
+      "cameras_verified": 152,
+      "commands_sha256": "de0d1edf7deaa92e1829c6c63be7dae3c37c2846ddb1aa9608f122162e886a6a",
+      "view": [],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [
+        "partial",
+        null,
+        "lift_supported"
+      ],
+      "recheck": [
+        "lift_supported"
+      ],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31dal1",
+      "final": true,
+      "task": "libero_spatial/5",
+      "state": 1,
+      "native": true,
+      "actions": 37,
+      "depth": 21,
+      "cameras_verified": 152,
+      "commands_sha256": "39cf86d263c080e2bfcfc39d62ca47f41e624f8991aceb3dac8b54baa6c41101",
+      "view": [
+        "edge_survey"
+      ],
+      "checks": [
+        "tilted_ring"
+      ],
+      "lift": [
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31dal2",
+      "final": true,
+      "task": "libero_spatial/4",
+      "state": 2,
+      "native": true,
+      "actions": 38,
+      "depth": 22,
+      "cameras_verified": 156,
+      "commands_sha256": "00e0402a9cb3757c7d068e88497b3967b44d0fd193b4cb2d55db70b673481cb0",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [
+        "recessed_ring"
+      ],
+      "lift": [
+        null,
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31dal2",
+      "final": true,
+      "task": "libero_spatial/5",
+      "state": 2,
+      "native": true,
+      "actions": 37,
+      "depth": 21,
+      "cameras_verified": 152,
+      "commands_sha256": "242ab5f6cb7abd28c513e97c16e8fa70457175411d9b0bdf151a0db84f8ed687",
+      "view": [
+        "edge_survey"
+      ],
+      "checks": [
+        "tilted_ring"
+      ],
+      "lift": [
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31dalh",
+      "final": true,
+      "task": "libero_goal/4",
+      "state": 0,
+      "native": true,
+      "actions": 35,
+      "depth": 22,
+      "cameras_verified": 144,
+      "commands_sha256": "ea244ec3f958d0041c8d9fdf99c7240c40022610edc5220ecdef23cb53008409",
+      "view": [
+        "jaw_survey"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [
+        "lift_supported"
+      ],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    },
+    {
+      "run": "dev31dalh",
+      "final": true,
+      "task": "libero_goal/4",
+      "state": 1,
+      "native": true,
+      "actions": 35,
+      "depth": 20,
+      "cameras_verified": 144,
+      "commands_sha256": "efcace42560b2c0482b5dbb285a82e7047fdffd273b7e34c78555d86a5e257f6",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [],
+      "recheck": [],
+      "release_evidence": [
+        "confirmed"
+      ],
+      "stages": [
+        "release attempted"
+      ]
+    },
+    {
+      "run": "dev31dalh",
+      "final": true,
+      "task": "libero_goal/4",
+      "state": 2,
+      "native": true,
+      "actions": 34,
+      "depth": 22,
+      "cameras_verified": 140,
+      "commands_sha256": "a382001a96c58168cc2c0b3e5e175585eca62e545a484fb78233a42e042b01d9",
+      "view": [
+        "blocked_view"
+      ],
+      "checks": [],
+      "lift": [
+        "partial",
+        "lift_supported"
+      ],
+      "recheck": [],
+      "release_evidence": [
+        "uncertain"
+      ],
+      "stages": [
+        "episode ended"
+      ]
+    }
+  ]
+}

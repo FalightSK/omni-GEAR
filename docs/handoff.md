@@ -1,8 +1,14 @@
 # omni-GEAR handoff | 19 December 2026
 
-Start with the [progress tracker](plan.md#progress-tracker) and [campaign report](rollout-report.md). Control contract v1.5 is unchanged. The [ledger](evidence/paid-episodes.csv) reconciles 56 paid episodes across 30 summaries, with 2,024,875 tokens reported. The first stacking gate stopped after two attempts. A new three-episode gate would exceed the original approval.
+Start with the [progress tracker](plan.md#progress-tracker) and [campaign report](rollout-report.md). The opt-in adaptive policy uses control contract v1.5. The [ledger](evidence/paid-episodes.csv) includes failed and stationary attempts. The first 56 episodes used 2,024,875 tokens before the current 30 million token allowance.
 
-## Current state
+## Adaptive evaluation
+
+- [Steps 25–30](verification-adaptive.md) moved the model's decisions to observed scene changes and manipulation boundaries. The model chooses objects, order, grasp type, support and recovery. The driver measures the path and verifies individual actions. Use `--policy adaptive` to select it. The default remains unchanged.
+- [Step 31D](verification-31.md#first-complete-primary-and-recovery-runs) passed all 15 primary trials, all three shifted targets and the target-only control. The first reserved LIBERO task stopped on the initial grasp check. Retire that ID, `libero_goal/4`, from all later unseen counts. The [nine scripted regressions](verification-31.md#elevated-and-recessed-supports) used reviewed visual selections and cannot replace live evidence.
+- The [reservation file](evidence/31/reservation.json) fixes the order of LIBERO candidates. A task becomes exposed once inspected. [Signal Select](evidence/31/signal-reservation.json) was authored here because the installed T701-HT simulator did not include an independent unused task.
+
+## Earlier baselines
 
 - [LIBERO](verification-19i.md) on `40086a8` passed 12/12 with GPT-6 Luna. Nine releases were observed. The native predicate ended all three wine runs while the bottle was held. GPT-6.1 SOL passed the single separate milk diagnostic.
 - [reBot T701-HT](verification-20.md) on `d5907fe` passed 3/3 with Luna. Both cubes landed on the correct pads. The hands opened every time. The setting uses two visually distinct cubes on separate, same-side paths in MuJoCo.
@@ -14,11 +20,13 @@ Start with the [progress tracker](plan.md#progress-tracker) and [campaign report
 
 A clean checkout with the simulator assets can reproduce [LIBERO choices](testing.md#replaying-recorded-choices) and [reBot choices](testing.md#offline-sorting-replay) without API access. Exact mode regenerated 388 LIBERO commands from 24 replies and 110 reBot commands from 15 replies. The separate SOL action replay matched 35 commands.
 
-The ignored folders `outputs/gate19i_01`, `outputs/gate20_01` and `outputs/gate23_01` contain the current paid recordings. The [first stacking replay](evidence/23/replay.json) matched all 45 motions. State 1 matched both depth queries and contacts but had a small initial camera difference. `outputs/t701_baseline_19i` holds the older shared-tray checks. [Local archives](testing.md#local-run-archives) retain earlier episodes. Preserve the originals for diagnosis.
+See [adaptive controller checks](testing.md#adaptive-controller-checks) for replay commands. Use the policy revision named in each archive. The `choices.json` file supplies recorded model replies to a real simulator. The separate `replay.json` records the check of the original accepted commands. The `audit.json` file includes final scene data for evaluation only. Local recordings live under the directories in the corresponding `bench_summary.json`.
+
+The [first stacking replay](evidence/23/replay.json) matched all 45 motions. State 1 matched both depth queries and contacts but had a small initial camera difference. `outputs/t701_baseline_19i` holds the older shared-tray checks. [Local archives](testing.md#local-run-archives) retain earlier episodes. Preserve the originals for diagnosis.
 
 ## Next experiments
 
-1. Measure the effect of the shorter first decision on actual selection, attempts, requests and billed tokens under a separate authorized evaluation. A lower estimated reserve does not establish lower usage.
+1. Check the matched three-policy results before making a cost claim. A lower estimated reserve does not establish lower usage.
 2. Use a separate evaluation of post-release stability for wine. The current LIBERO success data cannot answer that question.
 3. Reserve a new scene and task before looking at images for any further generalization claim. The color pairs in sorting switched sides together. A same-side heuristic could also pass.
 

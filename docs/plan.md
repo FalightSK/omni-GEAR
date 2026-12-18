@@ -102,6 +102,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.4** | Run the first primary gate | [12/13 attempted](verification-31.md#first-live-freeze) | `a204885` passed four tasks 3/3. The comparison reserve stopped Cream Cheese before contact. 38,453 tokens. All 13 strict and all 13 choice replays matched. Neither transfer task opened. |
 | **31.5** | Remove redundant front crops | [offline passed](evidence/31c/crop-review.json) | Ruff clean, 466 unit/mock tests. Reproduced the comparison stop, reduced the reserve by 16,517 and passed 3/3 scripted comparisons. Restart from state 0. |
 | **31.6** | Verify primary consistency, disturbance and instruction controls | [primary passed](verification-31.md#first-complete-primary-and-recovery-runs) | `4b18406` passed 15/15 primary, 3/3 recovery and the added target shift. The first independent holdout stopped 0/1 before grasp. The 20 decision sequences reproduced 682 commands. Strict replay passed 19/20. Retire `libero_goal/4`. Signal Select remains unused. |
+| **31.7** | Clear blocked views and verify the load during vertical motion | [offline passed](verification-31.md#elevated-and-recessed-supports) | Ruff clean, 480 fast tests, 27 LIBERO and 16 T701 adaptive checks passed. Nine scripted elevated or recessed transfers reached native success. Eight ended with a closed hand. Scripted results remain outside transfer credit. |
 
 ## Persistent goal
 

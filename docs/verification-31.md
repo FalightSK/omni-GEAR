@@ -95,3 +95,20 @@ The three [revisions of held goals](evidence/31d/gate31d_a_drift/choices.json) f
 The first reserved ID, `libero_goal/4`, asks for placement on a cabinet about 23 cm above the work surface. Luna chose the bowl and cabinet. A partial patch spanned 53 mm while the initial jaw opening measured 41 mm. The hand obscured the bowl in the overhead image. After the failed attempt this case is a development regression. An elevated destination also changes the required transport height. A successful scripted correction cannot earn credit for transfer.
 
 All 20 [recorded decision sequences](evidence/31d/reproduction.json) reproduced the 682 actions and all outcomes. Strict replay passed 19/20. On the [stationary cabinet attempt](evidence/31d/gate31d_a_hold/replay.json) the initial front image differed by a mean of 0.0000051 on the 8-bit scale. All 13 depth checks and the contact check matched.
+
+
+## Elevated and recessed supports
+
+The failed cabinet episode exposed two assumptions. A partial depth window could look wider than the resting jaw opening, and the default transport margin could put the wrist beyond a reachable height. The adaptive driver now moves the arm clear when the measured opening and patch disagree or multiple distinct robot hits dominate the view. Old letters expire. The model receives the new image and selects the source and destination again.
+
+A verified inner rim can tilt during transport. Its measured radius, contact offset and wall height give a bound on how far it can swing below the pinch. The controller checks the swept corridor with that load. It leaves the cabinet height out of the moving load. Recessed and tilted rings need agreement from two depth windows. A settling grip permits another vertical check. A changed grip during transport interrupts horizontal movement until a fresh wrist pair supports the lift. Same-frame measurements can be reused for localization, never as a second observation of motion.
+
+The [offline records](evidence/31d/transfer-regressions.json) include intermediate probes, failed attempts and the final nine scripted checks. During development, drawer state 1 spent a needed depth read remeasuring a stationary window. State 2 showed a rising rim with the jaws starting to spread. In the final checks state 1 required a new wrist pair during transport, and state 2 required a third vertical measurement. Both passed within 24 depth reads.
+
+| Scripted task | Native | Accepted actions | Depth reads | Observed release |
+|---|---:|---|---|---:|
+| Elevated cabinet | 3/3 | 35, 35, 34 | 22, 20, 22 | 1/3 |
+| Bowl from drawer | 3/3 | 34, 37, 38 | 19, 23, 22 | 0/3 |
+| Tilted bowl | 3/3 | 38, 37, 37 | 21, 21, 21 | 0/3 |
+
+In eight cases the simulator ended on contact with the gripper commanded closed. The test can establish the measured approach, lift and native verdict. It cannot establish stable release in those eight cases. All three tasks are exposed and excluded from transfer credit.

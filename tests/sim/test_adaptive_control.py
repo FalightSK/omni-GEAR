@@ -305,3 +305,85 @@ def test_libero_comparison_keeps_room_for_a_decision(tmp_path, monkeypatch, stat
     assert native["success"] and run["native_success"]
     budget = [e for e in events if e["type"] == "request_budget"]
     assert len(budget) == 3 and budget[-1]["reserve"] + 4096 <= budget[-1]["remaining"]
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_libero_high_support(tmp_path, monkeypatch, state):
+    """Development fixture after exposure. No online credit or simulator coordinates."""
+    def script(i, messages, tools):
+        if not i:
+            return "inspect_scene", {"frame": _frame(messages), "grasp": "top", "support": "surface",
+                                     "between": False, "detail": False}
+        if i == 1:
+            source, support, other = ("HKJ", "JMK", "GIH")[state]
+            return "manipulate", {"frame": _frame(messages), "source": source, "destination": support,
+                                  "alternative": other, "cue": "speckled round open bowl",
+                                  "contrast": "small blue rectangular package",
+                                  "support_cue": "bare tabletop"}
+        return "finish", {}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "high", "libero",
+                                      "libero_goal/4", state, script, turns=3)
+    survey, = [e for e in events if e["type"] in ("jaw_survey", "blocked_view")]
+    first, refreshed, *_ = [e for e in events if e["type"] == "adaptive_view"]
+    assert first["step"] == survey["step"] < refreshed["step"]
+    assert refreshed["frame"] > first["frame"]
+    path, = [e for e in events if e["type"] == "path_choice"]
+    assert path["height_m"] - path["peak"] >= path["load_depth_m"] + 0.0079
+    if state == 0:
+        assert survey["width_m"] > survey["opening_m"]
+        check, = [e for e in events if e["type"] == "carry_check"]
+        assert check["evidence"] == "lift_supported"
+        grip = [e["state"] for e in events if e.get("effect") == "grip"]
+        assert grip[-2:] == ["uncertain", "confirmed"]
+    else:
+        assert survey["blocked"] >= 2
+    assert native["success"] and run["native_success"]
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+@pytest.mark.parametrize("task", ["libero_spatial/4", "libero_spatial/5"])
+def test_libero_recessed_support(tmp_path, monkeypatch, task, state):
+    """Reuse reviewed 19F and 19G overhead selections on the adaptive sensor path."""
+    from driver import adaptive
+
+    regions = {}
+    original = adaptive.visual_index
+
+    def index(*args, **kwargs):
+        result = original(*args, **kwargs)
+        regions.clear()
+        if result:
+            regions.update(result[0])
+        return result
+
+    def letter(x, y):
+        def distance(key):
+            r = regions[key]
+            return abs(r["x0"] + r["x1"] - 2*x) + abs(r["y0"] + r["y1"] - 2*y)
+        return min(regions, key=distance)
+
+    monkeypatch.setattr(adaptive, "visual_index", index)
+    tilted = task.endswith("/5")
+
+    def script(i, messages, tools):
+        if not i:
+            return "inspect_scene", {"frame": _frame(messages), "grasp": "top", "support": "surface",
+                                     "between": False, "detail": False}
+        if i == 1:
+            source, dest, other = ([(159, 128), (155, 168), (134, 167)] if tilted else
+                                   [(106, 174), (159, 165), (81, 165)])
+            return "manipulate", {
+                "frame": _frame(messages), "source": letter(*source), "destination": letter(*dest),
+                "alternative": letter(*other), "cue": "rear bowl" if tilted else "bowl in compartment",
+                "contrast": "front bowl" if tilted else "object on top",
+                "support_cue": "ribbed dish" if tilted else "dark drawer walls surround the bowl",
+            }
+        return "finish", {}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "cavity", "libero",
+                                      task, state, script, turns=3)
+    checks = [e for e in events if e["type"] == "recess_check"]
+    assert len(checks) == 1 and checks[0]["contact"]
+    assert checks[0]["kind"] == ("tilted_ring" if tilted else "recessed_ring")
+    assert run["native_success"] and native["success"]

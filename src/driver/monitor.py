@@ -194,6 +194,8 @@ class Monitor:
                 elif ctx.effect.state in {"source_stationary", "slipped", "empty"}:
                     self.mark(ctx, arm, "grip", "contradicted", reason=ctx.effect.state)
                     self.stop(ctx, ctx.effect.state)
+                elif phase == "transport" and ctx.effect.state == "uncertain":
+                    self.mark(ctx, arm, "grip", "uncertain", ratio=ratio)
                 elif phase == "release":
                     opened = finite(ratio) and ratio <= 0.15
                     self.mark(ctx, arm, "release", "confirmed" if opened else "uncertain", ratio=ratio)
