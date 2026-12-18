@@ -9,6 +9,7 @@ artifacts, all against the real simulator.
 
 from __future__ import annotations
 
+import base64
 import json
 import sys
 from pathlib import Path
@@ -929,6 +930,10 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                                    if m["role"] == "tool") == 1
                     if task == "libero_object/1":
                         assert "Wrist detail" in images and "Front crops" in images
+                    if task == "libero_spatial/3":
+                        assert images == ["agentview", "Birdview candidates"]
+                        front = messages[-1]["content"][1]["image_url"]["url"].split(",", 1)[1]
+                        (tmp_path / "context.png").write_bytes(base64.b64decode(front))
                 else:
                     assert "All current letters" in images
                 for model, cap in [("gpt-6-luna", 75000), ("gpt-6.1-sol", 150000)]:
@@ -1005,6 +1010,10 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                     "cue": "bowl directly on colorful package",
                     "alternative": nearest(83, 165), "contrast": "on large cabinet with handles",
                 }
+                assert request["source"] in ctx.context_pixels, (
+                    request, [e for e in events if e["type"] == "front_context"]
+                )
+                assert not ctx.visibility and ctx.recovery.depth_left >= 11
                 if retry:
                     attempt = {
                         **request, "source": request["alternative"], "alternative": request["source"],

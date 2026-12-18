@@ -66,6 +66,7 @@ def selection_audit(events, success, cameras=(), review=None):
                     "contrast": args.get("contrast"), "uncertain": args.get("uncertain"),
                     "candidates": prepared.get("current_candidates", {}),
                     "visibility": prepared.get("visibility", {}),
+                    "context_letters": prepared.get("context_letters", []),
                 })
                 if call["name"] == "coordinated_transfer":
                     attempts[-1]["moves"] = args.get("moves")

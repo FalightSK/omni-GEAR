@@ -492,6 +492,32 @@ def front_sheet(encoded, pose, centers):
     return base64.b64encode(buf.getvalue()).decode()
 
 
+def front_context(encoded, pixels):
+    """Retain the full front image and magnify the base of up to three visible objects."""
+    if not pixels or not encoded:
+        return encoded
+    with Image.open(io.BytesIO(base64.b64decode(encoded))) as source:
+        rgb = source.convert("RGB")
+    w, h = rgb.size
+    cell = w // 3
+    if cell < 32 or h < 32:
+        return encoded
+    result = Image.new("RGB", (w, h + cell + 20), "#181818")
+    result.paste(rgb)
+    draw = ImageDraw.Draw(result)
+    for i, (tag, (u, v)) in enumerate(list(pixels.items())[:3]):
+        # Show more below the center so a thin support remains visible.
+        # Pillow pads outside pixels instead of shifting the aim at a border.
+        span = min(w, h) // 4
+        left, top = u - span // 2, v - 3 * span // 8
+        crop = rgb.crop((left, top, left + span, top + span))
+        result.paste(crop.resize((cell - 2, cell - 2)), (i * cell + 1, h + 20))
+        draw.text((i * cell + cell // 2, h + 10), tag, anchor="mm", fill="#FFE275")
+    buf = io.BytesIO()
+    result.save(buf, "PNG")
+    return base64.b64encode(buf.getvalue()).decode()
+
+
 def comparison_sheet(images, regions, front_pixels, visibility):
     """Pair the full live index with only depth-consistent front projections."""
     if not regions or not images.get("birdview"):

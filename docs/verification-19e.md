@@ -33,3 +33,9 @@ This is one comparison on one state. It cannot establish a general difference be
 All five new scripted cases initially failed. Two reproduced the misleading source warning, two rejected the cabinet as a comparison and one stopped with a changing grip. After accepting the comparison, another state exposed the same grip problem.
 
 With the revised checks, a scripted switch to the correct source after inspection completed state 0. Repeating the blocked choice stopped with no motion. With the correct choice supplied at the start, all three exposed states passed in development checks with 27, 28 and 28 actions. In the latter two, the first lift needed a second vertical depth check before travel. These results do not measure Luna's ability to identify the package.
+
+### Front view after the correction
+
+![Full front image followed by two magnified areas below G and E. The colorful package is visible beneath G.](evidence/19e/context.png)
+
+This image comes from the offline state 0 test. Each view in the bottom strip is associated with a current overhead letter through camera calibration and a depth check. All objects remain eligible for selection. The strip uses the same image slot as the original front view. The larger image may still cost more tokens. It is absent from the original paid run.

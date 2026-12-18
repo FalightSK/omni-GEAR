@@ -261,6 +261,43 @@ async def test_transfer_rejects_edge_of_broader_inclined_surface():
     assert "surface C" in ctx.messages[-1]["content"] and not ctx.actions
 
 
+def test_support_detail_preserves_full_front_view_and_shows_below_the_aim():
+    import base64
+    import io
+
+    from PIL import Image
+
+    from driver.grounding import front_context
+
+    rgb = Image.new("RGB", (256, 256), "red")
+    rgb.paste("blue", (100, 158, 156, 169))
+    buf = io.BytesIO()
+    rgb.save(buf, "PNG")
+    frame = base64.b64encode(buf.getvalue())
+    assert front_context(frame, {}) == frame
+    rendered = front_context(frame, {"L": (128, 128), "M": (254, 248)})
+    sheet = Image.open(io.BytesIO(base64.b64decode(rendered)))
+    assert sheet.crop((0, 0, 256, 256)).tobytes() == rgb.tobytes()
+    assert sheet.getpixel((42, 351)) == (0, 0, 255)
+    assert sheet.getpixel((162, 351)) == (0, 0, 0)
+
+
+def test_context_centers_use_only_live_unobstructed_measurements():
+    ctx = driver._DriverContext(None, [], lambda _: None)
+    ctx.grounding.step = 7
+    for i, (letter, sample) in enumerate(zip("PKYAT", (
+        patch(0.1), dict(patch(0.2), center_on_robot=True), dict(patch(0.3), step=5),
+        dict(patch(0.4), closest_on_robot=True), dict(patch(0.5), center_3d=[1, 2, float("inf")]),
+    ), strict=True)):
+        region = {"x0": i, "x1": i+1, "y0": 0, "y1": 2}
+        ctx.visual_regions[letter] = region
+        ctx.measured_candidates[letter] = {"shape": "raised ring"}
+        ctx.grounding.cache[("birdview", json.dumps(region, sort_keys=True))] = sample
+    assert driver._context_centers(ctx) == {"P": [0.1, 0, 0.4]}
+    ctx.grounding.step = 8
+    assert not driver._context_centers(ctx)
+
+
 def test_front_sheet_projects_centers_and_skips_behind_camera():
     import base64
     import io

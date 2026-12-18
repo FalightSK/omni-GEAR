@@ -48,11 +48,13 @@ from driver.grounding import (
     between_candidates,
     comparison_sheet,
     crop_image,
+    front_context,
     front_projections,
     front_sheet,
     front_visibility,
     sweep_windows,
     visual_index,
+    xyz,
 )
 from driver.recovery import Recovery, grasp_scores
 from driver.replay import json_text, server_parameters
@@ -798,6 +800,7 @@ class _DriverContext:
     measured_candidates: dict = field(default_factory=dict)
     visibility: dict = field(default_factory=dict)
     front_pixels: dict = field(default_factory=dict)
+    context_pixels: dict = field(default_factory=dict)
 
     def clear_hold(self) -> None:
         self.holding_likely = False
@@ -1151,6 +1154,7 @@ async def _handle_observe(ctx: _DriverContext, call_id: str, args: dict[str, Any
         ctx.measured_candidates.clear()
         ctx.visibility.clear()
         ctx.front_pixels.clear()
+        ctx.context_pixels.clear()
     ctx.grounding.snapshot(meta, images_b64)
     ctx.log({
         "type": "observe_result",
@@ -1271,6 +1275,7 @@ async def _step_mcp_act(
         ctx.candidate_centers.clear()
         ctx.visibility.clear()
         ctx.front_pixels.clear()
+        ctx.context_pixels.clear()
         ctx.effect.motion(args.get("arms") or {}, ctx.grounding.positions, feedback)
         obs = ctx.last_act_observation
         ctx.grounding.snapshot(obs, obs.get("cameras_b64"), moved=True)
@@ -2639,10 +2644,25 @@ async def _measure_candidate(ctx, tag, centers, thin):
     }
 
 
-async def _verify_front(ctx, centers, *, priority=None):
+def _context_centers(ctx):
+    """Find live surface anchors for showing the surroundings of a stacked object."""
+    centers = {}
+    for tag, item in ctx.measured_candidates.items():
+        if item["shape"] not in {"raised ring", "inclined surface", "low", "tall"}:
+            continue
+        key = ("birdview", json.dumps(ctx.visual_regions[tag], sort_keys=True))
+        sample = ctx.grounding.cache.get(key, {})
+        p = xyz(sample.get("center_3d"))
+        if (p and ctx.grounding.step is not None and sample.get("step") == ctx.grounding.step
+                and not sample.get("center_on_robot") and not sample.get("closest_on_robot")):
+            centers[tag] = p
+    return centers
+
+
+async def _verify_front(ctx, centers, *, priority=None, context_only=False):
     front = ctx.grounding.images.get("agentview")
-    if (front and centers
-            and (ctx.recovery.depth_left or 0) > 4):
+    reserve = 11 if context_only else 4
+    if front and centers and (ctx.recovery.depth_left or 0) > reserve:
         probe = _evidence_probe(ctx)
         with Image.open(io.BytesIO(base64.b64decode(front))) as img:
             u, v = img.width//2, img.height//2
@@ -2651,19 +2671,29 @@ async def _verify_front(ctx, centers, *, priority=None):
         key = ("agentview", json.dumps(region, sort_keys=True))
         pose = ctx.grounding.cache.get(key, {}).get("camera_pose")
         boxes = front_projections(img.size, pose, centers)
-        ctx.front_pixels = boxes
-        ctx.visibility = dict.fromkeys(centers, "unverified")
-        for tag in sorted(boxes, key=lambda key: key != priority):
+        visibility = dict.fromkeys(centers, "unverified")
+        order = sorted(boxes, key=lambda key: key != priority)
+        if context_only:
+            order = sorted(order, key=lambda k: ctx.measured_candidates[k]["shape"] in ("low", "tall"))[:3]
+        for tag in order:
             x, y = boxes[tag]
-            if (ctx.recovery.depth_left or 0) <= 4:
+            if (ctx.recovery.depth_left or 0) <= reserve:
                 break
             patch = dict(x0=max(0, x-2), y0=max(0, y-2), x1=min(img.width-1, x+2), y1=min(img.height-1, y+2))
             await _handle_read_depth(probe, "verify", {"camera": "agentview", "region": patch})
             key = ("agentview", json.dumps(patch, sort_keys=True))
             sample = ctx.grounding.cache.get(key, {})
-            ctx.visibility[tag] = front_visibility(
+            visibility[tag] = front_visibility(
                 tag, boxes, img.size, centers[tag], sample, ctx.grounding.step
             )
+        if context_only:
+            # Additional visual context does not authorize a source or exclude
+            # other objects from consideration.
+            ctx.context_pixels = {k: boxes[k] for k in order if visibility[k] == "visible"}
+            ctx.log({"type": "front_context", "step": ctx.grounding.step, "visibility": visibility,
+                     "pixels": dict(ctx.context_pixels)})
+            return None
+        ctx.front_pixels, ctx.visibility = boxes, visibility
         if priority is not None:
             return None
         visible = {k: point for k, point in centers.items() if ctx.visibility[k] == "visible"}
@@ -2750,6 +2780,10 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False):
                 {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}},
             ])
     ctx.candidate_centers = centers
+    if plan == "top" and not ctx.requires_between and not ctx.requires_container:
+        anchors = _context_centers(ctx)
+        if len(anchors) > 1:
+            await _verify_front(ctx, anchors, context_only=True)
     if ctx.requires_container:
         sheet = await _verify_front(ctx, centers)
         if sheet:
@@ -2762,6 +2796,7 @@ async def _prepare_transfer(ctx, call_id, args, *, resurvey=False):
             ])
     evidence = {
         "visibility": dict(ctx.visibility),
+        "context_letters": list(ctx.context_pixels),
         "unmeasured": sorted(ctx.visual_regions.keys() - ctx.measured_candidates.keys()),
         "preview": preview,
         "grasp": plan,
@@ -2864,6 +2899,7 @@ async def _inspect_selection(ctx, call_id, source, issue):
             await _verify_front(ctx, centers, priority=source)
     evidence = {
         "step": ctx.grounding.step, "requested": source,
+        "context_letters": list(ctx.context_pixels),
         "current_candidates": dict(ctx.measured_candidates), "visibility": dict(ctx.visibility),
         "unmeasured": sorted(ctx.visual_regions.keys() - ctx.measured_candidates.keys()),
     }
@@ -2874,7 +2910,9 @@ async def _inspect_selection(ctx, call_id, source, issue):
         "Use a supported match or finish if uncertain."
     )
     ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(evidence)})
-    sheet = comparison_sheet(ctx.grounding.images, ctx.visual_regions, ctx.front_pixels, ctx.visibility)
+    pixels = {**ctx.context_pixels, **ctx.front_pixels}
+    visible = {**dict.fromkeys(ctx.context_pixels, "visible"), **ctx.visibility}
+    sheet = comparison_sheet(ctx.grounding.images, ctx.visual_regions, pixels, visible)
     if sheet:
         ctx.messages.append({"role": "user", "content": [
             {"type": "text", "text": "All current letters. Left: overhead. Right: matching front view "
@@ -3392,6 +3430,13 @@ def _selection_context(ctx, instruction, messages, schemas):
     )
     if ctx.requires_container:
         prompt += " A container needs a visible rim. Match the raised ring to the destination."
+    if ctx.context_pixels:
+        prompt += (
+            " The strip below the front view enlarges selected regions with their surroundings. "
+            "All letters remain eligible. Look below each object for exposed edges, patterns or markings "
+            "of what it rests on. Distinguish this support from nearby furniture. For a spatial task "
+            "describe the requested relation in your cue and compare it with the rival's relation."
+        )
     preparing = ctx.turns == 0 and "prepare_transfer" in ctx.tool_names
     if preparing:
         prompt = (
@@ -3429,7 +3474,10 @@ def _selection_context(ctx, instruction, messages, schemas):
         brief = [{**m, "content": "View expired after survey."} if m.get("tool_call_id") in starts
                  else m for m in brief]
     if preparing or ctx.grasp_plan:
-        brief = _selection_views(brief, ctx.grounding.images.get("agentview"), preparing=preparing)
+        front = ctx.grounding.images.get("agentview")
+        if not preparing:
+            front = front_context(front, ctx.context_pixels)
+        brief = _selection_views(brief, front, preparing=preparing)
     return brief, schemas
 
 
