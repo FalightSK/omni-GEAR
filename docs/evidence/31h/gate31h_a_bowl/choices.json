@@ -1,0 +1,88 @@
+{
+  "revision": "31206633a9ac49a0cb4a0a1301392f4ae25d3708",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 0,
+      "actions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "verified_images": 4,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 829,
+            "completion_tokens": 32,
+            "total_tokens": 861
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "take_control",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1744,
+            "completion_tokens": 13,
+            "total_tokens": 1757
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2681,
+            "completion_tokens": 12,
+            "total_tokens": 2693
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":3,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2748,
+            "completion_tokens": 32,
+            "total_tokens": 2780
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "finish",
+              "arguments": "{\"reason\":\"Cannot proceed safely: the requested pick-and-place interface is unavailable, and direct manipulation was not specified for this task.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2480,
+            "completion_tokens": 38,
+            "total_tokens": 2518
+          }
+        }
+      ]
+    }
+  ]
+}

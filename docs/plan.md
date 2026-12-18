@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 153 episodes and 2,440,738 tokens. Revision 92ed6a3 passed 12/13 primary attempts and the exposed cabinet regression 3/3. An invalid reply and a conflicting landing choice stopped Bowl. Both new transfer cases remain unused. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 166 episodes and 2,476,158 tokens. Revision 3120663 passed 12/13 primary attempts. Bowl exited direct control without making a selection. Both new transfer cases remain unused. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -109,6 +109,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.11** | Remove unusable comparison choices | [offline passed](verification-31.md#invalid-comparisons) | Ruff clean, 496 fast tests. All 32 distinct LIBERO and 17 T701 checks passed after updating the earlier rejection assertion. Includes two nine-episode offline pairing rehearsals. Both cabinet sequences rejected the invalid proposals without movement and completed after scripted corrections. |
 | **31.12** | Test visible comparison choices | [primary 12/13](verification-31.md#spatial-decision-failure) | Cabinet 3/3 on an exposed task. The next Bowl decision named the wrong landmark after a truncated reply. 58,722 tokens. All 16 command replays matched. |
 | **31.13** | Reject malformed arguments and inconsistent spatial landings | [offline passed](verification-31.md#checking-the-landing-before-movement) | Clean Ruff, 510 fast tests and [all adaptive checks](evidence/31g/offline.json) across 32 LIBERO and 16 T701 simulations. No actions on either invalid decision. A corrected scripted selection then completed in 21 actions. |
+| **31.14** | Test the shorter spatial choice | [primary 12/13](verification-31.md#returning-from-direct-control) | Luna switched to direct control and stopped before moving the bowl. 35,420 tokens. All 13 outcomes and decision replays agreed. Strict checks passed 12/13 with one stationary front-camera difference. |
 
 ## Persistent goal
 

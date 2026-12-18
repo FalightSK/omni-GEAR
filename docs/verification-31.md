@@ -168,3 +168,10 @@ All 16 strict replays matched. [Replaying 30 decisions](evidence/31g/reproductio
 The [spatial decision](decisions.md#d-091---validate-spatial-choices-before-contact) asks for a source relation and a separate destination, using only the current frame. The driver displays measured heights, shapes and depth window sizes. It rejects a conflicting level placement without substituting a different support. The operator can request another visual comparison or choose a different manipulation strategy.
 
 The [offline correction](evidence/31g/spatial-regression.json) replayed the truncated arguments verbatim and then the wrong physical choice in the shorter schema. Neither proposal moved the hand. The complete corrected choice from 31F was supplied on the fourth turn and the simulator recorded success after 21 commands. This test demonstrates rejection and recoverability. Only a fresh live streak tests independent selection.
+
+
+## Returning from direct control
+
+[Revision 3120663](evidence/31h/protocol.json) passed 12/13 primary attempts. Luna used 23 requests and 35,420 tokens. Both T701 tasks, Wine and Cream Cheese passed all three states. The [first Bowl run](evidence/31h/gate31h_a_bowl/choices.json) issued zero commands. A complete survey was already available when Luna requested direct control. That interface still offered the initial inspection and described it as the first step. On observing again, Luna requested the same inspection. The duplicate guard declined it. Luna then ended the trial.
+
+[All 13 choice replays](evidence/31h/reproduction.json) recovered all 463 actions and every outcome. Strict replay passed 12/13. On the [stationary episode](evidence/31h/gate31h_a_bowl/replay.json) the front image had a mean absolute error of 0.000046 on the 8-bit scale. All eight depth measurements and both contact checks agreed. No independent or authored transfer task opened.
