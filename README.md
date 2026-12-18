@@ -22,7 +22,7 @@ These three native successes come from different revisions. The wine episode end
 | Repository cleanup | Ruff clean, 169 unit/mock tests, 3 T701 baseline tests and 1 LIBERO interface test passed |
 | Remaining work | One frozen revision must pass all four streaks before a new T701 task |
 
-The 512-pixel front view has only been tested offline. The original wine runs reached native success before release. See the [active plan](docs/plan.md) for acceptance criteria and [handoff](docs/handoff.md) for the next evaluation.
+GPT-6.1 SOL passed [one exposed BBQ sauce case](docs/evidence/sol/bbq-state-0.gif) with the 512-pixel front view. The earlier Luna runs used 256 pixels. See the [improvement plan](docs/plan.md#step-19a-unseen-task-failure-analysis) for the comparison limits and next tests. The original wine runs reached native success before release. See the [active plan](docs/plan.md) for acceptance criteria and [handoff](docs/handoff.md) for the next evaluation.
 
 The harness is simulation-only. Its clean-room design draws inspiration from [GPT-GEAR](https://github.com/6UOOON9/GPT-GEAR).
 

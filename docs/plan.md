@@ -1,6 +1,6 @@
 # Active Execution Plan — GPT-GEAR Reset, Zero-Shot Core, and Real-Time Simulation
 
-**Current checkpoint** [Step 19 report and GIFs](rollout-report.md). The dated entries below preserve the sequence of evaluations. Holdouts /4, /2 and /3 in the object suite have all been exposed.
+**Next action** Run the [Step 19A offline audit](#step-19a-unseen-task-failure-analysis) before changing selection or motion. [Luna report](rollout-report.md) and [SOL baseline](#sol-baseline-before-step-19a-implementation) cover different camera profiles. One paid episode remains. No live campaign is scheduled.
 
 Status: **Approved plan (2026-12-13)** — supersedes the `guided_close` / `guided_release` trajectory (D-040..D-045).  
 This file is the **active progress tracker**; `docs/roadmap.md` is kept as a frozen historical archive.
@@ -32,7 +32,7 @@ This file is the **active progress tracker**; `docs/roadmap.md` is kept as a fro
 | **Step 18** | Luna online smoke | ran, task incomplete | Bowl state 0 (local `outputs/step18_luna/driver_metrics.json`), 17 accepted, 0 rejected actions, 205,477 tokens, 74.589 s, token guard. Offline replay (local `outputs/step18_replay.json`) matched all 17 actions and native failure |
 | **Step 18 follow-up** | [Automatic lift evidence](testing.md#lift-evidence-regression) | offline verified | Ruff clean, 151 unit/e2e, 23 LIBERO and 3 T701 passed. Lift and lateral motion reproduced without new depth or model calls after grasp. Placement remains untested with the change. |
 | **Step 19** | Cost control and consecutive native success | verification | [Attempt 04](evidence/luna/campaign-04.json) achieved 3/3 bowl, 0/1 floor. [Attempt 08](evidence/luna/campaign-08.json) achieved 3/3 wine, 0/1 floor. [Attempt 09](evidence/luna/campaign-09.json) achieved 3/3 cream cheese, 0/1 ketchup. [Attempt 10](evidence/luna/campaign-10.json) achieved 1/2 salad dressing. [Attempt 11](evidence/luna/campaign-11.json) achieved 0/1 BBQ sauce. 22/24 paid episodes used, 1,759,439 reported tokens. Ruff clean, 167 unit/mock and 43 LIBERO sim passed across targeted runs. Up to 24 total. |
-| **Step 19A** | [Unseen-task failure analysis and improvement plan](#step-19a-unseen-task-failure-analysis) | planned | Identity, recovery and frozen-policy verification. No new paid episodes. |
+| **Step 19A** | [Unseen-task failure analysis and improvement plan](#step-19a-unseen-task-failure-analysis) | planned | SOL baseline complete on one exposed case. Start with selection evidence and budget checks. Implementation pending. |
 | **Step 20** | New reBot T701 task | pending | Begin after all four LIBERO tasks pass three consecutive states each. |
 
 ## Scope & Design Direction
@@ -153,7 +153,16 @@ One assisted GPT-6 Luna smoke used the Step 11 settings on the tabletop bowl tas
 
 ### Step 19A unseen-task failure analysis
 
-**Decision to test.** Before spending most of the action budget on a transfer, distinguish the requested object from its strongest alternative and verify that the destination is visible. Keep the existing bounded servo as the baseline. Revisit motion only when a correctly selected pair fails.
+**Goal.** Pass three consecutive states on each of four tasks with one frozen policy. Preserve the two-call path for clear scenes and spend extra calls only when they can prevent a wrong grasp.
+
+**Working hypothesis.** The main opportunity is before gripper closure. In all three failed first-exposure episodes Luna selected the wrong source. SOL subsequently selected correctly on one exposed scene with a different camera and API. Keep Luna as default. Freeze the bounded servo and contract v1.5 unless a correctly selected pair fails in execution.
+
+| Question | Evidence available | Decision |
+|---|---|---|
+| Can the robot execute a correct selection? | 18/18 scripted placements, including 9/9 on exposed holdouts | Preserve these cases as motion regressions. |
+| Can the model identify the target? | Luna passed 1/4 first-exposure episodes. SOL passed one exposed BBQ state. | Audit which candidates and views actually reached the model. |
+| Did the camera or model cause the improvement? | Camera resolution, model, API and reasoning settings changed together. | Leave attribution open. Use matched inputs for a future comparison. |
+| Should we spend the last episode now? | One attempt cannot establish a streak. | Reserve it for verification. No paid calls during the offline phases. |
 
 #### Evidence from first exposures
 
@@ -169,25 +178,52 @@ The [episode ledger](evidence/luna/episodes.csv) records one native success in f
 Counts use the first two assistant requests versus all subsequent requests in the local transcripts. Later calls used 239,634 of 254,895 tokens (94.0%). Campaign 09 alone accounts for 214,848 of those later tokens. These are historical costs, not a forecast under the newer 75,000-token cap.
 
 - **Identity.** All four preparations offered three tall candidates. The failed dressing run measured E at 146.7 mm and G at 146.4 mm. Both satisfy the side-grasp check. Tags change with the observation. Geometry filters grasp compatibility but cannot establish product identity.
-- **Visibility.** Only campaign 11 used a front-camera calibration query in preparation. All four used the old 256-pixel front view. The new 512 view and revised survey are plausible improvements. There is no live evidence yet that they resolve identification. A projected center can still be obscured.
+- **Visibility.** Only campaign 11 used a front-camera calibration query in preparation. All four used the old 256-pixel front view. The new 512 view and revised survey are plausible improvements. Luna has no live result on the new view. SOL passed one case with it. A projected center can still be obscured.
 - **Execution.** Correct scripted selections passed 9/9 on the exposed tasks. The [sim fixtures](../tests/sim/test_libero_via_mcp.py) choose nearest regions using known pixels and check the presence of front crops. They do not test Luna's choice or prove every crop is correctly associated.
 - **Recovery.** Both wrong-bottle placements consumed 31/40 actions, leaving nine. The successful dressing run needed 29. A complete second attempt is unlikely to fit. The authoritative native result correctly rejected the false completion claim.
 
-#### Proposed implementation order
+#### Implementation sequence
 
-1. **Make selection errors measurable.** In the driver and benchmark summary, record the observation step, candidate letters, camera dimensions, measured shapes, selected pair, transfer stage, native result and token/action counts before and after transfer. Distinguish missing candidate, wrong selection, wrong destination, failed lift, transport interruption, release and unverified completion. Use reviewed annotations only in evaluation. Keep simulator identities, task IDs and known pixels out of the policy. Require all four archived cases to receive the expected classifications, with unknowns explicit.
-2. **Validate the views before changing prompts.** In [grounding](../src/driver/grounding.py), compare projected centers with visible depth at the same step and flag inconsistent, clipped or overlapping crops. Test shuffled candidate order, a missing target, two similar-height objects, camera occlusion and stale letters after motion. Check front-to-overhead correspondence against reviewed images on all nine exposed states. Require no incorrect associations marked usable. Track abstentions and require usable source and destination evidence after at most one refresh per state.
-3. **Resolve ambiguity before closing.** In [the assisted driver](../src/driver/llm_agent.py), replace the unconditional instruction to transfer immediately when competing candidates remain. Ask for a distinguishing visible feature and the strongest alternative in the existing selection call. Use the same rule for non-text cues and spatial relations. When evidence is missing or contradictory, allow one targeted view if the remaining budgets cover inspection and transfer. Reacquire letters and depth after movement. Otherwise return an explicit unresolved selection. Test that ambiguous cases cause no close command and clear cases retain the two-call path. Do not infer correctness from model confidence alone.
-4. **Bound recovery and verify outcomes.** After release, inspect the native result before allowing a success claim. Record native success separately from confirmed release. Permit an honest unsuccessful finish. Stop repeated observations or identical probes without new evidence after one refresh. Budget a retry from observed action costs for the current grasp strategy. Never start a new transfer when it cannot fit. Mock false completion, frozen frames, insufficient budget and a successful first attempt.
-5. **Verify without contaminating the holdout.** Run Ruff and unit/mock tests, then the 18 scripted placements and 25 other LIBERO checks. Require no regressions. Report candidate coverage, wrong-object closes, abstentions, native results and tokens separately. Scripted checks cannot establish semantic accuracy. If separately authorized, compare paired 256/512 views on exposed states with the same model and prompt before attributing gains to resolution. Count all model requests against an explicit budget.
+Complete one row at a time. Record the outcome and any regression in the tracker. The criteria below are proposed gates for the next revision.
 
-#### Live acceptance and cost
+| Order | Work and location | Evidence required to advance |
+|---|---|---|
+| 1. Establish a baseline | In [driver telemetry](../src/driver/llm_agent.py) and [bench summaries](../src/cli/main.py), join observation step, visible letters, camera sizes, measured geometry, chosen pair, failure stage, native outcome and per-phase usage. | Reconcile all four Luna exposures and the SOL baseline with the ledger. Mark missing evidence unknown. Separate launch failures from executed episodes. |
+| 2. Check visibility | In [grounding](../src/driver/grounding.py), verify projected crops against same-step depth, field of view and occlusion. Reject stale associations after motion. | Review all nine exposed task/state pairs. Require correct source and destination coverage within one refresh in each case and zero incorrect associations marked usable. Count abstentions. |
+| 3. Improve selection | In [the assisted driver](../src/driver/llm_agent.py), replace automatic commitment when multiple candidates fit. Request a visible distinguishing cue and the strongest alternative in the existing selection call. | Mock clear, ambiguous and contradictory cases. Clear scenes retain two calls. Ambiguous scenes never close without supporting evidence. One extra view at most, followed by fresh localization or an explicit stop. |
+| 4. Bound recovery | In [recovery](../src/driver/recovery.py) and the driver, check native status after release and compare remaining budgets with measured costs for the grasp strategy. | No unsupported success claims, retries that cannot fit, or repeated unchanged observations. Test honest failure, stale views, insufficient headroom and success on first placement. |
+| 5. Freeze and verify | Run [the test ladder](testing.md) and record commit, configuration, prompts and model settings before opening a fresh scene. | Ruff clean, all existing 170 unit/mock and 43 LIBERO checks plus new tests green. Run the three T701 baseline checks if shared interfaces change. Only then consider paid verification. |
 
-Freeze the commit, camera profile, prompt, model and settings. Preselect an unused transfer task before inspecting any image, preferably from a different scene family with non-text cues. Check prior references, fixtures and run inventory for overlap. Run it first, then bowl, cream cheese and wine. Use seed 0, states 0/1/2, no demonstrations, 40 actions, 180 seconds, 75,000 tokens and one recent image window per episode. Count every attempt including abstentions. Stop on failure, replay offline and retire any exposed holdout used for development.
+**How to diagnose the next failure**
 
-Require **12/12 native successes on one revision**, no wrong-object closes and no false success claims. Report release confirmation separately. Compare median tokens per success, total spend and worst failed recovery with the historical data. This gate tests repeatability on four tasks, not broad cross-suite generalization.
+- If the target is missing, clipped or hidden, fix view selection or projection first. An incorrect association must never be treated as a model identification error.
+- If both candidates are visible and correctly associated, compare the requested cue with the chosen object. Test shuffled letters, near-equal heights, distracting text, objects without text and spatial instructions. Use task IDs, known pixels and simulator identities only for offline scoring.
+- If the source and destination are correct, trace contact, lift, carry, release and the native predicate in order. Reproduce the earliest failing stage in simulation before editing control code.
+- If there is too little evidence, abstain and log why. Abstentions count as failed episodes during acceptance. A client finish cannot override the native result.
 
-At the Luna checkpoint two of 24 paid episodes remained. The SOL baseline below used one. A fresh twelve-episode campaign now needs at least eleven additional authorized episodes (35 total if all twelve pass). The 900,000-token campaign estimate assumes a 75,000-token limit compatible with the chosen model. The new T701 task follows the LIBERO gate.
+#### Cost and model comparison
+
+Before any paid call, test the actual first and second request shapes offline with the [prompt reserve calculation](../src/driver/llm_agent.py). Include tools, text, images and completion headroom. Log the estimated reserve separately from billed usage. Five fallback images alone reserve 81,920 tokens for SOL. Do not weaken the guard to make a request fit.
+
+**Default route.** Skip a paid model comparison. Keep Luna and the 512-pixel front view for the next frozen evaluation if the offline gates pass. If model selection becomes a decision, use the optional route below before freezing.
+
+**Optional matched comparison.** With separate approval, run both models on the same three exposed BBQ states, once per model per state. Freeze the harness, seed, camera sizes (512 front, 256 overhead and wrist), prompt, tools, image window and identical feasible caps. Record the API and reasoning setting per model. Compare source and destination choices before motion, native success, release, tokens and latency by state. Six runs compare deployed configurations only. They do not isolate camera effects or establish general superiority. Use native successes as the primary comparison. Review wrong-object closures and cost before proposing a switch. A tie leaves Luna as default. Do not include these development runs in acceptance.
+
+| Route from 23 paid episodes used | Additional runs if all pass | Required total episode ceiling | Maximum additional budget at stated caps |
+|---|---:|---:|---:|
+| Luna verification only | 12 | 35 | 900,000 tokens at 75,000 each, subject to preflight |
+| Matched comparison then Luna verification | 6 + 12 | 41 | 1,800,000 tokens at 150,000 for comparison and 75,000 for verification |
+| Matched comparison then SOL verification | 6 + 12 | 41 | 2,700,000 tokens at 150,000 each |
+
+These are planning ceilings, not approvals. The existing authorization is 24 episodes and 6,000,000 tokens. One episode remains. Reported rollout usage is 4,236,241 tokens below the token ceiling. Obtain explicit approval for the selected campaign before launch. Recalculate if the required reserve changes.
+
+#### Frozen acceptance protocol
+
+1. Pre-register an unused transfer task before viewing its scene. Prefer a different scene family with non-text cues. Check references, test fixtures and run inventory. Exclude the exposed object-suite tasks 4, 2 and 3.
+2. Record the commit, configuration fingerprint, prompt hash, model, API, reasoning setting and budgets. Keep seed 0, states 0/1/2 per task, no demonstrations, one recent image window, 40 actions and 180 seconds. Use a new output root and `--require-streak --legs 3`.
+3. Run the holdout first, then bowl, cream cheese and wine. Stop at the first failure. Preserve the failed run, reproduce it offline and retire any holdout used for tuning. Never combine partial streaks across revisions.
+4. Require **12/12 native successes on one revision**, zero wrong-object closures and zero false success claims. Review release separately, including early native termination. Report every attempted state, abstentions, median tokens per success, total spend, worst recovery cost and latency. Compare like-for-like cases only.
+5. Preserve the [dated Luna report](rollout-report.md), add a new results table and GIFs, then proceed to the new simulated reBot T701 task only after acceptance. Four tasks establish repeatability within that sample. Broader generalization remains a separate question.
 
 ### SOL baseline before Step 19A implementation
 
