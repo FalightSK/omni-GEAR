@@ -557,3 +557,29 @@ def test_adaptive_repeated_invalid_tool_stops(episode):
     metrics = run(chat, policy="adaptive")
     assert metrics["driver_stop_reason"] == "repeated_invalid_proposal"
     assert all(name != "act" for name, _ in calls)
+
+
+def test_reply_reaching_limit_is_recorded_without_execution(episode):
+    run, calls = episode
+
+    async def chat(*args, max_tokens):
+        action = {"id": "a", "function": {"name": "act", "arguments": "{}"}}
+        return {"usage": {"total_tokens": 4000}, "choices": [{"message": {"tool_calls": [action]}}]}
+
+    result = run(chat, 4000)
+    assert result["stop_reason"] == "token_budget_exhausted"
+    assert not any(tool == "act" for tool, _ in calls)
+    request, = result["selection"]["requests"]
+    assert request["total_tokens"] == 4000 and len(bytes.fromhex(request["schemas_sha256"])) == 32
+
+
+def test_schema_digest_changes_if_a_choice_changes_with_the_same_tool_name():
+    messages = [{"role": "system", "content": "task"}]
+
+    def profile(choice):
+        return driver.request_profile(messages, [
+            {"function": {"name": "move", "parameters": {"enum": [choice]}}}
+        ], 1)
+
+    assert profile("A")["tools"] == profile("B")["tools"]
+    assert profile("A")["schemas_sha256"] != profile("B")["schemas_sha256"]

@@ -303,11 +303,14 @@ def cmd_bench(args: argparse.Namespace) -> int:
         if args.env != "libero" or args.remote_url or args.tasks or args.task or args.reference:
             raise SystemExit("--three-scenes requires --env libero and no task, reference or remote URL")
         task_list = list(LIBERO_THREE_SCENES)
-    if args.require_streak and (
+    sequential = args.require_streak or args.vary_states
+    if sequential and (
         args.legs < 1 or not task_list or not all(task_list) or args.reference or args.remote_url
-        or len(set(task_list)) != len(task_list)
+        or args.init_state_index < 0 or len(set(task_list)) != len(task_list)
     ):
-        raise SystemExit("--require-streak needs unique local tasks, positive legs and no references")
+        raise SystemExit("Sequential states need unique local tasks, positive legs and no references")
+    if args.vary_states and (args.instruction or not args.model):
+        raise SystemExit("--vary-states requires an explicit model and the original task instruction")
     if args.verify_sol:
         if (
             not args.require_streak or args.env != "libero" or args.model != "gpt-6-luna"
@@ -330,6 +333,9 @@ def cmd_bench(args: argparse.Namespace) -> int:
     # Reserve the diagnostic before launching any Luna episode. The limit
     # includes prior successful episodes when an approved streak resumes.
     primary_limit = args.max_episodes - 1 if args.max_episodes else len(task_list) * args.legs
+    episode_tokens = (getattr(args, "episode_tokens", None)
+                      or int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000")))
+    invalid_record = False
     success = True
     leg_idx = 0
     for task_name in task_list:
@@ -344,7 +350,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
             )
             args_for_leg = argparse.Namespace(**vars(args))
             args_for_leg.task = task_name
-            if args.three_scenes or args.require_streak:
+            if args.three_scenes or sequential:
                 args_for_leg.init_state_index += i - 1
             print(f"--- bench [{task_name}] leg {i}/{args.legs} -> {leg_dir} ---", flush=True)
             summary = _drive_leg(args_for_leg, leg_dir)
@@ -369,7 +375,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
                 and identity.get("init_state_index") == args_for_leg.init_state_index
                 and identity.get("seed") == args.seed
             )
-            if args.require_streak:
+            if sequential:
                 success = result.get("success") is True and identity_ok
             else:
                 success = bool(result.get("success", summary.get("success", False)))
@@ -393,6 +399,8 @@ def cmd_bench(args: argparse.Namespace) -> int:
                     "mean_sim_ms": telemetry.get("mean_sim_ms"),
                     "identity_ok": identity_ok,
                     "model_used": metrics.get("model"),
+                    "depth_reads": budgets.get("depth_queries", {}).get("used"),
+                    "requests": len((metrics.get("selection") or {}).get("requests", [])),
                     "prompt_sha256": metrics.get("system_prompt_sha256"),
                     "selection": metrics.get("selection"),
                     "phase_actions": metrics.get("phase_actions"),
@@ -400,7 +408,18 @@ def cmd_bench(args: argparse.Namespace) -> int:
                     "phase_tokens": metrics.get("phase_tokens"),
                 }
             )
-            if args.verify_sol and not verified_luna(legs[-1]):
+            if sequential and args.model and not args.verify_sol:
+                leg = legs[-1]
+                count = leg["total_tokens"]
+                invalid_record = (
+                    not identity_ok or type(result.get("success")) is not bool
+                    or leg["model_used"] != args.model
+                    or type(count) is not int or not 0 < count <= episode_tokens
+                    or (leg["stop_reason"] or "").startswith(
+                        ("episode_failed", "chat_http_", "token_usage_unavailable")
+                    )
+                )
+            if invalid_record or (args.verify_sol and not verified_luna(legs[-1])):
                 legs[-1]["native_success"] = result.get("success")
                 legs[-1]["success"] = success = False
             print(
@@ -409,9 +428,9 @@ def cmd_bench(args: argparse.Namespace) -> int:
                 flush=True,
             )
 
-            if args.require_streak and not success:
+            if invalid_record or (args.require_streak and not success):
                 break
-        if args.require_streak and not success:
+        if invalid_record or (args.require_streak and not success):
             break
 
     aggregate = aggregate_bench_legs(
@@ -423,8 +442,8 @@ def cmd_bench(args: argparse.Namespace) -> int:
             "model": args.model or os.environ.get("PAI_LLM_MODEL"),
             "max_model_actions": args.max_model_actions,
             "max_wall_seconds": args.max_wall_seconds,
-            "episode_tokens": getattr(args, "episode_tokens", None)
-            or int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000")),
+            "episode_tokens": episode_tokens,
+            "depth_images": args.depth_images,
             "seed": args.seed,
             "init_state_index": args.init_state_index,
         },
@@ -432,6 +451,11 @@ def cmd_bench(args: argparse.Namespace) -> int:
     if args.require_streak:
         aggregate["required_per_task"] = args.legs
         aggregate["streak_passed"] = aggregate["successes"] == len(task_list) * args.legs
+    if args.vary_states:
+        aggregate["vary_states"] = True
+        aggregate["states_complete"] = len(legs) == primary_limit and not invalid_record
+    if invalid_record:
+        aggregate["invalid_record"] = legs[-1]["leg"]
     if args.max_episodes:
         aggregate["max_episodes"] = args.max_episodes
         if success and not aggregate["streak_passed"]:
@@ -446,7 +470,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
         aggregate["sol_check"] = _verify_sol(args, aggregate, out_root)
         write_json_atomic(out_root / "bench_summary.json", aggregate)
     print(json.dumps({k: v for k, v in aggregate.items() if k != "legs_detail"}, indent=2))
-    return 0 if aggregate.get("streak_passed", True) else 1
+    return 0 if not invalid_record and aggregate.get("streak_passed", True) else 1
 
 
 def _verify_sol(args, aggregate, root):
@@ -736,8 +760,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench.add_argument("--tasks", default=None, help="comma-separated task list for multi-task bench")
     p_bench.add_argument("--remote-url", default=None, help="connect to a running `pai sim-serve` URL")
     p_bench.add_argument("--out-root", required=True, help="parent dir; legs land in leg_01..leg_N")
-    p_bench.add_argument("--require-streak", action="store_true",
-                         help="Advance initial states and stop on the first unconfirmed native success")
+    sequence = p_bench.add_mutually_exclusive_group()
+    sequence.add_argument("--require-streak", action="store_true",
+                          help="Advance initial states and stop on the first unconfirmed native success")
+    sequence.add_argument("--vary-states", action="store_true",
+                          help="Measure consecutive states including failures. Stop on invalid evidence")
     p_bench.add_argument("--verify-sol", action="store_true",
                          help="Run one separate SOL episode after Luna passes 12/12 or fails a state")
     p_bench.add_argument("--max-episodes", type=int, default=None,

@@ -409,3 +409,10 @@ On the evaluation machine, start with `outputs/gate19i_01`, `outputs/gate20_01`,
 | `simulator-checks.zip` | 216 offline result files and 198 movies, plus logs and summaries |
 
 Archive counts include exploratory and scripted work. For campaign costs use the uniquely identified ledger entries. To inspect an older run, open its archived directory directly or extract a ZIP into a new empty directory. Verify the local checksum manifest before restoring. Never extract over a current gate.
+
+
+## Matched comparisons
+
+Use `pai bench --require-streak --legs 3 --init-state-index 0` to qualify a task on states 0, 1 and 2. The first failed state ends that streak. For a baseline, `--vary-states` advances the same indices even after a valid task failure. It records `states_complete` independently of the success rate. Select one mode. The comparison mode requires the original instruction, an explicit model, unique local tasks and no reference.
+
+For both modes with an explicit model, a missing or over-budget token count, mismatched episode identity, missing native verdict, incorrect model or recorded provider failure interrupts the sequence. Preserve the incomplete report. Each recorded model reply includes a digest of the tools actually offered. The reply reaching the token ceiling is charged and archived without executing its actions.

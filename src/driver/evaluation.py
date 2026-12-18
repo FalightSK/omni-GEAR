@@ -30,6 +30,9 @@ def request_profile(messages, schemas, reserve):
             views.append(name)
     return {
         "prompt_sha256": hashlib.sha256(messages[0]["content"].encode()).hexdigest(),
+        "schemas_sha256": hashlib.sha256(
+            json.dumps(schemas, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest(),
         "tools": [t["function"]["name"] for t in schemas],
         "views": views, "reserve": reserve,
         **({"height_reference": height_reference} if height_reference else {}),

@@ -4316,9 +4316,6 @@ async def run_llm_episode(
                     phase = _turn_phase(calls, ctx.holding_likely, direct)
                     ctx.phase_tokens[phase] += t_tok
                     ctx.phase_turns[phase] += 1
-                    if total_tokens_total >= token_limit:
-                        driver_stop = "token_budget_exhausted"
-                        break
                     _log({
                         "phase": phase,
                         "request_system_sha256": hashlib.sha256(pruned[0]["content"].encode()).hexdigest(),
@@ -4333,6 +4330,10 @@ async def run_llm_episode(
                         ],
                         "content": (choice.get("message") or {}).get("content"),
                     })
+                    if total_tokens_total >= token_limit:
+                        # Charge and record the final reply, without executing it.
+                        driver_stop = "token_budget_exhausted"
+                        break
                     if ctx.adaptive and (len(calls) != 1 or calls[0]["function"]["name"] not in offered):
                         ctx.adaptive.failures += 1
                         if ctx.adaptive.failures >= 3:

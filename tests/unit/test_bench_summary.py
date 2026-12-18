@@ -320,3 +320,50 @@ def test_inspection_evidence_applies_only_to_subsequent_selection():
     first, second = selection_audit(events, False)["attempts"]
     assert "Z" not in first["visibility"]
     assert second["visibility"]["Z"] == "visible"
+
+
+@pytest.mark.parametrize("invalid", [None, "state", "usage", "model", "over", "http"])
+def test_vary_states_retains_failures_and_stops_on_invalid_evidence(monkeypatch, tmp_path, invalid):
+    seen = []
+
+    def fake_drive(args, out):
+        seen.append((args.task, args.init_state_index))
+        out.mkdir()
+        bad = invalid if len(seen) == 2 else None
+        state = 42 if bad == "state" else args.init_state_index
+        result = {"success": len(seen) % 2 == 0,
+                  "identity": {"task": args.task, "seed": args.seed, "init_state_index": state}}
+        (out / "result.json").write_text(json.dumps(result))
+        metrics = {"model": "other" if bad == "model" else args.model,
+                   "total_tokens": {"usage": None, "over": 501}.get(bad, 400),
+                   "driver_stop_reason": "chat_http_429" if bad == "http" else "finished"}
+        (out / "driver_metrics.json").write_text(json.dumps(metrics))
+        return result
+
+    monkeypatch.setattr(main, "_drive_leg", fake_drive)
+    monkeypatch.setenv("PAI_LLM_EPISODE_TOKENS", "500")
+    root = tmp_path / "out"
+    args = main.build_parser().parse_args([
+        "bench", "--tasks", "one,two", "--vary-states", "--out-root", str(root),
+        "--model", "test", "--init-state-index", "3", "--legs", "3",
+    ])
+    assert main.cmd_bench(args) == int(bool(invalid))
+    report = json.loads((root / "bench_summary.json").read_bytes())
+    assert report["vary_states"] and "streak_passed" not in report
+    assert report["states_complete"] is (not invalid)
+    assert report["successes"] == (0 if invalid else 3)
+    ordered = [(task, state) for task in ("one", "two") for state in (3, 4, 5)]
+    assert seen == (ordered[:2] if invalid else ordered)
+    if invalid:
+        assert report["invalid_record"] == 2 and report["legs_detail"][1]["native_success"]
+
+
+@pytest.mark.parametrize("extra", [["--require-streak"], ["--instruction", "override"],
+                                  ["--reference", "x"], ["--init-state-index", "-1"]])
+def test_vary_states_preconditions(extra, tmp_path):
+    out = tmp_path / "out"
+    with pytest.raises(SystemExit):
+        main.cmd_bench(main.build_parser().parse_args([
+            "bench", "--task", "x", "--out-root", str(out), "--model", "fake", "--vary-states", *extra,
+        ]))
+    assert not out.exists()
