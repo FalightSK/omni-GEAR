@@ -47,6 +47,45 @@ def test_menu_never_authorizes_hidden_or_partial_steps(ctx):
     assert expand(ctx, {"steps": []}) == {"steps": []}
 
 
+def test_single_rejected_assignment_expires_with_the_image(ctx):
+    from driver.dialogue import decision
+    from driver.program import plan_tools
+
+    ctx.holding_likely = False
+    ctx.grounding.heights = {}
+    ctx.recovery = SimpleNamespace(remaining=40, depth_left=20)
+    state = ctx.adaptive
+    state.generation = ctx.grounding.generation
+    state.paired_retry = (state.generation, ctx.paired_regions.copy())
+    blocked = "together C to A, D to B"
+    state.blocked_plans.add(blocked)
+    all_plans = set(state.menu)
+    tools = plan_tools(ctx.grounding.limits)
+
+    def available():
+        _, choices = decision(ctx, "Transfer both items", [{"role": "system", "content": ""}], tools)
+        return {c["function"]["name"]: c["function"]["parameters"] for c in choices}
+
+    options = available()["manipulate"]["properties"]["plan"]["enum"]
+    assert set(options) == all_plans - {blocked}
+    with pytest.raises(Interrupted):
+        expand(ctx, {"frame": 2, "plan": blocked})
+    state.manual = True
+    assert "resume_selection" in available()
+    ctx.holding_likely = True
+    assert "resume_selection" not in available()
+    ctx.holding_likely = False
+    a = ctx.paired_regions.pop("A")
+    assert "resume_selection" not in available()
+    ctx.paired_regions["A"] = a
+    ctx.grounding.generation += 1
+    assert "resume_selection" not in available()
+    state.refresh(ctx.grounding)
+    state.manual = False
+    assert not state.paired_retry and not state.blocked_plans
+    assert set(available()["manipulate"]["properties"]["plan"]["enum"]) == all_plans
+
+
 def test_same_proposal_needs_new_evidence(ctx):
     one_attempt(ctx, "manipulate", {"frame": 2, "plan": "first"})
     with pytest.raises(Interrupted, match="Unchanged proposal"):

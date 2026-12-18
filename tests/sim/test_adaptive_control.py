@@ -171,6 +171,37 @@ def test_t701_moved_destination_interrupts_before_transport(tmp_path, monkeypatc
     assert changed == [{"robot0"}, {"robot1"}, {"robot0", "robot1"}][state]
 
 
+@pytest.mark.parametrize("direct", [False, True])
+def test_t701_repair_unreachable_assignment(tmp_path, monkeypatch, direct):
+    """Repeat the rejected 31L assignment, optionally inspecting again before the revision."""
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "docs/evidence/31l/gate31l_a_drift/choices.json"
+    original = json.loads(path.read_bytes())["records"][1]["turns"]
+    corrected = 4 if direct else 1
+
+    def script(i, messages, tools):
+        if i < corrected - 1 or i == 0:
+            previous, = original[i]["tool_calls"]
+            return previous["name"], previous["arguments"]
+        if i < corrected:
+            assert "resume_selection" in tools and "act" in tools
+            return "resume_selection", {"frame": _frame(messages)}
+        if i == corrected:
+            assert "previous assignment" in messages[0]["content"]
+            return sorting_program(messages, 1)
+        assert "place_held" in tools
+        return "place_held", {"frame": _frame(messages), "destinations": {"robot0": "B", "robot1": "A"}}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "revised", "t701",
+                                      "regression/shifted_pads", 1, script, turns=corrected + 2)
+    assert native["success"] and run["native_success"], events[-2:]
+    rejected, = [e for e in events if e["type"] == "assignment_rejected"]
+    assert rejected["turn"] == 1 and rejected["plan"] == "together C to A, D to B"
+    assert all(e["turn"] > corrected for e in events if e["type"] == "act_result")
+    assert sum(not e["cached"] for e in events if e["type"] == "depth_result") <= 24
+
+
 @pytest.mark.parametrize("state", [0, 1, 2])
 def test_t701_resume_loaded_hands(tmp_path, monkeypatch, state):
     def script(i, messages, tools):

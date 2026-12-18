@@ -189,8 +189,10 @@ def expand(ctx, args):
             raise Interrupted("Use only the active decision fields. Use take_control to change strategy.")
         edges = landing_edges(ctx)
         if isinstance(fields["destination"], str) and fields["destination"] in edges:
-            raise Interrupted("Narrow edge beside a broader surface. Check the intended center "
-                              "in the image or use take_control to inspect.")
+            key = fields["destination"]
+            raise Interrupted(f"Narrow edge at {key}. This cannot be a level destination. "
+                              f"Inspect the wider patches {edges[key]} beside it at the same height. "
+                              "Keep the source if correct. Change destination or inspect directly.")
         if ctx.requires_between:
             relation = fields["source"]
             if not isinstance(relation, str) or relation not in state.relations:
@@ -267,6 +269,13 @@ def decision(ctx, instruction, messages, schemas):
     intro = f"Task: {instruction}\n"
     frame = {"type": "integer", "enum": [state.frame]}
     if state.manual:
+        if len(ctx.grounding.limits) == 2 and state.can_resume(ctx):
+            resume = schema("resume_selection", "Return once to the valid choices for both hands.",
+                            {"frame": frame}, ("frame",))
+            guide = control_prompt(instruction, ctx.grounding.limits)
+            guide += (" The current image is still valid. Use resume_selection to revise the assignment "
+                      "without repeating inspection, or use direct tools for a different strategy.")
+            return [{"role": "system", "content": guide}, *messages[1:]], [resume, *schemas]
         if len(ctx.grounding.limits) != 1 or not ctx.grasp_plan:
             return messages, schemas
         # A completed survey cannot be repeated. The full editor and direct
@@ -301,6 +310,8 @@ def decision(ctx, instruction, messages, schemas):
                   "Use take_control for a different safe action or finish.")
     elif len(hands) == 2 and ctx.paired_regions:
         state.menu = menus(hands, ctx.paired_regions)
+        for blocked in state.blocked_plans:
+            state.menu.pop(blocked, None)
         if not state.menu:
             return messages, schemas
         prompt = (
@@ -311,6 +322,11 @@ def decision(ctx, instruction, messages, schemas):
             "and match each object to its destination. Use only for a single requested object. "
             "Use take_control for other tasks."
         )
+        if state.blocked_plans:
+            prompt += (" The previous assignment violated reach or separation. No object moved. "
+                       "Compare each wrist to the overhead destinations again on this image. "
+                       "Choose another compatible assignment with manipulate, or finish if none fits. "
+                       "Repeating observe will give the same image.")
         choices.insert(0, schema(
             "manipulate", "Choose an exact ordered sequence from the visual alternatives.",
             {"frame": frame, "plan": {"type": "string", "enum": list(state.menu)}}, ("frame", "plan")

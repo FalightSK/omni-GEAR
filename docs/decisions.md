@@ -588,3 +588,10 @@ Impact. The model still chooses the assignment. Each loaded arm needs a separate
 Decision. For an adaptive side pinch with sufficient jaw margin, check current overhead samples for a raised patch alongside the approach. If one side is crowded, rotate the tilt direction 30 degrees away and shorten the empty-hand waypoint to the measured entry clearance plus 8 mm.
 Why. A lateral offset alone still swept the palm through the obstruction. Separate vertical-axis rotations stalled at staging.
 Impact. Keep the measured final contact, the two bounded tilt commands, the collision stops and lift checks. A sparse sweep cannot certify the entire arm. No extra queries or baseline changes.
+
+
+## D-096 - Return to the current choices after a reach rejection
+
+Decision. For a two-hand proposal rejected before motion on reach or separation, exclude that exact choice on the current observation. Direct inspection can return to the menu only with the same observation generation, identical regions and no suspected load or active stop.
+Why. The planner rejected an unreachable pairing but repeated inspection alone could not repair the assignment.
+Impact. The model chooses a revision. No arm swap is automatic. New motion invalidates the permission. For single-hand transfers a rejected edge also identifies the adjacent measured patches. No MCP or baseline change.

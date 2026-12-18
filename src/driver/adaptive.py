@@ -186,6 +186,8 @@ class State:
     monitor: Monitor = field(default_factory=Monitor)
     manual: bool = False
     menu: dict = field(default_factory=dict)
+    blocked_plans: set[str] = field(default_factory=set)
+    paired_retry: tuple | None = None
     postconditions: dict = field(default_factory=dict)
     proposals: set = field(default_factory=set)
     failures: int = 0
@@ -202,6 +204,11 @@ class State:
     rejected_rims: set = field(default_factory=set)
 
     def can_resume(self, ctx):
+        if self.paired_retry:
+            return bool(self.manual and self.generation == ctx.grounding.generation
+                        and self.paired_retry == (self.generation, ctx.paired_regions)
+                        and self.blocked_plans and not ctx.holding_likely
+                        and not self.monitor.blocked and not self.monitor.loads)
         return bool(self.manual and self.survey and self.generation == ctx.grounding.generation
                     and self.survey == (self.generation, ctx.visual_regions)
                     and ctx.measured_candidates and not ctx.holding_likely
@@ -218,6 +225,8 @@ class State:
         if self.generation != ground.generation:
             self.additional.clear()
             self.rejected_rims.clear()
+            self.blocked_plans.clear()
+            self.paired_retry = None
         self.small_receiver = self.slope = None
         self.alternatives.clear()
         self.menu.clear()
@@ -246,6 +255,7 @@ class State:
 
     def cancel(self):
         self.survey = None
+        self.paired_retry = None
         self.generation = self.stop_at = None
         self.cancelled = True
 

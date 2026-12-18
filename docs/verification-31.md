@@ -290,3 +290,8 @@ On the [second Wine scene](evidence/31l/regression31l_a_flank/bench_summary.json
 
 
 Across 22 trials, [decision replay](evidence/31l/reproduction.json) reproduced all 708 actions and verdicts from 44 replies. Strict action replay matched 21/22. The [failed recovery replay](evidence/31l/gate31l_a_drift/replay.json) differed at initial rendering by up to 0.005 mean intensity units on the 8-bit scale, with identical depth, contacts, action count and outcome. Total usage was 67,536 tokens.
+
+
+## Keeping the remaining choices visible
+
+The [offline reproduction](evidence/31l/repair-review.json) starts with the recorded unreachable assignment. A scripted correction finished in 35 actions, both when made immediately and after entering direct control, inspecting and returning to the menu. Both variants used 24 depth reads and interrupted transport at step 400. Reselecting the moving support changed the second placement by 37.94 mm. No action ran before a new assignment was chosen. The [rule](decisions.md#d-096---return-to-the-current-choices-after-a-reach-rejection) excludes only a measured conflict. The two scripts test the control path, not the model's choice.

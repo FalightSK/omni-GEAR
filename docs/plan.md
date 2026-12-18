@@ -120,6 +120,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.22** | Avoid a raised structure during side entry | [offline 2/2](verification-31.md#clearing-a-crowded-approach) | Ruff clean, 562 fast checks. Recorded replies reproduced a blocked approach. The revised tilt passed both exposed states in 31 actions each. Both ended before release. |
 | **31.23** | Show remeasured locations after the hand clears an obstruction | [offline passed](verification-31.md#remembering-the-place-without-reusing-a-command) | Ruff clean, 572 fast, 15 LIBERO and 4 T701 checks. The remeasured bowl location changed from J to F. The landing stayed D. The revised approach passed both recorded layouts and all six primary Wine and exposed Milk checks. |
 | **31.24** | Qualify the revised approach and check transfer readiness | [20/22](verification-31.md#revising-an-unreachable-assignment) | Primary 15/15, recovery 1/2 and changed target 1/1. Exposed Wine 3/3 and stove 0/1. At 67,536 tokens, choice replay 22/22, strict 21/22. An unreachable initial assignment ended the recovery streak before movement. |
+| **31.25** | Let the model revise a rejected assignment on the current view | [offline passed](verification-31.md#keeping-the-remaining-choices-visible) | Ruff clean, 575 fast, 16 T701 and 2 LIBERO checks. A same-view correction and a return from direct inspection both passed state 1 in 35 actions. No movement before revision. |
 
 ## Persistent goal
 

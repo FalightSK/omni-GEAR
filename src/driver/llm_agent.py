@@ -3758,6 +3758,7 @@ async def _coordinated_transfer(ctx, call_id, args):
 
 
 async def _execute_program(ctx, call_id, args):
+    choice = args.get("plan")
     args = dialogue.expand(ctx, args)
     plan = program.Program.parse(ctx, args)
     ctx.log({"type": "program", "turn": ctx.turns, "frame": ctx.adaptive.frame,
@@ -3789,6 +3790,13 @@ async def _execute_program(ctx, call_id, args):
 
     waypoints, error = await motion.plan(pairs, ctx.observed_arms, read)
     if error:
+        if (not ctx.adaptive.manual and isinstance(choice, str) and choice in ctx.adaptive.menu
+                and error in {"destination outside local transfer workspace",
+                              "crossing or closely spaced paths", "insufficient idle arm clearance"}):
+            ctx.adaptive.blocked_plans.add(choice)
+            ctx.adaptive.paired_retry = (ctx.grounding.generation, ctx.paired_regions.copy())
+            ctx.log({"type": "assignment_rejected", "turn": ctx.turns, "frame": ctx.adaptive.frame,
+                     "plan": choice, "reason": error})
         raise adaptive.Interrupted(error)
     views = adaptive.support_estimates(ctx, pairs, waypoints) if not plan.dependency else {}
     path_heights = await adaptive.transit(ctx, pairs, waypoints, plan.dependency, _depth_sample)
@@ -3873,6 +3881,7 @@ async def _adaptive_call(ctx, name, call_id, args):
             policy.begin(ctx, args["frame"], ctx.recovery.remaining)
             policy.manual = False
             policy.survey = None
+            policy.paired_retry = None
             stage = "Inspection complete. Select a source and destination from the current frame."
         elif name == "cancel":
             policy.cancel()

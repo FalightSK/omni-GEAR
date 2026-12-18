@@ -60,6 +60,7 @@ def audit_trial(folder):
         "transfer_result", "paired_lift", "selection_deferred", "path_rejected", "effect_check",
         "survey_choice", "jaw_survey", "blocked_view", "grasp_unavailable", "carry_check", "recess_check",
         "index_extension", "invalid_arguments", "side_entry", "approach_stop", "location_recheck",
+        "assignment_rejected",
     } or (e["type"] == "effect_observation" and (
         e["state"] == "contradicted" or e["effect"] in ("lift", "release", "support", "persistence")
     ))]
