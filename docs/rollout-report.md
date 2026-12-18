@@ -21,6 +21,7 @@ Episodes 57–72 used 159,965 tokens. These trials tested separate revisions, so
 | 167–186 | [Requalification and stove holdout](verification-31.md#missing-source-in-a-held-out-scene) | 19/20 | — | 73,499 | Primary 15/15, recovery 3/3 and target control 1/1. The stove holdout stopped before pickup, 0/1. |
 | 187–206 | [Landing and interrupted transport](verification-31.md#selecting-a-destination-with-both-hands-loaded) | 18/20 | — | 65,100 | Primary 15/15, recovery 2/3 and target control 1/1. The exposed stove task failed after the correct bowl was identified. Transfer stayed sealed. |
 | 207–228 | [Held revisions and restricted approach](verification-31.md#another-scene-with-the-same-demand) | 20/22 | — | 67,289 | Primary 15/15, recovery 3/3 and target control 1/1. Exposed stove 0/1, second wine layout 1/2. The latter repeated a primary demand. |
+| 229–250 | [Reach and support](verification-31.md#revising-an-unreachable-assignment) | 20/22 | — | 67,536 | Primary 15/15, recovery 1/2 and target control 1/1. Exposed second Wine 3/3 and stove 0/1. |
 
 ## Earlier assisted evaluations
 

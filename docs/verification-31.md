@@ -276,3 +276,17 @@ Both layouts then passed in 31 actions each with confirmed lift and no release b
 In 31K the initial grasp and landing choices were correct. The mistake happened when the model had to find both objects again after a retreat. The new check compares the previous and current *locations*. A region must have a unique matching window within two pixels on each boundary, an unchanged camera calibration and a fresh depth measurement on a later simulation step. The measured highest points must agree within 5 mm. Robot hits, unobserved windows and ambiguous matches are excluded. The model receives the new letters only, with a reminder to verify the objects.
 
 The [scripted test](evidence/31k/location-review.json) produced F and D as current location hints after the model stand-in had chosen J and D. No additional query was necessary. The new choice was still required. The commands were identical to [the prior test](evidence/31j/landing-review.json).
+
+
+## Revising an unreachable assignment
+
+[31L](evidence/31l/protocol.json) passed all 15 primary episodes using 37,095 tokens, 26 requests and 533 actions. Twelve episodes included a release command. Wine ended at contact in all three. The [instruction and target controls](evidence/31l/order-control.json) passed. In Bowl state 1 the first selection made the robot retreat before grasping. Luna selected again from the new view and succeeded in 26 actions.
+
+On the [second Wine scene](evidence/31l/regression31l_a_flank/bench_summary.json) the revised side approach passed 3/3, each in 31 actions. In this view the hand clears the nearby structure. Each trial ended while holding the bottle. These are exposed regression cases.
+
+![The tilted wrist clears the structure and carries the bottle to the rack](evidence/31l/entry.gif)
+
+[Recovery](evidence/31l/gate31l_a_drift/choices.json) passed state 0. In state 1 the model assigned the objects to unreachable supports and switched to direct control after the planner refused the move. Two unchanged observations ended the episode before any action. The pads had yet to move. The [stove regression](evidence/31l/regression31l_a_stove/choices.json) also stopped without motion. Luna selected a narrow detail after the dialog excluded it from the destination list. Both transfer cases stayed sealed.
+
+
+Across 22 trials, [decision replay](evidence/31l/reproduction.json) reproduced all 708 actions and verdicts from 44 replies. Strict action replay matched 21/22. The [failed recovery replay](evidence/31l/gate31l_a_drift/replay.json) differed at initial rendering by up to 0.005 mean intensity units on the 8-bit scale, with identical depth, contacts, action count and outcome. Total usage was 67,536 tokens.

@@ -1,0 +1,113 @@
+[
+  {
+    "recording": "outputs/gate31l_a_drift/leg_01",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "t701",
+      "task": "regression/shifted_pads",
+      "task_name": "Pick up both cubes, one with each hand. Place the orange cube on the orange pad and the purple cube on the purple pad. Release both cubes and leave them resting on their pads.",
+      "episode": "regression/shifted_pads@seed0",
+      "seed": 0,
+      "init_state_index": 0
+    },
+    "recorded_success": true,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 37,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 1,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.001361846923828125
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.005240122477213542
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": true,
+    "replayed_actions": 37,
+    "matched": true,
+    "config_match": true
+  },
+  {
+    "recording": "outputs/gate31l_a_drift/leg_02",
+    "scope": "observation_and_depth",
+    "identity": {
+      "benchmark": "t701",
+      "task": "regression/shifted_pads",
+      "task_name": "Pick up both cubes, one with each hand. Place the orange cube on the orange pad and the purple cube on the purple pad. Release both cubes and leave them resting on their pads.",
+      "episode": "regression/shifted_pads@seed0/init1",
+      "seed": 0,
+      "init_state_index": 1
+    },
+    "recorded_success": false,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 0,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": {
+      "after_actions": 0,
+      "reason": "initial cameras"
+    },
+    "contact_checks": 2,
+    "contact_differences": 0,
+    "depth_checks": 4,
+    "max_depth_error_m": 0.0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.0016759236653645833
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.004994710286458333
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.00034332275390625
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 3.814697265625e-06
+      }
+    },
+    "replayed_success": false,
+    "replayed_actions": 0,
+    "matched": false,
+    "config_match": true
+  }
+]

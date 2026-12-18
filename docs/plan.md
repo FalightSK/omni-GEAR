@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 228 episodes and 2,682,046 tokens. Adaptive `4bf7a22` passed 15/15 primary and 3/3 moving targets. A second bottle scene stopped at 1/2. Signal Select is still sealed. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 250 episodes and 2,749,582 tokens. Adaptive passed the 15 primary trials. Recovery stopped on an unreachable assignment in state 1. Both reserved tasks remain sealed. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -119,6 +119,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.21** | Verify recovery and the third independent ID | [primary and recovery passed](verification-31.md#live-qualification-with-separate-camera-roles) | 15/15 primary, 3/3 recovery, 1/1 target control, exposed stove 0/1. The third LIBERO ID repeated the bottle task and stopped at 1/2 on approach contact. 67,289 tokens. Both replays 22/22. |
 | **31.22** | Avoid a raised structure during side entry | [offline 2/2](verification-31.md#clearing-a-crowded-approach) | Ruff clean, 562 fast checks. Recorded replies reproduced a blocked approach. The revised tilt passed both exposed states in 31 actions each. Both ended before release. |
 | **31.23** | Show remeasured locations after the hand clears an obstruction | [offline passed](verification-31.md#remembering-the-place-without-reusing-a-command) | Ruff clean, 572 fast, 15 LIBERO and 4 T701 checks. The remeasured bowl location changed from J to F. The landing stayed D. The revised approach passed both recorded layouts and all six primary Wine and exposed Milk checks. |
+| **31.24** | Qualify the revised approach and check transfer readiness | [20/22](verification-31.md#revising-an-unreachable-assignment) | Primary 15/15, recovery 1/2 and changed target 1/1. Exposed Wine 3/3 and stove 0/1. At 67,536 tokens, choice replay 22/22, strict 21/22. An unreachable initial assignment ended the recovery streak before movement. |
 
 ## Persistent goal
 

@@ -1,0 +1,86 @@
+{
+  "revision": "956ac1408b4d901b46ac44cf415d281b8c3bf603",
+  "records": [
+    {
+      "env": "t701",
+      "task": "t701_sort_pads",
+      "state": 0,
+      "actions_sha256": "317292cc4ca74445605e89269676a252deef446b937c71765861e4a834f1a00c",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"together C to A, D to B\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1350,
+            "completion_tokens": 30,
+            "total_tokens": 1380
+          }
+        }
+      ]
+    },
+    {
+      "env": "t701",
+      "task": "t701_sort_pads",
+      "state": 1,
+      "actions_sha256": "39eadb866bf0ebf324bfb055dbf4be548362ea90e9e53a7c484d34ceb2e222dd",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"together C to B, D to A\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1350,
+            "completion_tokens": 30,
+            "total_tokens": 1380
+          }
+        }
+      ]
+    },
+    {
+      "env": "t701",
+      "task": "t701_sort_pads",
+      "state": 2,
+      "actions_sha256": "45c136cb5f20825a9b3217657aa30151e1a5b517b5b939ed0468c5ae91ba6c8e",
+      "verified_images": 148,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"together C to A, D to B\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1350,
+            "completion_tokens": 30,
+            "total_tokens": 1380
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,371 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_goal/1",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "depth_images": true,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 0.0,
+  "mean_tokens": 7043.0,
+  "mean_vlm_ms": 1790.01,
+  "mean_sim_ms": null,
+  "total_wall_seconds": 8.8,
+  "stop_reasons": {
+    "repeated_invalid_proposal": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_goal/1",
+      "dir": "outputs/regression31l_a_stove/leg_01",
+      "success": false,
+      "stop_reason": "repeated_invalid_proposal",
+      "model_actions": 0,
+      "native_steps": 0,
+      "wall_seconds": 8.839,
+      "total_tokens": 7043,
+      "mean_vlm_ms": 1790.01,
+      "mean_sim_ms": null,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 13,
+      "requests": 4,
+      "prompt_sha256": "951bd06b756bcbe6865b30f19c185ae4dc5e3fcd99ba00081d1e25f2303202cf",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 10,
+            "source": "J",
+            "destination": "C",
+            "cue": "metallic bowl with a mottled gray interior and scalloped outer edge",
+            "alternative": "D",
+            "support_cue": null,
+            "contrast": "D is the broad flat dark circular burner on the square white stove; the source is the separate deep bowl",
+            "uncertain": null,
+            "candidates": {
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.518,
+                "window_px": 9
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2421
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2302
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2302
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2416
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6201,
+                "window_px": 11
+              },
+              "I": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              },
+              "J": {
+                "shape": "raised ring",
+                "height_m": 0.051,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2097
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": null,
+            "validated": false,
+            "choice": null,
+            "stage": "Narrow edge beside a broader surface. Check the intended center in the image or use take_control to inspect."
+          },
+          {
+            "turn": 3,
+            "step": 10,
+            "source": "J",
+            "destination": "C",
+            "cue": "small shallow metallic bowl with a speckled gray inner surface, separate from the cookware",
+            "alternative": "D",
+            "support_cue": null,
+            "contrast": "D is the dark flat concentric coil on the white stove top, not a raised open bowl",
+            "uncertain": null,
+            "candidates": {
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.518,
+                "window_px": 9
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2421
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2302
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2302
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2416
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6201,
+                "window_px": 11
+              },
+              "I": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              },
+              "J": {
+                "shape": "raised ring",
+                "height_m": 0.051,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2097
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": null,
+            "validated": false,
+            "choice": null,
+            "stage": "Narrow edge beside a broader surface. Check the intended center in the image or use take_control to inspect."
+          },
+          {
+            "turn": 4,
+            "step": 10,
+            "source": "D",
+            "destination": "C",
+            "cue": "separate mottled silver bowl with a deep open interior, positioned just left of the stove",
+            "alternative": "J",
+            "support_cue": null,
+            "contrast": "J is the circular coil or burner integrated on the white stove surface; the bowl is separate and visibly concave",
+            "uncertain": null,
+            "candidates": {
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.518,
+                "window_px": 9
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2421
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2302
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2302
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2416
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6201,
+                "window_px": 11
+              },
+              "I": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              },
+              "J": {
+                "shape": "raised ring",
+                "height_m": 0.051,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2097
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": null,
+            "validated": false,
+            "choice": null,
+            "stage": "Narrow edge beside a broader surface. Check the intended center in the image or use take_control to inspect."
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "e05aee20f2464d2c4b8d55c22a6484bd94e56e0c28e284580cfa3908bd4f222a",
+            "schemas_sha256": "3c70550ae210d512ba6bda4a3bafde949c16335ff699dfbc3e83171bf1787a56",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19861,
+            "turn": 1,
+            "total_tokens": 847
+          },
+          {
+            "prompt_sha256": "6a6455ab5c6ffe8c8a062e16b9cf030998203918fd94e45e74f25486546b65fd",
+            "schemas_sha256": "40c05de739e718f2211a2f51a80d68fada321df5d084a43c789f7ab2cc6d1bb0",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38556,
+            "turn": 2,
+            "total_tokens": 1863
+          },
+          {
+            "prompt_sha256": "7b1a27541e1ea5a44deec10a29053b887e5ee7a0544449caa1fcbc3054123e1b",
+            "schemas_sha256": "40c05de739e718f2211a2f51a80d68fada321df5d084a43c789f7ab2cc6d1bb0",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 39631,
+            "turn": 3,
+            "total_tokens": 2072
+          },
+          {
+            "prompt_sha256": "7b1a27541e1ea5a44deec10a29053b887e5ee7a0544449caa1fcbc3054123e1b",
+            "schemas_sha256": "40c05de739e718f2211a2f51a80d68fada321df5d084a43c789f7ab2cc6d1bb0",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 40578,
+            "turn": 4,
+            "total_tokens": 2261
+          }
+        ],
+        "tokens_through_request": 2710,
+        "tokens_after_request": 4333,
+        "actions_before_request": 0,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {},
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 3
+      },
+      "phase_tokens": {
+        "localize": 847,
+        "transfer": 6196
+      }
+    }
+  ],
+  "phase_actions": {},
+  "phase_turns": {
+    "localize": 1,
+    "transfer": 3
+  },
+  "phase_tokens": {
+    "localize": 847,
+    "transfer": 6196
+  },
+  "required_per_task": 3,
+  "streak_passed": false
+}
