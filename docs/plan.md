@@ -88,7 +88,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **24.2** | [Box height transfer](verification-23.md#changing-the-box-heights) | 3/3 scripted | The [frozen controller](evidence/24/height-protocol.json) stacked 32 and 48 mm boxes in 46, 49 and 46 actions. [Full offline checks](evidence/24/offline.json) passed with clean Ruff, 335 unit/mock, 54 T701 and 92 LIBERO tests. No additional paid runs. |
 | **25** | Establish the assisted baseline and freeze the comparison rules | [baseline recorded](verification-25.md) | Luna 0/1, SOL 1/1 separately. 19,162 tokens. Both recorded-choice replays passed. Strict initial camera comparison failed on the stationary run. Ruff clean, 336 fast tests. |
 | **26** | Introduce opt-in adaptive control | offline passed | Ruff clean, 358 unit/mock tests. Stale and cancelled motion rejected over MCP in both simulators. The second LIBERO request reserved 39,468 tokens after removing obsolete images, down from 72,991 in development. |
-| **27** | Build interruptible motion primitives | in progress | Compose different sequences from the same primitives through MCP. |
+| **27** | Build interruptible motion primitives | offline passed | Explicit pick and place order, synchronized movement, released supports and interruption. Ruff clean, 368 unit/mock, 6 adaptive T701, 12 adaptive LIBERO and 19 assisted T701 checks passed. Scripted selections only. |
 | **28** | Plan short motion segments from observations | planned | Adapt to changed paths and stop when no feasible path remains. |
 | **29** | Monitor effects and invalidate stale plans | planned | Detect slips, blocked motion, moved targets and missing evidence. |
 | **30** | Return decisions to Luna on meaningful events | planned | Recover under caps, preserve direct control and record decision provenance. |
@@ -98,7 +98,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 
 > Implement and verify an opt-in adaptive policy for omni-GEAR. Give Luna authority over object identity, manipulation strategy, order and recovery. Execute only bounded MCP actions with fresh sensor feedback. Preserve minimal and assisted as independent baselines. Work through Steps 25–31, using offline tests first. Demonstrate three consecutive successes per task on one frozen revision, recovery under disturbance and lower measured token use than minimal. Keep all failures in the report. Respect approved spending and stop at the boundaries below.
 
-The user authorized implementation and unlimited rollout count under a 30,000,000-token aggregate ceiling from 18 December 2026 19:13 UTC until 19 December 2026 01:13 UTC. This covers all new robot-model calls, including failures and SOL. The current CLI supports only `minimal` and `assisted`. Keep assisted as the default until a separate decision. Use the [control contract](control-contract.md), [evaluation ladder](testing.md) and [decision log](decisions.md). Simulation only.
+The user authorized implementation and unlimited rollout count under a 30,000,000-token aggregate ceiling from 18 December 2026 19:13 UTC until 19 December 2026 01:13 UTC. This covers all new robot-model calls, including failures and SOL. The CLI offers `minimal`, `assisted` and opt-in `adaptive`. Keep assisted as the default until a separate decision. Use the [control contract](control-contract.md), [evaluation ladder](testing.md) and [decision log](decisions.md). Simulation only.
 
 ### Execution sequence
 

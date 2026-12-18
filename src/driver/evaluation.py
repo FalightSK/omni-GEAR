@@ -58,7 +58,7 @@ def selection_audit(events, success, cameras=(), review=None):
             else:
                 before += tokens
             for call in e.get("tool_calls", []):
-                if call.get("name") not in ("transfer", "coordinated_transfer"):
+                if call.get("name") not in ("transfer", "coordinated_transfer", "manipulate"):
                     continue
                 try:
                     args = json.loads(call.get("arguments", "{}"))
@@ -79,6 +79,16 @@ def selection_audit(events, success, cameras=(), review=None):
                 if call["name"] == "coordinated_transfer":
                     attempts[-1]["moves"] = args.get("moves")
                     attempts[-1]["arrangement"] = args.get("arrangement", "separate")
+                elif call["name"] == "manipulate":
+                    attempts[-1].update(frame=args.get("frame"), steps=args.get("steps"), validated=False)
+        elif kind == "program" and attempts and attempts[-1]["turn"] == e["turn"]:
+            attempt = attempts[-1]
+            attempt.update(validated=True, schedule=e["schedule"], dependency=e["dependency"])
+            if len(e["steps"]) == 2:
+                attempt.update(source=e["steps"][0]["region"], destination=e["steps"][1]["region"])
+        elif (kind == "adaptive_event" and e["skill"] == "manipulate" and attempts
+              and attempts[-1]["turn"] == e["turn"]):
+            attempts[-1].setdefault("stage", e["stage"][:256])
         elif kind == "paired_lift" and attempts:
             attempts[-1]["lift"] = e["checks"]
         elif kind == "wrist_depth_lift" and attempts:

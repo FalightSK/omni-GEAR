@@ -41,7 +41,7 @@ from mcp.client.stdio import stdio_client
 from PIL import Image, ImageDraw
 
 from control.pose import quat_mul, quat_to_rotmat
-from driver import adaptive, coordinated, stacking
+from driver import adaptive, coordinated, program, stacking
 from driver.effects import EffectCheck, wrist_probe
 from driver.evaluation import request_profile, selection_audit
 from driver.grounding import (
@@ -1250,7 +1250,8 @@ def _turn_phase(calls: list, holding: bool, direct: bool) -> str:
             phases.add("transport" if holding else "motion")
         else:
             phases.add({"read_depth": "localize", "observe": "observe", "transfer": "transfer",
-                        "coordinated_transfer": "transfer",
+                        "coordinated_transfer": "transfer", "manipulate": "transfer",
+                        "inspect_scene": "localize", "position": "motion",
                         "grasp_and_verify": "grasp"}.get(name, "other"))
     return next(iter(phases)) if len(phases) == 1 else "mixed" if phases else "other"
 
@@ -2062,7 +2063,7 @@ async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, 
         compact.pop("budgets", None)
     pts = compact.pop("points", None)
     compact.pop("camera_pose", None)
-    if ctx.assisted and payload.get("outcome") == "completed":
+    if (ctx.assisted or ctx.adaptive) and payload.get("outcome") == "completed":
         evidence = ground.measure(args.get("label"), camera, payload)
         compact["surface"] = evidence
         if args.get("intent"):
@@ -3186,6 +3187,10 @@ def _same_support(original, inner):
 
 
 async def _handle_transfer(ctx, call_id, args):
+    return await _execute_contact(ctx, call_id, args)
+
+
+async def _execute_contact(ctx, call_id, args):
     """Compose existing assisted tools. A failed precondition returns control immediately."""
     source, dest = (str(args.get(k, "")).upper() for k in ("source", "destination"))
     start = ctx.actions
@@ -3367,7 +3372,12 @@ async def _handle_transfer(ctx, call_id, args):
     if not feasible:
         ctx.recovery.stop_reason = "insufficient_transfer_budget" if scores else "no_feasible_grasp"
         return finish(ctx.recovery.stop_reason, True)
-    strategy = max(feasible, key=lambda g: (scores[g], g == ctx.grasp_plan))
+    if ctx.adaptive:
+        strategy = args.get("grasp", ctx.grasp_plan)
+        if strategy not in feasible:
+            return finish(f"Approach unavailable. Feasible alternatives: {feasible}")
+    else:
+        strategy = max(feasible, key=lambda g: (scores[g], g == ctx.grasp_plan))
     ctx.log({"type": "grasp_choice", "source": source, "destination": dest, "turn": ctx.turns,
              "suggested": ctx.grasp_plan, "selected": strategy, "scores": scores,
              "height_m": hint["height_span_m"], "width_m": hint.get("span_y_m"),
@@ -3485,6 +3495,8 @@ async def _handle_transfer(ctx, call_id, args):
         done, release = await invoke(_handle_act, opening)
     if release.get("outcome") == "rejected":
         return finish("release refused", done)
+    if ctx.adaptive:
+        return finish("release attempted", done)
     status = json_text(await ctx.session.call_tool("status", {}))
     success = any((status.get(key) or {}).get("success") is True for key in ("backend", "result"))
     ctx.log({"type": "placement_check", "turn": ctx.turns, "success": success})
@@ -3570,16 +3582,83 @@ async def _coordinated_transfer(ctx, call_id, args):
     return True
 
 
+async def _execute_program(ctx, call_id, args):
+    plan = program.Program.parse(ctx, args)
+    ctx.log({"type": "program", "turn": ctx.turns, "frame": ctx.adaptive.frame,
+             "schedule": plan.schedule(), "dependency": plan.dependency, "steps": args["steps"]})
+    if not ctx.direct_control:
+        if ctx.grasp_plan not in ("top", "side"):
+            raise adaptive.Interrupted("Use inspect_scene first to measure potential contacts")
+        link, = plan.links
+        return await _execute_contact(ctx, call_id, {
+            **args, "source": link.source, "destination": link.support,
+        })
+    pairs = plan.pairs(ctx.paired_regions)
+    motion = stacking if plan.dependency else coordinated
+    if len(pairs) == 2 and not (plan.simultaneous or plan.dependency):
+        raise adaptive.Interrupted(
+            "For separate targets give both picks then both places, or request one pair at a time. "
+            "To place on a moved item use its source letter as the second support."
+        )
+    needed = 11 if plan.dependency else 4 * len(pairs)
+    if (ctx.recovery.depth_left or 0) < needed:
+        raise adaptive.Interrupted("Insufficient depth allowance")
+
+    async def read(region, part):
+        data = await _depth_sample(ctx, region.camera, region.patch(part))
+        return coordinated.measured_point(data, ctx.grounding.step)
+
+    waypoints, error = await motion.plan(pairs, ctx.observed_arms, read)
+    if error:
+        raise adaptive.Interrupted(error)
+    ended = False
+
+    async def act(command, phase):
+        nonlocal ended
+        for arm in ctx.grounding.limits:
+            command["arms"].setdefault(arm, {})
+        feedback, ended = await _step_mcp_act(ctx, command, phase=phase)
+        return feedback, ended
+
+    def checked(checks):
+        ctx.log({"type": "paired_lift", "turn": ctx.turns, "checks": checks})
+
+    stage = await motion.execute(pairs, waypoints, ctx.grounding, act, checked, read,
+                                 schedule=plan.schedule())
+    ctx.log({"type": "transfer_result", "turn": ctx.turns, "stage": stage})
+    ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": stage})
+    return ended
+
+
 async def _adaptive_call(ctx, name, call_id, args):
     policy = ctx.adaptive
     start = ctx.actions
     done = False
+    prior = len(ctx.messages)
+    frame = policy.frame
     try:
         if name == "cancel":
             policy.cancel()
             stage = "cancelled"
         elif name == "position":
             stage, done = await adaptive.position(ctx, args, _step_mcp_act, _depth_sample)
+        elif name in ("manipulate", "inspect_scene"):
+            policy.begin(ctx, args.get("frame"), ctx.recovery.remaining)
+            if name == "inspect_scene":
+                params = program.inspection(ctx, args)
+                view = None
+                if ctx.requires_between and ctx.grounding.images.get("birdview"):
+                    # Refresh labels when a landmark-focused survey changes the crop set.
+                    view = _indexed_observation(ctx, {"step": ctx.grounding.step,
+                                                      "proprio": {"arms": ctx.observed_arms}},
+                                                ctx.grounding.images)
+                done = await _prepare_transfer(ctx, call_id, params)
+                if view and not done and ctx.adaptive.frame == frame + 1:
+                    ctx.messages.append({"role": "user", "content": view})
+            else:
+                done = await _execute_program(ctx, call_id, args)
+            stage = next((m["content"] for m in ctx.messages[prior:] if m["role"] == "tool"),
+                         ctx.recovery.stop_reason or "interrupted")
         elif name == "act":
             if policy.cancelled:
                 raise adaptive.Interrupted("Observe after cancellation")
@@ -3590,14 +3669,20 @@ async def _adaptive_call(ctx, name, call_id, args):
             raise adaptive.Interrupted("Unknown goal")
     except adaptive.Interrupted as exc:
         stage = str(exc)
+        del ctx.messages[prior:]
+    except RuntimeError as exc:
+        ctx.log({"type": "tool_error", "turn": ctx.turns, "tool": name, "error": str(exc)[:200]})
+        del ctx.messages[prior:]
+        stage, done = "MCP error", True
     finally:
         policy.stop_at = None
-    report = {"type": "adaptive_event", "turn": ctx.turns, "frame": policy.frame,
+    report = {"type": "adaptive_event", "turn": ctx.turns, "frame": frame,
               "skill": name, "stage": stage, "actions": ctx.actions-start,
               "remaining": ctx.recovery.remaining, "positions": ctx.grounding.positions}
     ctx.log(report)
-    ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(report)})
-    if not done and ctx.actions > start and ctx.last_act_observation:
+    if not any(m["role"] == "tool" for m in ctx.messages[prior:]):
+        ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(report)})
+    if not done and ctx.actions > start and ctx.last_act_observation and frame == policy.frame:
         obs = ctx.last_act_observation
         _remember_proprio(ctx, obs)
         meta = {"step": obs.get("step"), "proprio": obs.get("proprio", {}),
@@ -3685,6 +3770,21 @@ def _paired_selection(ctx, instruction, messages, schemas):
 
 def _selection_context(ctx, instruction, messages, schemas):
     """Use current images and a short decision prompt before any contact motion."""
+    if ctx.adaptive:
+        if not ctx.direct_control and ctx.visual_regions:
+            front = ctx.grounding.images.get("agentview")
+            if ctx.grasp_plan:
+                front = front_context(front, ctx.context_pixels)
+            if front:
+                messages = _selection_views(messages, front, preparing=not ctx.turns)
+                heights = json.dumps(ctx.grounding.heights, separators=(",", ":"))
+                note = {"type": "text", "text": f"Current frame {ctx.adaptive.frame}. "
+                        f"Actions left {ctx.recovery.remaining}. Pinch and floor heights (m): {heights}"}
+                if messages[-1]["role"] == "user" and isinstance(messages[-1]["content"], list):
+                    messages = [*messages[:-1], {**messages[-1], "content": [*messages[-1]["content"], note]}]
+                else:
+                    messages = [*messages, {"role": "user", "content": [note]}]
+        return messages, schemas
     if "coordinated_transfer" in ctx.tool_names:
         return _paired_selection(ctx, instruction, messages, schemas)
     if (
@@ -4173,7 +4273,9 @@ async def run_llm_episode(
                         handler = TOOL_HANDLERS.get(name) if name in offered else None
                         if handler is None and name in offered:
                             handler = DRIVER_MACRO_HANDLERS.get(name)
-                        if ctx.adaptive and name in offered and name in ("act", "position", "cancel"):
+                        if ctx.adaptive and name in offered and name in (
+                            "act", "position", "cancel", "manipulate", "inspect_scene"
+                        ):
                             if await _adaptive_call(ctx, name, call_id, args):
                                 stop = True
                                 break

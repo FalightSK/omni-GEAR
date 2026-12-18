@@ -9,6 +9,7 @@ import numpy as np
 
 from control.pose import quat_mul, quat_normalize, quat_to_rotmat
 from driver import coordinated as pair
+from driver.skills import Halt, Skills
 
 
 @dataclass(frozen=True)
@@ -99,10 +100,6 @@ async def locate_support(source, marker, height, ground, read):
     return None
 
 
-class _Stop(Exception):
-    """Halt both hands together on loss of evidence, interruption or termination."""
-
-
 def travel_frame(start, target, opposite):
     """Face the transfer, leaning slightly into the reach beyond the hands' midline."""
     x, y = np.subtract(target[:2], start[:2])
@@ -146,7 +143,7 @@ def arrived(target, position, previous, tolerance, brake):
                          and math.dist(position[:2], target[:2]) <= tolerance / 2)
 
 
-async def execute(pairs, waypoints, ground, act, log, read):
+async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None):
     base, top = pairs
     picks = waypoints.picks
     marker = waypoints.marker
@@ -165,7 +162,7 @@ async def execute(pairs, waypoints, ground, act, log, read):
         if (not isinstance(q, (tuple, list)) or len(q) != 4
                 or not all(type(x) in (int, float) and math.isfinite(x) for x in q)
                 or not math.isclose(math.hypot(*q), 1, abs_tol=0.001)):
-            raise _Stop("missing wrist orientation")
+            raise Halt("missing wrist orientation")
         return q
 
     async def step(phase, targets=None, grip=None, limit=0.05):
@@ -180,7 +177,7 @@ async def execute(pairs, waypoints, ground, act, log, read):
         grip = grip or {}
         pos = ground.positions
         if not all(arm in pos for arm in pairs):
-            raise _Stop("missing pose")
+            raise Halt("missing pose")
         commands = {arm: {} for arm in pairs}
         for arm, target in targets.items():
             delta = pair.bounded_commands(pos, {arm: target}, ground.limits, 0, limit, previous)
@@ -206,21 +203,21 @@ async def execute(pairs, waypoints, ground, act, log, read):
         paths = [(pos[arm], np.add(pos[arm], cmd.get("delta_pos", [0]*3)))
                  for arm, cmd in commands.items()]
         if pair.separate(*paths) < 0.14:
-            raise _Stop(f"{phase}: insufficient arm separation")
+            raise Halt(f"{phase}: insufficient arm separation")
         previous = pos
         last, done = await act({"arms": commands}, phase)
         if last["outcome"] == "rejected":
-            raise _Stop(f"{phase}: rejected")
+            raise Halt(f"{phase}: rejected")
         if done:
             if phase in ("release", "settle") and pair.both_open(last, pairs):
-                raise _Stop("hands opened")
-            raise _Stop(f"{phase}: interrupted")
+                raise Halt("hands opened")
+            raise Halt(f"{phase}: interrupted")
         if not all(arm in ground.positions for arm in pairs):
-            raise _Stop("missing pose")
+            raise Halt("missing pose")
         for arm, baseline in held.items():
             value = pair.closure(last, arm)
             if value is None or abs(value - baseline) > 0.10:
-                raise _Stop(f"{phase}: unstable grip")
+                raise Halt(f"{phase}: unstable grip")
 
     async def move(phase, targets, tolerance=0.008, limit=0.05, brake=False):
         for _ in range(13):
@@ -228,27 +225,49 @@ async def execute(pairs, waypoints, ground, act, log, read):
                    for arm, p in targets.items()):
                 return
             await step(phase, targets, limit=limit)
-        raise _Stop(f"{phase}: waypoint did not converge")
+        raise Halt(f"{phase}: waypoint did not converge")
 
-    async def transfer(arm, support):
+    supports = {base: marker}
+    destinations = {}
+    close_ticks = {}
+
+    async def approach(group):
+        arm, = group
+        if arm == base:
+            # Stage both open hands. No contact with the waiting object is intended.
+            await move("descend", {a: p.point for a, p in picks.items()}, tolerance=0.011, limit=0.04)
+        else:
+            support = await locate_support(pairs[base][0], marker, picks[base].height, ground, read)
+            if not support:
+                raise Halt("moved support unconfirmed")
+            supports[arm] = support
+
+    async def close(group):
+        arm, = group
         pick = picks[arm]
         prior = None
         for tick in range(1, 10):
             await step("close", {arm: pick.point}, grip={arm: 1.0})
             value = pair.closure(last, arm)
             if tick >= 3 and value is None:
-                raise _Stop("empty or blocked grasp")
+                raise Halt("empty or blocked grasp")
             if value is not None and prior is not None and abs(value - prior) <= 0.01:
                 held[arm] = value
                 break
             prior = value
         else:
-            raise _Stop("grip did not settle")
+            raise Halt("grip did not settle")
+        close_ticks[arm] = tick
+
+    async def lift(group):
+        arm, = group
+        support = supports[arm]
+        pick = picks[arm]
         src = pairs[arm][0]
         origin = ground.positions[arm]
         before = await pair.wrist_surface(src, ground, read)
         if not before:
-            raise _Stop("grasp unconfirmed")
+            raise Halt("grasp unconfirmed")
         drop = support[2] + pick.point[2] - pick.floor + (0.009 if arm == base else 0.003)
         clearance = max(origin[2] + 0.050, drop + 0.030)
         for _ in range(6):
@@ -261,11 +280,11 @@ async def execute(pairs, waypoints, ground, act, log, read):
             "lift_m": round(end[2] - origin[2], 4),
             "surface_lift_m": round(after[2] - before[2], 4) if after else None,
             "wrist_match": pair.supported_lift(before, after, origin, end),
-            "close_actions": tick, "closure": held[arm],
+            "close_actions": close_ticks[arm], "closure": held[arm],
         }
         if not checks[arm]["wrist_match"] or end[2] - origin[2] < 0.025:
             log(dict(checks))
-            raise _Stop("lift unconfirmed")
+            raise Halt("lift unconfirmed")
         # The load rotates around the measured pinch.
         offset = pick.point[0] - origin[0]
         if arm == top:
@@ -289,31 +308,35 @@ async def execute(pairs, waypoints, ground, act, log, read):
             bottom = contact_offset(height, frame, offset, span)
             center = support[:2] - bottom[:2]
             drop = support[2] - bottom[2] + 0.003
-        await move("transport", {arm: [*center, clearance]}, tolerance=0.03 if arm == base else 0.010)
-        await move("lower", {arm: [*center, drop]}, tolerance=0.008 if arm == base else 0.004,
+        destinations[arm] = ([*center, clearance], [*center, drop])
+
+    async def carry(group):
+        arm, = group
+        await move("transport", {arm: destinations[arm][0]}, tolerance=0.03 if arm == base else 0.010)
+
+    async def lower(group):
+        arm, = group
+        await move("lower", {arm: destinations[arm][1]}, tolerance=0.008 if arm == base else 0.004,
                    limit=0.04 if arm == base else 0.020, brake=arm == top)
+
+    async def release(group):
+        arm, = group
         held.pop(arm)
         for _ in range(2):
             await step("release", grip={arm: 0.0})
             if pair.both_open(last, pairs):
                 return
-        raise _Stop("release unconfirmed")
+        raise Halt("release unconfirmed")
 
-    try:
-        await move("descend", {arm: p.point for arm, p in picks.items()}, tolerance=0.011, limit=0.04)
-        await transfer(base, marker)
-        # Lift clear before withdrawing. Keep the other hand open until the
-        # base has been re-observed on the marker at the expected height.
-        clear = [*ground.positions[base][:2], marker[2] + picks[base].height + 0.06]
-        await move("retract", {base: clear}, tolerance=0.038)
-        await move("approach", {base: picks[base].start}, tolerance=0.090)
-        if not pair.both_open(last, pairs):
-            return "release unconfirmed"
-        support = await locate_support(pairs[base][0], marker, picks[base].height, ground, read)
-        if not support:
-            return "moved support unconfirmed"
-        await transfer(top, support)
-        # Clear the stack while the simulator checks uninterrupted support.
+    async def withdraw(group):
+        arm, = group
+        if arm == base:
+            clear = [*ground.positions[arm][:2], marker[2] + picks[arm].height + 0.06]
+            await move("retract", {arm: clear}, tolerance=0.038)
+            await move("approach", {arm: picks[arm].start}, tolerance=0.090)
+            if not pair.both_open(last, pairs):
+                raise Halt("release unconfirmed")
+            return
         rise = ground.positions[top].copy()
         rise[2] += 0.055
         for _ in range(9):
@@ -321,7 +344,13 @@ async def execute(pairs, waypoints, ground, act, log, read):
             target = rise if ground.positions[top][2] < rise[2] - 0.022 else away
             await step("settle", {top: target})
             if not pair.both_open(last, pairs):
-                return "release unconfirmed"
+                raise Halt("release unconfirmed")
+
+    motions = Skills(approach, close, lift, carry, lower, release, withdraw)
+    if schedule is None:
+        schedule = tuple((op, (arm,)) for arm in pairs for op in ("pick", "place"))
+    try:
+        await motions.perform(schedule)
         return "placement unconfirmed"
-    except _Stop as error:
+    except Halt as error:
         return str(error)

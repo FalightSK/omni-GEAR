@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass, field
 
 from driver import coordinated
-from driver.grounding import visual_index, xyz
+from driver.grounding import between_candidates, visual_index, xyz
 
 
 class Interrupted(Exception):
@@ -28,6 +28,8 @@ OFFSET = {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems
 
 
 def tools(base, arms):
+    from driver.program import plan_tools
+
     allowed = {"observe", "read_depth", "finish", "act"}
     offered = [s for s in base if s["function"]["name"] in allowed]
     if any(s["function"]["name"] == "act" for s in offered):
@@ -40,12 +42,32 @@ def tools(base, arms):
                    }, ("frame", "arm", "offset", "max_actions")),
             schema("cancel", "Invalidate the current goals and references. Observe before resuming.", {}),
         ])
+        if len(arms) in (1, 2) and any(s["function"]["name"] == "read_depth" for s in offered):
+            offered.extend(plan_tools(arms))
     return offered
 
 
 def prompt(task, arms):
+    if len(arms) == 2:
+        guidance = (
+            "For tabletop objects use manipulate with explicit pick and place steps. "
+            "Each hand picks a letter from its own wrist. Place on a birdview letter for a fixed target. "
+            "To put an object ON ANOTHER MOVED OBJECT, use that object's original wrist letter as the "
+            "last place region, never the marker. Finish the first pick and place before the next pick. "
+            "For simultaneous moves give both picks before either place."
+        )
+    else:
+        guidance = (
+            "For a pick and placement call inspect_scene first. Select top for low objects, side for tall "
+            "upright ones. Choose container when placing inside a rim, incline for a sloping surface. "
+            "Request detail for thin packages and between for two landmarks. Then use manipulate "
+            "with one pick and one place from the latest overhead sheet. Include a visual cue, a "
+            "different alternative source letter and contrasting feature when similar objects exist. "
+            "Supply between as the two bracketing letters when applicable."
+        )
     return (
         f"Task: {task}\n"
+        f"{guidance}\n"
         "Direct the robot from visible evidence. Decide the order, arms and intended effects. "
         "Choose one tool per turn. Use live letters only. If blocked, inspect or change the strategy. "
         "Use position for a short displacement or act for one bounded world delta on every arm "
@@ -103,11 +125,14 @@ def observation(ctx, meta, images, render):
     ctx.paired_regions, panels = coordinated.index_views(images, ctx.observed_arms)
     front = {"agentview": images["agentview"]} if "agentview" in images else {}
     if not panels and images.get("birdview") and len(ctx.observed_arms) == 1:
-        index = visual_index(images["birdview"], limit=15)
+        index = visual_index(images["birdview"], limit=9 if ctx.requires_between else 15)
         if index:
             ctx.visual_regions, sheet = index
+            spatial = " ".join(f"{k} lies between {a} and {b}."
+                               for k, (a, b) in between_candidates(ctx.visual_regions).items()
+                               if ctx.requires_between)
             panels = [
-                {"type": "text", "text": "Birdview candidates and their crops. Letters expire on motion."},
+                {"type": "text", "text": "Birdview candidates (letter, pixel) and crops. " + spatial},
                 {"type": "image_url", "image_url": {"url": "data:image/png;base64," + sheet}},
             ]
     ctx.log({"type": "adaptive_view", "frame": state.frame, "step": meta["step"],

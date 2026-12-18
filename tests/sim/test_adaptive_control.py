@@ -61,3 +61,68 @@ def test_position_interrupt(monkeypatch, tmp_path, env, task):
     assert [e["actions"] for e in decisions[1:]] == [0, 0, 0]
     assert "Expired" in decisions[1]["stage"] and "Expired" in decisions[-1]["stage"]
     assert decisions[2]["stage"] == "cancelled"
+
+
+def _frame(messages):
+    labels = [b["text"] for m in messages if isinstance(m.get("content"), list)
+              for b in m["content"] if b.get("text", "").startswith("Current frame ")]
+    return int(labels[-1].split()[2].rstrip("."))
+
+
+def _step(op, region, arm="robot0"):
+    return {"op": op, "arm": arm, "region": region}
+
+
+@pytest.mark.parametrize("task", ["t701_sort_pads", "t701_box_on_box"])
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_t701_plan(tmp_path, monkeypatch, task, state):
+    """The model stand-in controls only letter assignments and the order of operations."""
+    stack = task == "t701_box_on_box"
+
+    def script(i, messages, tools):
+        assert i == 0
+        if stack:
+            first, second = (("B", "robot0"), ("C", "robot1"))
+            if state:
+                first, second = second, first
+            steps = [_step("pick", *first), _step("place", "A", first[1]),
+                     _step("pick", *second), _step("place", first[0], second[1])]
+        else:
+            a, b = "BA" if state == 1 else "AB"
+            steps = [_step("pick", "C"), _step("pick", "D", "robot1"),
+                     _step("place", a), _step("place", b, "robot1")]
+        return "manipulate", {"frame": _frame(messages), "steps": steps}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "plan", "t701", task, state, script,
+                                      limit=50 if stack else 40, turns=1)
+    assert run["native_success"] and native["success"], events[-2:]
+    assert next(e for e in events if e["type"] == "program")["dependency"] == stack
+    assert native["scene_gt"]["supported_steps"] >= native["scene_gt"]["required_steps"]
+
+
+@pytest.mark.parametrize("task", ["libero_spatial/0", "libero_object/1", "libero_90/27", "libero_object/7"])
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_libero_plan(tmp_path, monkeypatch, task, state):
+    """Translate the reviewed 19I visual choices into explicit pick and release instructions."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence/19i"
+    choices = json.loads((root / "recorded-choices.json").read_bytes())
+    case = next(c for c in choices if c["task"] == task and c["state"] == state)
+    old = case["prepare_transfer"]
+    move = case["transfer"].copy()
+
+    def script(i, messages, tools):
+        if not i:
+            return "inspect_scene", {"frame": _frame(messages), "grasp": old["grasp"],
+                                     "detail": old.get("inspect_thin", False),
+                                     "support": ("container" if "object" in task else "surface"),
+                                     "between": bool(move.get("between"))}
+        assert i == 1
+        steps = [_step("pick", move.pop("source")), _step("place", move.pop("destination"))]
+        return "manipulate", {"frame": _frame(messages), "steps": steps, **move}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "plan", "libero", task, state, script, turns=2)
+    assert run["native_success"] and native["success"], events[-2:]
+    assert any(e["type"] == "program" for e in events)
+    assert any(e["type"] == "grasp_choice" and e["selected"] == old["grasp"] for e in events)

@@ -511,3 +511,10 @@ Impact. Keep the full front view, annotated panels, current pinch heights, budge
 Decision. Expose an opt-in adaptive driver. The model chooses observable goals or direct synchronized actions. Each local execution has an observation number, deadline and action allowance.
 Why. A repeated simultaneous placement was infeasible. A new strategy must come from the model. Preserving the old camera sheet can also exhaust the next request's reserve.
 Impact. Keep one fresh labeled observation and complete tool exchanges. Expire stale targets and check interruption before each act. Preserve the v1.5 MCP contract, minimal interface and assisted default.
+
+
+## D-085 - Bind the order of manipulation to an explicit choice
+
+Decision. In adaptive mode the model names the hand, source, support and order of each operation. A place can refer back to an object already released. Independent picks can run together.
+Why. A previously feasible pair of destinations can require different sequences. A missing dependency must be resolved before moving either hand.
+Impact. Reuse measured grasp and support skills with per-action feedback. Keep the assisted scheduler and direct delta interface. Check every reference against the current camera sheet.

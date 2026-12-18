@@ -106,3 +106,80 @@ async def test_expired_letter_and_stale_depth(ctx):
     ctx.grounding.generation += 1
     with pytest.raises(adaptive.Interrupted, match="Expired frame"):
         await adaptive.position(ctx, goal(region="X"), None, None)
+
+
+def compile_plan(ctx, order):
+    from driver.program import Program
+
+    ctx.paired_regions = {
+        key: SimpleNamespace(camera=cam) for key, cam in
+        [("A", "birdview"), ("B", "a_eye_in_hand"), ("C", "b_eye_in_hand"), ("D", "birdview")]
+    }
+    return Program.parse(ctx, {"steps": [{"op": op, "arm": arm, "region": tag} for op, arm, tag in order]})
+
+
+def test_moved_region_is_a_dependency_only_after_authorized_release(ctx):
+    first = [("pick", "a", "B"), ("place", "a", "A")]
+    second = [("pick", "b", "C"), ("place", "b", "B")]
+    linked = compile_plan(ctx, first+second)
+    assert linked.dependency and not linked.simultaneous
+    assert linked.schedule() == (("pick", ("a",)), ("place", ("a",)),
+                                  ("pick", ("b",)), ("place", ("b",)))
+    assert linked.pairs(ctx.paired_regions)["b"][1] == ctx.paired_regions["A"]
+    parallel = compile_plan(ctx, [first[0], second[0], first[1], ("place", "b", "D")])
+    assert not parallel.dependency and parallel.simultaneous
+    assert parallel.schedule() == (("pick", ("a", "b")), ("place", ("a", "b")))
+    with pytest.raises(adaptive.Interrupted):
+        compile_plan(ctx, [first[0], second[0], first[1], second[1]])
+
+
+@pytest.mark.parametrize("order", [
+    [("pick", "a", "C"), ("place", "a", "D")],
+    [("pick", "a", "B"), ("place", "b", "A")],
+    [("pick", "a", "B"), ("place", "a", "C")],
+    [("pick", "a", "B"), ("place", "a", "B")],
+    [("place", "a", "A"), ("pick", "a", "B")],
+    [("pick", "a", "B"), ("pick", "b", "C")],
+    [("pick", "a", "B"), ("place", "a", "X")],
+])
+def test_reject_invalid_dependencies_before_act(ctx, order):
+    with pytest.raises(adaptive.Interrupted):
+        compile_plan(ctx, order)
+
+
+async def test_unverified_lift_prevents_transport_and_release(ctx):
+    from driver.skills import Halt, Skills
+
+    seen = []
+
+    def stage(name):
+        async def run(group):
+            seen.append((name, group))
+            if name == "lift":
+                raise Halt("slip")
+        return run
+
+    skills = Skills(*(stage(name) for name in
+                      ("approach", "close", "lift", "carry", "lower", "release", "withdraw")))
+    plan = compile_plan(ctx, [("pick", "a", "B"), ("place", "a", "D")])
+    with pytest.raises(Halt, match="slip"):
+        await skills.perform(plan.schedule())
+    assert seen == [("approach", ("a",)), ("close", ("a",)), ("lift", ("a",))]
+
+
+def test_program_audit_separates_proposal_from_accepted_steps():
+    import json
+
+    from driver.evaluation import selection_audit
+
+    steps = [{"op": "pick", "arm": "x", "region": "F"}, {"op": "place", "arm": "x", "region": "A"}]
+    call = {"name": "manipulate", "arguments": json.dumps({"frame": 1, "steps": steps})}
+    events = [{"type": "assistant", "turn": i, "tool_calls": [call], "usage": {"total_tokens": 39}}
+              for i in (1, 2)]
+    events.append({"type": "program", "turn": 2, "steps": steps, "dependency": False,
+                   "schedule": [["pick", ["x"]], ["place", ["x"]]]})
+    result = selection_audit(events, False)
+    blocked, executed = result["attempts"]
+    assert not blocked["validated"] and blocked["source"] is None
+    assert executed["validated"] and executed["source"] == "F" and executed["destination"] == "A"
+    assert result["tokens_through_request"] == result["tokens_after_request"] == 39

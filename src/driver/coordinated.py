@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from driver.grounding import xyz
+from driver.skills import Halt, Skills
 
 
 @dataclass(frozen=True)
@@ -279,8 +280,9 @@ async def measure_pick(state, src, read):
 async def plan(pairs, proprio, read):
     """Measure the selected regions using only same-frame RGB-D and proprioception."""
     starts, picks, goals, heights = {}, {}, {}, {}
-    a, b = pairs
-    shared = pairs[a][1] == pairs[b][1]
+    a = next(iter(pairs))
+    b = next(reversed(pairs))
+    shared = a != b and pairs[a][1] == pairs[b][1]
     for arm, (src, dest) in pairs.items():
         measured, error = await measure_pick(proprio.get(arm) or {}, src, read)
         if error:
@@ -302,8 +304,15 @@ async def plan(pairs, proprio, read):
             return None, "destination outside local transfer workspace"
         goals[arm][2] += heights[arm] * 0.55 + 0.009
     for start, end in ((starts, picks), (picks, goals)):
-        if separate((start[a], end[a]), (start[b], end[b])) < 0.14:
+        if a != b and separate((start[a], end[a]), (start[b], end[b])) < 0.14:
             return None, "crossing or closely spaced paths"
+        if a == b:
+            for arm, state in proprio.items():
+                if arm == a:
+                    continue
+                idle = xyz(state.get("ee_pos"))
+                if not idle or separate((start[a], end[a]), (idle, idle)) < 0.14:
+                    return None, "insufficient idle arm clearance"
     clearance = max(max(picks[k][2], goals[k][2]) + heights[k] + 0.035 for k in pairs)
     above = {arm: [*p[:2], clearance] for arm, p in picks.items()}
     carry = {arm: [*p[:2], clearance] for arm, p in goals.items()}
@@ -317,7 +326,7 @@ def stalled_approach(pos, target, previous, tolerance):
             and math.dist(pos, previous) < tolerance / 2)
 
 
-async def execute(pairs, waypoints, ground, act, log, read):
+async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None):
     """Stop both hands together on rejection, loss of grip, stall or termination."""
     arms = tuple(pairs)
     closed = {}
@@ -363,61 +372,85 @@ async def execute(pairs, waypoints, ground, act, log, read):
     async def surfaces():
         return {arm: await wrist_surface(src, ground, read) for arm, (src, _) in pairs.items()}
 
-    for phase, step in (("align", 0.04), ("descend", 0.03)):
-        if issue := await travel(phase, 0.0, step):
-            return f"{phase}: {issue}"
-    # Allow a skewed object to settle between the jaws. Stable grasps still
-    # need only three commands, with a bounded six additional holds.
-    for tick in range(1, 10):
-        result, done = await act({"arms": {arm: {"gripper": 1.0} for arm in arms}}, "close")
-        if done or result["outcome"] == "rejected":
-            return "close interrupted"
-        previous, closed = closed, {arm: closure(result, arm) for arm in arms}
-        if tick >= 3 and None in closed.values():
-            return "empty or blocked grasp"
-        if tick >= 3 and all(previous[k] is not None and abs(closed[k] - previous[k]) <= 0.01
-                             for k in arms):
-            break
-    else:
-        return "grip did not settle"
-    origin = ground.positions
-    before = await surfaces()
-    if not all(before.values()):
-        return "grasp unconfirmed"
-    if issue := await travel("lift", 1.0, 0.04):
-        return f"lift: {issue}"
-    after = await surfaces()
-    checks = {}
-    for arm in arms:
-        checks[arm] = {
-            "lift_m": round(ground.positions[arm][2] - origin[arm][2], 4),
-            "surface_lift_m": round(after[arm][2] - before[arm][2], 4) if after[arm] else None,
-            "wrist_match": supported_lift(before[arm], after[arm], origin[arm], ground.positions[arm]),
-            "closure": closed[arm],
-            "close_actions": tick,
-        }
-    log(checks)
-    if any(c["lift_m"] < 0.025 or not c["wrist_match"] for c in checks.values()):
-        return "lift unconfirmed"
-    for phase, step in (("transport", 0.04), ("lower", 0.03)):
-        if issue := await travel(phase, 1.0, step):
-            return f"{phase}: {issue}"
-    for _ in range(2):
-        result, done = await act({"arms": {arm: {"gripper": 0.0} for arm in arms}}, "release")
-        if result["outcome"] == "rejected":
-            return "release rejected"
-        if both_open(result, arms):
-            # A falling object can take several control periods to reach its support.
-            # Hold the current pose and preserve the open command. Never act after termination.
-            for _ in range(4):
-                if done:
-                    break
-                result, done = await act({"arms": {arm: {} for arm in arms}}, "settle")
-                if result["outcome"] == "rejected":
-                    return "settling interrupted"
-                if not both_open(result, arms):
-                    return "release unconfirmed"
-            return "hands opened" if done else "placement unconfirmed"
-        if done:
-            break
-    return "release unconfirmed"
+    tick = 0
+    done = False
+
+    async def approach(group):
+        if group != arms:
+            raise Halt("invalid hand group")
+        for phase, step in (("align", 0.04), ("descend", 0.03)):
+            if issue := await travel(phase, 0.0, step):
+                raise Halt(f"{phase}: {issue}")
+
+    async def close(group):
+        nonlocal closed, tick
+        for tick in range(1, 10):
+            result, ended = await act({"arms": {arm: {"gripper": 1.0} for arm in group}}, "close")
+            if ended or result["outcome"] == "rejected":
+                raise Halt("close interrupted")
+            previous, closed = closed, {arm: closure(result, arm) for arm in group}
+            if tick >= 3 and None in closed.values():
+                raise Halt("empty or blocked grasp")
+            if tick >= 3 and all(previous[k] is not None and abs(closed[k] - previous[k]) <= 0.01
+                                 for k in group):
+                return
+        raise Halt("grip did not settle")
+
+    async def lift(group):
+        origin = ground.positions
+        before = await surfaces()
+        if not all(before.values()):
+            raise Halt("grasp unconfirmed")
+        if issue := await travel("lift", 1.0, 0.04):
+            raise Halt(f"lift: {issue}")
+        after = await surfaces()
+        checks = {}
+        for arm in group:
+            checks[arm] = {
+                "lift_m": round(ground.positions[arm][2] - origin[arm][2], 4),
+                "surface_lift_m": round(after[arm][2] - before[arm][2], 4) if after[arm] else None,
+                "wrist_match": supported_lift(before[arm], after[arm], origin[arm], ground.positions[arm]),
+                "closure": closed[arm],
+                "close_actions": tick,
+            }
+        log(checks)
+        if any(c["lift_m"] < 0.025 or not c["wrist_match"] for c in checks.values()):
+            raise Halt("lift unconfirmed")
+
+    async def carry(group):
+        if issue := await travel("transport", 1.0, 0.04):
+            raise Halt(f"transport: {issue}")
+
+    async def lower(group):
+        if issue := await travel("lower", 1.0, 0.03):
+            raise Halt(f"lower: {issue}")
+
+    async def release(group):
+        nonlocal done
+        for _ in range(2):
+            result, done = await act({"arms": {arm: {"gripper": 0.0} for arm in group}}, "release")
+            if result["outcome"] == "rejected":
+                raise Halt("release rejected")
+            if both_open(result, group):
+                return
+            if done:
+                break
+        raise Halt("release unconfirmed")
+
+    async def settle(group):
+        nonlocal done
+        for _ in range(4):
+            if done:
+                break
+            result, done = await act({"arms": {arm: {} for arm in group}}, "settle")
+            if result["outcome"] == "rejected":
+                raise Halt("settling interrupted")
+            if not both_open(result, group):
+                raise Halt("release unconfirmed")
+
+    motions = Skills(approach, close, lift, carry, lower, release, settle)
+    try:
+        await motions.perform(schedule if schedule is not None else (("pick", arms), ("place", arms)))
+    except Halt as error:
+        return str(error)
+    return "hands opened" if done else "placement unconfirmed"
