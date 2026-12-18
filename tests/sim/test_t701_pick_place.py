@@ -641,3 +641,46 @@ def test_fixed_sort_controls(tmp_path, state, shift):
         (tmp_path / "verdict.json").write_text(json.dumps(verdict, indent=2), encoding="utf-8")
     finally:
         bundle.backend.close()
+
+
+@pytest.mark.parametrize("side", [0, 1])
+def test_t701_selective_evaluator_rejects_restored_disturbance(tmp_path, side):
+    """No driver. Counterexamples exercise both sides without opening a test instruction."""
+    mj = pytest.importorskip("mujoco")
+    if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
+        pytest.skip("T701 simulator or assets unavailable")
+    (tmp_path / "environments").mkdir()
+    (tmp_path / "tasks").mkdir()
+    (tmp_path / "environments/t701.yaml").write_bytes(_CONFIG.read_bytes())
+    config = yaml.safe_load((DEFAULT_CONFIG_ROOT / "tasks/t701_sort_pads.yaml").read_bytes())
+    config.update(task="test", description="Scorer fixture", signal={
+        "layouts": [[0, 0], [0, 1]], "center_xy": [0.36, 0], "radius_m": 0.021, "match": True,
+    })
+    (tmp_path / "tasks/test.yaml").write_text(yaml.safe_dump(config))
+    sim = load_episode("t701", "test", seed=47, init_state_index=side, config_root=tmp_path).backend
+    try:
+        m, d = sim._model, sim._data
+        assert m.geom("signal").rgba[:3] == pytest.approx(sim._pad_colors[side])
+        assert not sim.ended() and "selective" not in sim.status()
+        target = (sim._target_r, sim._target_l)[side]
+        adr, idle = (sim._cube_r_qadr, sim._cube_l_qadr)[::1 if side == 0 else -1]
+        d.qpos[adr:adr+3] = target + [0, 0, 0.01999]
+        d.qpos[adr+3:adr+7] = [1, 0, 0, 0]
+        d.qvel[:] = 0
+        sim._supported_steps = sim._rest_steps
+        assert not sim.ended()
+        sim._lifted = {sim._pad_pairs[side][0]}
+        assert sim.ended()
+        sim._lifted.add(sim._pad_pairs[1-side][0])
+        assert not sim.ended()
+        sim._lifted = {sim._pad_pairs[side][0]}
+        before = sim.result()["scene_gt"]["selective"]["protected"]
+        assert sim.ended() and sim.result()["scene_gt"]["selective"]["protected"] == before
+        d.qpos[idle] += 0.01
+        assert not sim.ended() and sim._protected.violation is None
+        sim._protected.update(d, sim._robot_geom_ids, 750)
+        d.qpos[idle] -= 0.01
+        assert not sim.ended()
+        assert sim.result()["scene_gt"]["selective"]["protected"]["first_violation_step"] == 750
+    finally:
+        sim.close()

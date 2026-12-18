@@ -35,6 +35,7 @@ from environments.backend import (
     ObservationProfile,
 )
 from environments.t701.disturbance import PadMotion
+from environments.t701.signal import Protection, Signal
 from environments.t701.stack import StackJudge, StackLayout
 from recording.frames import depth_to_rgb
 
@@ -259,7 +260,11 @@ class T701Backend(EpisodeBackend):
         )
         index = int(task_cfg.get("init_state_index", 0))
         self._stack = StackLayout.load(task_cfg["stack"], index) if "stack" in task_cfg else None
-        scene = index
+        self._signal = Signal.load(task_cfg["signal"], index) if "signal" in task_cfg else None
+        if self._signal and ("matching_pad_colors_rgb" not in task_cfg or "pad_motion" in task_cfg
+                             or self._stack):
+            raise ConfigError("A signal requires separate stationary matching pads")
+        scene = self._signal.scene if self._signal else index
         if self._stack:
             if "matching_pad_colors_rgb" in task_cfg:
                 raise ConfigError("Stacking and separate matching pads are mutually exclusive")
@@ -285,7 +290,7 @@ class T701Backend(EpisodeBackend):
         self._target_l = np.asarray(
             task_cfg.get("target_left", [0.25, 0.105, 0.003]), dtype=float
         )
-        self._pad_colors = _matching_colors(task_cfg, index)
+        self._pad_colors = _matching_colors(task_cfg, scene)
         self._sizes, self._yaw = _parcel_geometry(task_cfg, index)
         if "parcel_dimensions_m" in task_cfg:
             self._cube_r_init[2], self._cube_l_init[2] = self._sizes[:, 2]
@@ -295,6 +300,10 @@ class T701Backend(EpisodeBackend):
                     raise ConfigError("Each pad requires a finite center and positive surface height")
             if np.max(np.abs(self._target_r[:2] - self._target_l[:2])) < 2 * _PAD_HALF_SIZE_M:
                 raise ConfigError("Matching pads must be separate")
+            if self._signal:
+                self._signal.check_clearance([self._target_r, self._target_l], _PAD_HALF_SIZE_M)
+                self._signal.check_clearance([self._cube_r_init, self._cube_l_init],
+                                             float(np.max(np.linalg.norm(self._sizes[:, :2], axis=1))))
 
         self._disturbance = None
         if "pad_motion" in task_cfg:
@@ -608,6 +617,14 @@ class T701Backend(EpisodeBackend):
                 pad.pos = [0, 0, xyz[2] / 2] if self._disturbance else [xyz[0], xyz[1], xyz[2] / 2]
                 pad.rgba = [*color, 1.0]
                 pad.friction = [1.2, 0.02, 0.002]
+            if self._signal:
+                light = wb.add_geom()
+                light.name = "signal"
+                light.type = mj.mjtGeom.mjGEOM_CYLINDER
+                light.pos = [*self._signal.center, 0.0005]
+                light.size = [self._signal.radius, 0.0005, 0]
+                light.rgba = [*colors[self._signal.cue], 1.0]
+                light.contype = light.conaffinity = 0
 
         for size, (bname, jname, gname, init_pos, color) in zip(self._sizes, (
             ("cube_right", "cube_right_free", "cube_right_geom", self._cube_r_init, colors[0]),
@@ -708,6 +725,11 @@ class T701Backend(EpisodeBackend):
             self._apply_ctrl_and_bias(q_goals, grip_opens)
             mj.mj_step(m, d)
         self._native_steps = 0
+        self._protected = None
+        if self._signal:
+            mj.mj_forward(m, d)
+            geom = self._pad_pairs[1-self._signal.active][0]
+            self._protected = Protection(geom, d.geom_xpos[geom].copy())
 
     def _apply_ctrl_and_bias(
         self, q_goals: Mapping[str, np.ndarray], grip_opens: Mapping[str, float]
@@ -1055,6 +1077,9 @@ class T701Backend(EpisodeBackend):
             if self._judge:
                 self._judge.tick(self._data, self._hands_open(), self._native_steps + 1)
             if self._pad_pairs:
+                if self._protected:
+                    # mj_step contacts describe the pre-integration configuration.
+                    self._protected.update(self._data, self._robot_geom_ids, self._native_steps)
                 for cube, _, _ in self._pad_pairs:
                     if self._data.geom_xpos[cube, 2] >= self._model.geom_size[cube, 2] + 0.025:
                         self._lifted.add(cube)
@@ -1074,6 +1099,8 @@ class T701Backend(EpisodeBackend):
                 self._last_live_t = time.monotonic()
 
         self._mj.mj_forward(self._model, self._data)
+        if self._protected:
+            self._protected.update(self._data, self._robot_geom_ids, self._native_steps)
         arms_fb: dict[str, ArmFeedback] = {}
         all_ok = True
         for arm_id, arm in self._arms.items():
@@ -1106,14 +1133,22 @@ class T701Backend(EpisodeBackend):
 
     def _resting_on_pads(self) -> bool:
         """Independent simulator evaluation. No goal positions are sent to the policy."""
-        if len(self._lifted) != 2 or not self._hands_open():
+        pairs = self._pad_pairs
+        if self._signal:
+            if self._protected.violation is not None or not self._protected.clear(
+                self._data, self._robot_geom_ids
+            ):
+                return False
+            pairs = [self._pad_pairs[self._signal.active]]
+        if self._lifted != {cube for cube, _, _ in pairs} or not self._hands_open():
             return False
         m, d = self._model, self._data
         contacts = {tuple(sorted((int(c.geom1), int(c.geom2)))) for c in d.contact if c.dist <= 0}
-        for cube, pad, dof in self._pad_pairs:
+        for cube, pad, dof in pairs:
             if tuple(sorted((cube, pad))) not in contacts:
                 return False
-            if any(tuple(sorted((cube, finger))) in contacts for finger in self._touching_map):
+            robot = self._robot_geom_ids if self._signal else self._touching_map
+            if any(tuple(sorted((cube, link))) in contacts for link in robot):
                 return False
             # Project the rotated box onto the two horizontal pad axes.
             footprint = np.abs(d.geom_xmat[cube].reshape(3, 3)[:2]) @ m.geom_size[cube]
@@ -1163,6 +1198,12 @@ class T701Backend(EpisodeBackend):
         }
         if self._disturbance:
             out["scene_gt"]["pad_motion"] = self._disturbance.report(self._native_steps)
+        if self._signal:
+            out["scene_gt"]["selective"] = {
+                "cue_side": ["right", "left"][self._signal.cue],
+                "required_side": ["right", "left"][self._signal.active],
+                "protected": self._protected.report(),
+            }
         if self._judge:
             out["scene_gt"].update(self._judge.result())
         elif self._pad_pairs:

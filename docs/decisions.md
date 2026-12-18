@@ -539,3 +539,10 @@ Impact. Reproject the expected top into a live wrist view. Require separate obse
 Decision. Offer an inspection or the eligible visual plans at an ordinary goal boundary. Keep the full operation editor and direct deltas available through take_control. When a destination moves after lifting, require a new model choice with fresh support letters.
 Why. Unrestricted repeated inspection consumed the reply allowance. One interrupted grasp can remain valid even though its destination is stale.
 Impact. Derive alternatives from labeled camera regions without task keywords. Reject stale or repeated proposals. Validate the new route and grip, then resume only the authorized place sequence. Log measured and revised goals separately.
+
+
+## D-089 - Evaluate selective handling without exposing the answer
+
+Decision. Add an optional visual cue and an independent no-contact check to stationary two-pad simulations. A layout specifies scene geometry and cue separately. Only the evaluator receives the rule, target side and ground-truth contact history.
+Why. An unchanged two-object plan can satisfy ordinary sorting. Changing only the cue must change which hand acts, with the other object protected throughout the episode.
+Impact. The selected cube must lift, contact the matching pad, fit completely and settle after release. Robot contact with the protected cube or displacement beyond 5 mm irreversibly fails the trial. This is an authored transfer challenge, separate from external benchmark coverage. No change to the v1.5 control contract.
