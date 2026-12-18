@@ -796,10 +796,25 @@ async def test_off_center_depth_window_suggests_wall_contact(tmp_path, use_index
 @pytest.mark.parametrize("state", [0, 1, 2])
 @pytest.mark.parametrize("task", [
     "libero_object/1", "libero_object/4", "libero_object/2", "libero_object/3",
-    "libero_90/27", "libero_spatial/0",
+    "libero_90/27", "libero_spatial/0", "libero_object/5",
 ])
 async def test_indexed_transfer(tmp_path, state, task):
     """Scripted RGB candidate choices for development, never sent to the live policy."""
+    side = task not in ("libero_object/1", "libero_spatial/0")
+    await _indexed_transfer(tmp_path, state, task, side)
+
+
+async def test_indexed_transfer_top_suggestion(tmp_path):
+    """Reproduce the second preparation path on the same exposed state."""
+    await _indexed_transfer(tmp_path, 0, "libero_object/5", False)
+
+
+async def test_indexed_transfer_clipped_rim(tmp_path):
+    """A cropped destination must be recovered at the original aim."""
+    await _indexed_transfer(tmp_path, 0, "libero_object/5", False, clip_rim=True)
+
+
+async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False):
     from driver import llm_agent as driver
 
     args = _server_args(tmp_path / "floor") + ["--depth-images", "--max-model-actions", "40"]
@@ -808,7 +823,8 @@ async def test_indexed_transfer(tmp_path, state, task):
     async with stdio_client(server_parameters(args)) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
-            ctx = driver._DriverContext(session, [], lambda _: None)
+            events = []
+            ctx = driver._DriverContext(session, [], events.append)
             ctx.assisted = True
             ctx.requires_container = task.startswith("libero_object/")
             ctx.requires_between = task == "libero_spatial/0"
@@ -830,18 +846,18 @@ async def test_indexed_transfer(tmp_path, state, task):
 
             check_budget()
             ctx.turns = 1
+            suggestion = {"grasp": "side" if side else "top", "inclined": task == "libero_90/27"}
+            if task == "libero_object/1":
+                suggestion["inspect_thin"] = True
             ctx.messages.append({"role": "assistant", "tool_calls": [{
                 "id": "plan", "type": "function", "function": {
-                    "name": "prepare_transfer", "arguments": '{"grasp":"side","inclined":false}'
+                    "name": "prepare_transfer", "arguments": json.dumps(suggestion)
                 }
             }]})
-            side = task in ("libero_90/27", "libero_object/4", "libero_object/2", "libero_object/3")
-            await driver._prepare_transfer(
-                ctx, "plan", {"grasp": "side" if side else "top", "inclined": task == "libero_90/27"}
-            )
+            await driver._prepare_transfer(ctx, "plan", suggestion)
             check_budget()
             assert sum(m.get("tool_call_id") == "plan" for m in ctx.messages) == 1
-            if side and ctx.requires_container:
+            if (side or task == "libero_object/5") and ctx.requires_container:
                 assert ctx.messages[-1]["content"][-2]["text"].startswith("Front crops"), ctx.visibility
             if side:
                 assert any(m["shape"] == "tall" for m in ctx.measured_candidates.values()), (
@@ -871,7 +887,7 @@ async def test_indexed_transfer(tmp_path, state, task):
                     "destination": nearest(*dst),
                     "inclined": task == "libero_90/27",
                 }
-            if side and ctx.requires_container:
+            if (side or task == "libero_object/5") and ctx.requires_container:
                 assert ctx.visibility.get(request["source"]) == "visible", (request, ctx.visibility)
                 assert ctx.measured_candidates[request["destination"]]["shape"] == "raised ring"
             if task == "libero_object/1":
@@ -880,7 +896,19 @@ async def test_indexed_transfer(tmp_path, state, task):
             rivals = driver._competitors(ctx, request["source"], request["destination"])
             if rivals:
                 request.update(cue="fixture target", alternative=rivals[0], contrast="fixture distractor")
+            if clip_rim:
+                box = ctx.visual_regions[request["destination"]]
+                u, v = (box["x0"] + box["x1"]) // 2, (box["y0"] + box["y1"]) // 2
+                ctx.visual_regions[request["destination"]] = dict(x0=u-2, y0=v-2, x1=u+2, y1=v+2)
             await driver._handle_transfer(ctx, "move", request)
             status = json_text(await session.call_tool("status", {}))
             report = next(m["content"] for m in reversed(ctx.messages) if m["role"] == "tool")
-            assert status["backend"]["success"], report
+            choices = [e for e in events if e["type"] == "grasp_choice"]
+            assert status["backend"]["success"], (report, choices, request)
+            if clip_rim:
+                assert ctx.recovery.events["rim_check"] == 1
+            assert len(choices) == 1 and choices[0]["source"] == request["source"]
+            assert choices[0]["jaw_travel_m"] > 0
+            if task == "libero_object/5":
+                assert choices[0]["suggested"] == suggestion["grasp"]
+                assert choices[0]["selected"] == "top", choices

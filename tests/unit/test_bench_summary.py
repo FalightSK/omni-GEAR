@@ -150,12 +150,14 @@ def test_review_is_offline_and_costs_split_at_selection():
         {"type": "assistant", "turn": 1, "usage": {"total_tokens": 5}, "tool_calls": [
             {"name": "transfer", "arguments": json.dumps({"source": "C", "destination": "A"})}
         ]},
+        {"type": "grasp_choice", "suggested": "side", "selected": "top"},
         {"type": "act_result", "phase": "release"},
         {"type": "assistant", "turn": 2, "usage": {"total_tokens": 7}},
     ]
     assert selection_audit(events, False)["selection_review"] == "unknown"
     audit = selection_audit(events, False, review={"pair": ["C", "A"], "assessment": "wrong_source"})
     assert audit["selection_review"] == "wrong_source"
+    assert audit["attempts"][0]["grasp"]["selected"] == "top"
     assert audit["tokens_through_request"] == 5 and audit["tokens_after_request"] == 7
     assert audit["actions_before_request"] == audit["actions_from_request"] == audit["release_actions"] == 1
 

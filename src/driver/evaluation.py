@@ -38,6 +38,10 @@ def selection_audit(events, success, cameras=(), review=None):
                     "candidates": prepared.get("current_candidates", {}),
                     "visibility": prepared.get("visibility", {}),
                 })
+        elif kind == "grasp_choice" and attempts:
+            attempts[-1]["grasp"] = {k: e.get(k) for k in (
+                "suggested", "selected", "scores", "height_m", "width_m", "jaw_travel_m"
+            )}
         elif kind == "transfer_result" and attempts:
             attempts[-1]["stage"] = e["stage"]
         elif kind == "act_result" and e.get("outcome") != "rejected":

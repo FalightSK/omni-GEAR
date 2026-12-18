@@ -91,3 +91,31 @@ class Recovery:
         if self.token_headroom is not None and self.token_headroom <= 0:
             advice += " Another model request may not fit."
         return {"reason": reason, "next": advice, "actions_left": self.remaining}
+
+
+def grasp_scores(hint, jaw_travel, neighbors):
+    """Rank existing approaches to ONE target. Sparse widths are lower bounds.
+
+    The open hand closes along Y. Pitching about Y leaves the closing axis
+    unchanged, so an oversized patch cannot be rescued by changing pitch.
+    Neighbor offsets are in the target frame, aligned with the world axes.
+    """
+    height = hint.get("height_span_m", 0)
+    if not 0.012 <= height < 0.25 or "pinch_z" not in hint:
+        return {}
+    if hint.get("concave_rim"):
+        return {"top": 1.0} if hint.get("contact_xyz") else {}
+    width = hint.get("span_y_m")
+    if width and jaw_travel is not None and width >= jaw_travel:
+        return {}
+    # A short body favors vertical entry. Greater aspect ratio favors a
+    # lower side contact, unless another patch occupies the staging path.
+    aspect = height / max(width or 0.05, 0.04)
+    score = {"top": 1.0}
+    if "mid_z" in hint and height * 0.58 >= 0.035:
+        corridor = max(0.035, (jaw_travel or 0) / 2)
+        blocked = any(-0.09 <= dx < 0 and abs(dy) < corridor and h >= height * 0.58
+                      for dx, dy, h in neighbors)
+        if not blocked:
+            score["side"] = round(0.65 * height / 0.10 + 0.35 * aspect / 2, 4)
+    return score

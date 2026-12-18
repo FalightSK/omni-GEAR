@@ -5,7 +5,7 @@ import json
 import pytest
 
 from driver import llm_agent as driver
-from driver.recovery import Recovery
+from driver.recovery import Recovery, grasp_scores
 
 pytestmark = pytest.mark.unit
 
@@ -125,3 +125,55 @@ def test_selection_evidence_follows_competitors_after_relabelling():
     assert driver._identity_issue(ctx, "Y", "C", dict(args, uncertain=True))
     ctx.requires_between = True
     assert not driver._identity_issue(ctx, "Y", "C", {})
+
+
+def test_grasp_scoring_uses_width_clearance_and_jaw_travel():
+    hint = dict(height_span_m=0.0797, pinch_z=0.06, mid_z=0.045, span_y_m=0.052)
+    scores = grasp_scores(hint, 0.08, [])
+    assert scores["top"] > scores["side"]
+    for height in (0.099, 0.101):
+        narrow = dict(hint, height_span_m=height, span_y_m=0.035)
+        scores = grasp_scores(narrow, 0.08, [])
+        assert scores["side"] > scores["top"]
+        assert set(grasp_scores(narrow, 0.08, [(-0.05, 0, 0.12)])) == {"top"}
+        assert not grasp_scores(narrow, 0.03, [])
+    assert not grasp_scores({}, None, [])
+    assert set(grasp_scores(dict(hint, height_span_m=0.02), None, [])) == {"top"}
+
+
+def test_wider_probe_cannot_redirect_to_a_neighbor():
+    original = {"center_3d": [0, 0, 0]}
+    wider = {"outcome": "completed", "surface": {"state": "measured"},
+             "raised_ring": {"center_xy": [0.01, 0], "radius_m": 0.05}}
+    assert driver._same_container(original, wider)
+    assert not driver._same_container(original, dict(wider, warning="occluded"))
+    wider["raised_ring"]["center_xy"][0] = 0.08
+    assert not driver._same_container(original, wider)
+
+
+async def test_missing_rim_gets_one_concentric_check_then_stops(monkeypatch):
+    import base64
+    import io
+
+    from PIL import Image
+
+    ctx = context()
+    ctx.grasp_plan = "top"
+    ctx.requires_container = True
+    ctx.recovery.depth_left = 6
+    ctx.visual_regions = {"A": {}, "B": dict(x0=20, y0=21, x1=28, y1=29)}
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64)).save(buf, format="PNG")
+    ctx.grounding.images["birdview"] = base64.b64encode(buf.getvalue()).decode()
+    calls = []
+
+    async def read(ctx, call_id, args):
+        calls.append(args)
+        data = {"outcome": "completed", "surface": {"state": "measured"}, "center_3d": [0, 0, 0]}
+        ctx.messages.append({"role": "tool", "content": json.dumps(data)})
+        return False
+
+    monkeypatch.setattr(driver, "_handle_read_depth", read)
+    assert await driver._handle_transfer(ctx, "attempt", {"source": "A", "destination": "B"})
+    assert len(calls) == 3 and calls[-1]["region"] == dict(x0=9, x1=39, y0=10, y1=40)
+    assert ctx.recovery.stop_reason == "unverified_container" and not ctx.actions

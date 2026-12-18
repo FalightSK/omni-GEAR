@@ -152,3 +152,11 @@ Use `libero_object/5` first. The frozen launch below fixes the WSL rendering env
 ```bash
 export MUJOCO_GL=egl LIBERO_CONFIG_PATH=~/.libero MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12 PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1; ~/miniconda3/envs/libero/bin/python -m cli.main bench --env libero --tasks libero_object/5,libero_spatial/0,libero_object/1,libero_90/27 --require-streak --verify-sol --legs 3 --model gpt-6-luna --policy assisted --seed 0 --init-state-index 0 --max-model-actions 40 --max-wall-seconds 180 --depth-images --out-root outputs/gate19a_01
 ```
+
+## Step 19B offline transfer checks
+
+Run `bash scripts/wsl_sim_depth_test.sh -k indexed_transfer` in WSL. Scripted letters come from test-only image locations. The fixture requests a wrist label view on the thin-package task. It checks the first two request reserves for both models, the selected source, the actual approach on short cylinders and the native result.
+
+Both suggestions on the exposed tomato sauce state must retain the source and choose a top grasp. A separate test clips the basket depth patch to 5 by 5 pixels. One centered expansion may confirm the rim. An unrelated rim, conflicting measurement or unresolved depth must never authorize a pickup. Unit tests cover negative cases.
+
+For live evidence, `pai summarize RUN_DIR` includes the suggested and selected approaches, their scores and geometry in the selection audit when available. The width estimate covers visible foreground and jaw travel is a joint displacement estimate. Neither proves collision-free clearance. Other backends may omit those measurements.

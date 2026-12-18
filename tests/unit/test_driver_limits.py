@@ -264,7 +264,7 @@ def test_short_selection_prompt_is_temporary_and_keeps_latest_view():
     assert driver._selection_context(ctx,"move item",messages,[])[0] == messages
 
 
-async def test_preparation_stops_shape_mismatch_before_actuation():
+async def test_preparation_checks_identity_across_shapes_before_actuation():
     ctx = driver._DriverContext(None, [], lambda _: None, tool_names=("transfer","prepare_transfer"))
     ctx.visual_regions = {"A":{}, "B":{}, "C":{}}
     tools = [{"function":{"name":k}} for k in ("prepare_transfer","transfer","read_depth")]
@@ -274,7 +274,10 @@ async def test_preparation_stops_shape_mismatch_before_actuation():
     ctx.grasp_plan = "side"
     ctx.measured_candidates = {"A":{"shape":"low"},"B":{"shape":"tall"}}
     await driver._handle_transfer(ctx,"reject",{"source":"A","destination":"C"})
-    assert "tall candidates" in ctx.messages[-1]["content"]
+    assert "visible cue" in ctx.messages[-1]["content"]
+    assert driver._identity_issue(ctx, "A", "C", {
+        "cue": "silver lid", "alternative": "B", "contrast": "brown bottle"
+    }) is None
     assert ctx.actions == 0
 
 

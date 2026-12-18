@@ -21,10 +21,18 @@ Both clients finished honestly after a rejected request. Each used 30 native ste
 
 Both runs used the same system prompt digest, front resolution 512 and overhead and wrist resolution 256. The selected views differed. These two attempts cannot rank the models. Offline replay matched all six actions with zero position or gripper error, no contact differences and maximum rotation error below 0.000003 degrees. Replay verifies motion only.
 
-## Next offline work
+## Offline work proposed after the failure
 
 1. Reproduce both preparation paths on this now-exposed task. Require a measured container and a current source view before offering transfer. Refresh an incomplete view once within budget.
 2. Evaluate grasp feasibility independently of semantic identity. Test short cylinders, flat packages and tall distractors around the height boundary. Preserve the selected physical target through any change in grasp strategy.
 3. Recheck the 18 scripted placements and all negative controls. Reserve another unseen task before a new authorized gate. The new T701 task remains pending.
 
 Ruff passed. The fast gate passed 180 tests. Across targeted runs 43 LIBERO checks passed, including the cream cheese regression after the preview fix, and three existing T701 tests passed. Scripted source coverage does not independently validate every distractor association.
+
+## Step 19B follow-up
+
+[Step 19B offline checks](testing.md#step-19b-offline-transfer-checks) passed all 21 scripted placements across seven tasks, plus two additional tests on the original failed state. Autonomous selection remains unverified on this revision.
+
+With scripted choices the robot used a top grasp on all three tomato sauce states. On state 0 it succeeded with both initial suggestions and recovered from an artificially cropped basket with one wider depth check. During development a wrist preview aimed at a distractor consumed the remaining action margin. A separate thin-package option now requests that view. The test supplies this option for cream cheese. All transfers retained the 40-action ceiling.
+
+Across targeted runs Ruff passed, 183 unit/mock tests passed, 48 LIBERO tests passed and 3 T701 baseline tests passed. These include 21 distinct scripted task/state pairs, 2 additional transfer scenarios and 25 other LIBERO tests. No new inference was purchased. A new supervised budget decision is needed before a complete 12-plus-one evaluation.

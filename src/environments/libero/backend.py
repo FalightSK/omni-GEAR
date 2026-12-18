@@ -514,6 +514,7 @@ class LiberoBackend:
             "gripper_ratio": round(
                 _gripper_ratio(obs["robot0_gripper_qpos"][0], self._max_open), 6
             ),
+            "jaw_travel_m": round(float(np.ptp(obs["robot0_gripper_qpos"])), 6),
             "tilt_deg": _tilt_deg(np.asarray(obs["robot0_eef_quat"], dtype=float)),
             "tilt_axis_deg": _tilt_axis_deg(np.asarray(obs["robot0_eef_quat"], dtype=float)),
         }
@@ -682,6 +683,7 @@ class LiberoBackend:
                 result["raised_ring"] = ring
         if fg_center_3d is not None:
             result["fg_center_3d"] = fg_center_3d
+            result["fg_span_xy_m"] = [round(float(v), 5) for v in np.ptp(pw_f[:2, fg_mask], axis=1)]
         if fg_is_solid is not None:
             result["fg_is_solid"] = fg_is_solid
         if full_min_z is not None:

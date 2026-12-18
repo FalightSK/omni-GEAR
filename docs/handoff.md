@@ -4,7 +4,7 @@ Start with the [Step 19A plan](plan.md#step-19a-unseen-task-failure-analysis), [
 
 ## Resume point
 
-[Step 19A verification](verification-19a.md) failed on tomato sauce to basket. Luna and the single SOL diagnostic each scored 0/1 before grasping. The sample tasks were skipped under the stop rule. Retire `libero_object/5`. Use the report for offline follow-up.
+[Step 19A verification](verification-19a.md) failed on tomato sauce to basket. Luna and the single SOL diagnostic each scored 0/1 before grasping. The sample tasks were skipped under the stop rule. Retire `libero_object/5`. [Step 19B offline checks](testing.md#step-19b-offline-transfer-checks) passed all 21 scripted placements across seven tasks, plus two additional tests on the original failed state. Autonomous selection remains unverified on this revision. Next, reserve a new holdout and obtain approval for a complete gate before launching paid verification.
 
 - Sample streaks passed on separate revisions. The native wine predicate can terminate before release.
 - Holdouts `libero_object/4`, `libero_object/2` and `libero_object/3` are now exposed. Exclude them from fresh holdout selection.

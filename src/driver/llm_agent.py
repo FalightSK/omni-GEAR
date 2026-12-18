@@ -50,7 +50,7 @@ from driver.grounding import (
     front_visibility,
     visual_index,
 )
-from driver.recovery import Recovery
+from driver.recovery import Recovery, grasp_scores
 from driver.replay import json_text, server_parameters
 from session.reference import format_reference_text
 
@@ -279,7 +279,7 @@ def _tool_schemas(tool_list: Any, *, macros: bool = True, grounding: bool = True
                     "type": "function",
                     "function": {
                         "name": "prepare_transfer",
-                        "description": "Side moves aside. Top may move to inspect thin objects.",
+                        "description": "Survey the scene. The grasp suggestion is advisory.",
                         "parameters": {
                             "type": "object",
                             "properties": {
@@ -287,6 +287,10 @@ def _tool_schemas(tool_list: Any, *, macros: bool = True, grounding: bool = True
                                     "type": "string",
                                     "enum": ["side", "top", "manual"],
                                     "description": "Side for tall items, top for low items.",
+                                },
+                                "inspect_thin": {
+                                    "type": "boolean",
+                                    "description": "Request a wrist label view for a flat thin target.",
                                 },
                                 "inclined": {
                                     "type": "boolean",
@@ -766,6 +770,8 @@ class _DriverContext:
     current_tilt_deg: float = 0.0
     current_floor_z: float | None = None
     current_gripper_ratio: float | None = None
+    jaw_travel: float | None = None
+    candidate_xy: dict = field(default_factory=dict)
     last_close: dict[str, Any] | None = None
     holding_likely: bool = False
     last_act_observation: dict[str, Any] = field(default_factory=dict)
@@ -1088,6 +1094,7 @@ def _indexed_observation(ctx, meta, images):
 
 def _remember_proprio(ctx: _DriverContext, payload: dict[str, Any]) -> None:
     obs_robot0 = ((payload.get("proprio") or {}).get("arms") or {}).get("robot0") or {}
+    ctx.jaw_travel = obs_robot0.get("jaw_travel_m")
     obs_ee = obs_robot0.get("ee_pos")
     if isinstance(obs_ee, list) and len(obs_ee) == 3:
         ctx.current_ee_pos = [float(v) for v in obs_ee]
@@ -1232,6 +1239,7 @@ async def _step_mcp_act(
     if feedback["outcome"] != "rejected":
         ctx.visual_regions.clear()
         ctx.measured_candidates.clear()
+        ctx.candidate_xy.clear()
         ctx.visibility.clear()
         ctx.front_pixels.clear()
         ctx.effect.motion(args.get("arms") or {}, ctx.grounding.positions, feedback)
@@ -2259,6 +2267,8 @@ async def _handle_read_depth(ctx: _DriverContext, call_id: str, args: dict[str, 
                 geom_hint["is_tall_fixture"] = True
                 geom_hint["surface_top_z"] = round(top_z, 4)
                 anchor_pt = [round(float(center[0]), 4), round(float(center[1]), 4), round(top_z, 4)]
+            if camera == "birdview" and payload.get("fg_span_xy_m"):
+                geom_hint["span_y_m"] = payload["fg_span_xy_m"][1]
             compact["geom_hint"] = geom_hint
             hit_held = bool(
                 ctx.holding_likely
@@ -2455,7 +2465,8 @@ async def _prepare_transfer(ctx, call_id, args):
     if plan == "manual":
         ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": "Use individual tools."})
         return False
-    if plan == "side":
+    survey = plan == "side" or ctx.requires_container
+    if survey:
         previous = len(ctx.messages)
         if await _handle_survey(ctx, call_id, {}):
             return True
@@ -2474,7 +2485,11 @@ async def _prepare_transfer(ctx, call_id, args):
         if ctx.recovery.depth_left is None or ctx.recovery.depth_left <= 4:
             break
         if len(ctx.measured_candidates) >= 8:
-            break
+            # Spend the bounded extension only on incomplete container views.
+            if (not ctx.requires_container or len(ctx.measured_candidates) >= 12
+                    or (centers and any(c["shape"] == "raised ring"
+                                        for c in ctx.measured_candidates.values()))):
+                break
         probe = _DriverContext(ctx.session, [], ctx.log, current_ee_pos=ctx.current_ee_pos)
         probe.turns, probe.current_floor_z = ctx.turns, ctx.current_floor_z
         probe.grounding, probe.recovery = ctx.grounding, ctx.recovery
@@ -2505,9 +2520,12 @@ async def _prepare_transfer(ctx, call_id, args):
             "shape": kind, "height_m": height,
             "window_px": region["x1"]-region["x0"]+1,
         }
+    ctx.candidate_xy = {k: pos[:2] for k, pos in centers.items()}
     preview = None
+    wrist_refreshed = False
     detail = []
-    if (plan == "top" and not ctx.holding_likely and not ctx.requires_between
+    if (args.get("inspect_thin") is True and not ctx.holding_likely and not ctx.requires_between
+            and (ctx.recovery.remaining is None or ctx.recovery.remaining >= 36)
             and "robot0_eye_in_hand" in ctx.grounding.images
             and (chosen := _thin_preview(thin, ctx.current_ee_pos, ctx.measured_candidates))):
         boxes = dict(ctx.visual_regions)
@@ -2520,12 +2538,15 @@ async def _prepare_transfer(ctx, call_id, args):
             return True
         await _handle_observe(ctx, call_id, {})
         detail = [ctx.messages.pop()]
+        wrist_refreshed = True
         del ctx.messages[previous:]
         ctx.surveyed = True
-        ctx.measured_candidates = {
-            new: measured[k] for k, box in boxes.items()
-            if k in measured and (new := _match_region(box, ctx.visual_regions))
-        }
+        matches = {k: new for k, box in boxes.items() if k in measured
+                   and (new := _match_region(box, ctx.visual_regions))}
+        ctx.measured_candidates = {new: measured[k] for k, new in matches.items()}
+        centers = {new: centers[k] for k, new in matches.items() if k in centers}
+        # Recheck projections on the new frame. The wrist can obscure labels.
+        probe.current_ee_pos = ctx.current_ee_pos
         preview = _match_region(boxes[chosen], ctx.visual_regions)
         wrist = ctx.grounding.images.get("robot0_eye_in_hand")
         if preview and wrist and abs(ctx.current_ee_pos[1]-y) < 0.015:
@@ -2533,14 +2554,14 @@ async def _prepare_transfer(ctx, call_id, args):
             w, h = img.size
             crop = img.crop((w//4, 0, 3*w//4, h//2)).transpose(Image.Transpose.ROTATE_90)
             buf = io.BytesIO()
-            crop.resize((crop.width*4, crop.height*4)).save(buf, format="PNG")
+            crop.resize((256, 256)).save(buf, format="PNG")
             encoded = base64.b64encode(buf.getvalue()).decode("ascii")
             detail[0]["content"].extend([
                 {"type": "text", "text": f"Wrist detail aimed at {preview}. Read the label first."},
                 {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}},
             ])
     front = ctx.grounding.images.get("agentview")
-    if (ctx.requires_container and not detail and front and len(centers) >= 2
+    if (ctx.requires_container and front and centers
             and (ctx.recovery.depth_left or 0) > 4):
         with Image.open(io.BytesIO(base64.b64decode(front))) as img:
             u, v = img.width//2, img.height//2
@@ -2565,11 +2586,13 @@ async def _prepare_transfer(ctx, call_id, args):
         visible = {k: point for k, point in centers.items() if ctx.visibility[k] == "visible"}
         sheet = front_sheet(front, pose, visible)
         if sheet:
-            detail.append({"role": "user", "content": [
+            if not detail:
+                detail.append({"role": "user", "content": []})
+            detail[0]["content"].extend([
                 {"type": "text", "text": "Front crops by current letter. Read labels first. Check shape "
                  "at each crop center. Check for occlusion."},
                 {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{sheet}"}},
-            ]})
+            ])
     evidence = {
         "visibility": dict(ctx.visibility),
         "preview": preview,
@@ -2580,11 +2603,12 @@ async def _prepare_transfer(ctx, call_id, args):
     }
     ctx.log({"type": "prepared", "turn": ctx.turns, "step": ctx.grounding.step, **evidence})
     ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(evidence)})
-    if plan == "side" and ctx.messages[-2]["role"] == "user":
+    if survey and ctx.messages[-2]["role"] == "user":
         refreshed = ctx.messages.pop(-2)
-        if detail:
-            refreshed["content"].extend(detail[0]["content"])
-        detail = [refreshed]
+        if not wrist_refreshed:
+            if detail:
+                refreshed["content"].extend(detail[0]["content"])
+            detail = [refreshed]
     ctx.messages.extend(detail)
     return False
 
@@ -2596,9 +2620,8 @@ def _release_incomplete(ratio, outcome):
 def _competitors(ctx, source, dest):
     if ctx.requires_between or not ctx.grasp_plan:
         return []
-    shape = "tall" if ctx.grasp_plan == "side" else "low"
     return [tag for tag, item in ctx.measured_candidates.items()
-            if tag not in (source, dest) and item["shape"] == shape]
+            if tag not in (source, dest) and item["shape"] in {"low", "tall"}]
 
 
 def _identity_issue(ctx, source, dest, args):
@@ -2629,7 +2652,7 @@ def _identity_issue(ctx, source, dest, args):
 def _inspect_pair(ctx, call_id, source, args, issue):
     """Offer one larger same-step comparison without moving the hand."""
     recovery = ctx.recovery
-    if recovery.refresh_used or not recovery.fits(ctx.grasp_plan, ctx.requires_container):
+    if recovery.refresh_used or not any(recovery.fits(g, ctx.requires_container) for g in ("top", "side")):
         recovery.stop_reason = "unresolved_selection"
         return True
     recovery.refresh_used = True
@@ -2655,6 +2678,31 @@ def _inspect_pair(ctx, call_id, source, args, issue):
     if blocks:
         ctx.messages.append({"role": "user", "content": blocks})
     return False
+
+
+def _rim_window(box, overhead):
+    """Grow symmetrically within the 32-pixel depth limit, preserving the aim."""
+    if not overhead or not box:
+        return None
+    with Image.open(io.BytesIO(base64.b64decode(overhead))) as image:
+        expanded = dict(box)
+        for axis, size in zip("xy", image.size, strict=True):
+            lo, hi = box[axis+"0"], box[axis+"1"]
+            pad = min(lo, size-1-hi, (32 - (hi-lo+1)) // 2)
+            expanded[axis+"0"], expanded[axis+"1"] = lo-pad, hi+pad
+    return expanded if expanded != box else None
+
+
+def _same_container(original, wider):
+    ring = wider.get("raised_ring")
+    aim = original.get("center_3d")
+    if (not ring or not aim or wider.get("outcome") != "completed" or wider.get("warning")
+            or wider.get("surface", {}).get("state") != "measured"):
+        return False
+    # A neighboring rim cannot replace the selected destination.
+    return sum((a-b)**2 for a, b in zip(aim[:2], ring["center_xy"], strict=True)) < (
+        0.5 * ring["radius_m"]
+    )**2
 
 
 async def _handle_transfer(ctx, call_id, args):
@@ -2686,10 +2734,6 @@ async def _handle_transfer(ctx, call_id, args):
         or not {source, dest}.issubset(ctx.visual_regions)
     ):
         return finish("need two distinct current candidates and a free top-down gripper")
-    if ctx.grasp_plan == "side" and ctx.measured_candidates:
-        tall = [k for k, item in ctx.measured_candidates.items() if item["shape"] == "tall"]
-        if tall and source not in tall:
-            return finish(f"Expected an upright item. Check tall candidates {tall} before transfer.")
     if ctx.measured_candidates.get(dest,{}).get("shape") == "inclined surface":
         widths = {tag: item["window_px"] for tag,item in ctx.measured_candidates.items()
                   if item["shape"] == "inclined surface"}
@@ -2707,7 +2751,7 @@ async def _handle_transfer(ctx, call_id, args):
         ):
             return finish(f"check source relation. Middle letter and bracketing pair: {relations}")
     if ctx.grasp_plan in ("side", "top"):
-        if not ctx.recovery.fits(ctx.grasp_plan, ctx.requires_container):
+        if not any(ctx.recovery.fits(g, ctx.requires_container) for g in ("side", "top")):
             ctx.recovery.stop_reason = "insufficient_transfer_budget"
             return finish(ctx.recovery.stop_reason, True)
         issue = _identity_issue(ctx, source, dest, args)
@@ -2753,15 +2797,37 @@ async def _handle_transfer(ctx, call_id, args):
             return finish(data.get("warning") or "unreliable depth", done)
         readings.append(data)
     obj, goal = readings
+    if ctx.requires_container and not goal.get("raised_ring"):
+        # A tight detection can clip the rim. Recheck the same aim once.
+        region = _rim_window(ctx.visual_regions[dest], ctx.grounding.images.get("birdview"))
+        if region and (ctx.recovery.depth_left or 0) > 2:
+            done, wider = await invoke(_handle_read_depth, {
+                "camera": "birdview", "region": region, "label": f"selection {dest}"
+            })
+            ctx.recovery.events["rim_check"] += 1
+            if not done and _same_container(goal, wider):
+                goal = wider
+        if not goal.get("raised_ring"):
+            ctx.recovery.stop_reason = "unverified_container"
+            return finish("No measured container rim at destination.", True)
     hint = obj.get("geom_hint", {})
-    side = 0.10 <= hint.get("height_span_m", 0) < 0.25
-    if ctx.grasp_plan == "side" and not side:
-        return finish("height does not support the requested side grasp")
-    if not 0.012 <= hint.get("height_span_m", 0) < 0.25 or "pinch_z" not in hint:
-        return finish("source needs manual approach or side grasp")
+    neighbors = []
+    if source in ctx.candidate_xy:
+        sx, sy = ctx.candidate_xy[source]
+        neighbors = [(px - sx, py - sy, ctx.measured_candidates[k]["height_m"])
+                     for k, (px, py) in ctx.candidate_xy.items() if k != source]
+    scores = grasp_scores(hint, ctx.jaw_travel, neighbors)
+    feasible = [g for g in scores if ctx.recovery.fits(g, ctx.requires_container)]
+    if not feasible:
+        ctx.recovery.stop_reason = "insufficient_transfer_budget" if scores else "no_feasible_grasp"
+        return finish(ctx.recovery.stop_reason, True)
+    strategy = max(feasible, key=lambda g: (scores[g], g == ctx.grasp_plan))
+    ctx.log({"type": "grasp_choice", "source": source, "destination": dest, "turn": ctx.turns,
+             "suggested": ctx.grasp_plan, "selected": strategy, "scores": scores,
+             "height_m": hint["height_span_m"], "width_m": hint.get("span_y_m"),
+             "jaw_travel_m": ctx.jaw_travel})
+    side = strategy == "side"
     goal_span = goal.get("geom_hint", {}).get("height_span_m", 0)
-    if ctx.requires_container and goal_span < 0.012 and not goal.get("raised_ring"):
-        return finish("No container detected at destination. Check refreshed letters and depth.")
     if goal_span > 0.40 or (goal_span > 0.30 and not slope):
         return finish("inspect destination clearance")
     contact = hint.get("contact_xyz")
@@ -2854,7 +2920,7 @@ async def _handle_transfer(ctx, call_id, args):
     if success:
         return finish("native success", True)
     ctx.recovery.transfer_cost = max(ctx.recovery.transfer_cost, ctx.actions - start)
-    if not ctx.recovery.fits(ctx.grasp_plan, ctx.requires_container):
+    if not ctx.recovery.fits(strategy, ctx.requires_container):
         ctx.recovery.stop_reason = "placement_unverified"
         return finish("native goal unconfirmed", True)
     return finish("native goal unconfirmed", done or not status.get("active", True))
@@ -2939,12 +3005,14 @@ def _selection_context(ctx, instruction, messages, schemas):
         prompt = (
             f"Task: {instruction}\nCall prepare_transfer first. Decide from agentview, without "
             "choosing letters yet. Use side for a tall upright source, top for low objects. "
+            "Only request inspect_thin=true for a thin flat package needing a label view. "
             "Use inclined=true if the intended supporting surface slopes. Choose manual "
             "for a task other than pick and place."
         )
         schemas = [t for t in schemas if t["function"]["name"] in ("prepare_transfer", "read_depth")]
     elif ctx.grasp_plan:
         prompt += (
+            " Identify the object independently of grasp direction. The driver chooses a feasible approach."
             " Use transfer for a clear match. If several candidates fit, give cue (visible marking, "
             "shape or spatial relation), alternative (one competing letter) and contrast (its different "
             "visible feature). Match the printed name when readable. Never guess from height alone. "

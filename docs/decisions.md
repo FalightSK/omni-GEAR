@@ -409,3 +409,9 @@ Rationale captured from the project-definition discussion. ADR-lite: each decisi
 Decision. Check projected source visibility against current depth. For competing candidates request a cue, alternative and contrast, allowing one inspection before abstaining.
 Why. A geometrically feasible grasp can transport the wrong object. A client finish cannot establish task success.
 Impact. Invalidate visual evidence after motion, preserve bounded delta control and score native outcomes. Keep reviewed identities offline and report the single SOL diagnostic separately from Luna.
+
+## D-068 - Choose the grasp after identifying the target
+
+Decision. Survey container tasks before selection, treat the initial grasp as advice and rank approaches for the same source using live geometry, estimated jaw travel, access and remaining actions.
+Why. A short upright object was rejected when taller distractors existed. An automatic wrist trip for a different object could exhaust the action budget.
+Impact. The wrist label view is optional. A missing rim permits one concentric probe. LIBERO exposes optional joint travel and foreground extents as diagnostics. The MCP commands and bounded servo remain unchanged.
