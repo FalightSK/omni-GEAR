@@ -1,0 +1,228 @@
+{
+  "source": "GPT-6 Luna, live model decisions in simulation",
+  "arm_order": [
+    "robot0",
+    "robot1"
+  ],
+  "simulator_step_ms": 2,
+  "results": [
+    {
+      "state": 0,
+      "task": "t701_box_on_box",
+      "seed": 0,
+      "native_success": true,
+      "stop_reason": "environment_ended",
+      "actions": 45,
+      "rejected": 0,
+      "depth_queries": 13,
+      "release": 2,
+      "settle": 5,
+      "height_above_floor_m": [
+        0.1061,
+        0.1061
+      ],
+      "regions": {
+        "A": {
+          "camera": "birdview",
+          "box": [
+            208,
+            220,
+            56,
+            60
+          ]
+        },
+        "B": {
+          "camera": "robot0_eye_in_hand",
+          "box": [
+            204,
+            236,
+            116,
+            120
+          ]
+        },
+        "C": {
+          "camera": "robot1_eye_in_hand",
+          "box": [
+            168,
+            216,
+            116,
+            124
+          ]
+        }
+      },
+      "attempt": {
+        "turn": 5,
+        "step": 0,
+        "source": null,
+        "destination": null,
+        "cue": null,
+        "alternative": null,
+        "support_cue": null,
+        "contrast": null,
+        "uncertain": null,
+        "candidates": {},
+        "visibility": {},
+        "context_letters": [],
+        "moves": [
+          {
+            "arm": "robot0",
+            "source": "B",
+            "destination": "A"
+          },
+          {
+            "arm": "robot1",
+            "source": "C",
+            "destination": "A"
+          }
+        ],
+        "arrangement": "stack",
+        "lift": {
+          "robot0": {
+            "lift_m": 0.0282,
+            "surface_lift_m": 0.0281,
+            "wrist_match": true,
+            "close_actions": 2,
+            "closure": 0.563741
+          },
+          "robot1": {
+            "lift_m": 0.0553,
+            "surface_lift_m": 0.0575,
+            "wrist_match": true,
+            "close_actions": 2,
+            "closure": 0.56384,
+            "measured_offset_m": -0.010495345655880128
+          }
+        },
+        "stage": "hands opened"
+      },
+      "final_gripper_ratio": [
+        0.001893,
+        0.001662
+      ],
+      "scene_gt": {
+        "cube_right_pos": [
+          0.2241,
+          -0.036,
+          0.0227
+        ],
+        "cube_left_pos": [
+          0.222,
+          -0.0379,
+          0.0626
+        ],
+        "target_center": [
+          0.21,
+          -0.03,
+          0.003
+        ],
+        "right_color": "purple",
+        "left_color": "orange",
+        "base_color": "purple",
+        "wrong_order": false,
+        "base_lifted": true,
+        "base_ready_at": 408,
+        "cubes_lifted": 2,
+        "top_lifted_at": 520,
+        "base_required_steps": 30,
+        "supported_steps": 65,
+        "required_steps": 60
+      },
+      "runtime": {
+        "config_sha256": "47dd8e1876a42bb996814b0819881e506e000a44f30cadc014be20b1007ea2fd",
+        "python": "3.12.16",
+        "packages": {
+          "mujoco": "4.2.0",
+          "numpy": "2.5.5",
+          "Pillow": "13.0.0"
+        }
+      }
+    },
+    {
+      "state": 1,
+      "task": "t701_box_on_box",
+      "seed": 0,
+      "native_success": false,
+      "stop_reason": "finished_by_client",
+      "actions": 0,
+      "rejected": 0,
+      "depth_queries": 2,
+      "release": null,
+      "settle": null,
+      "height_above_floor_m": [
+        0.1061,
+        0.1061
+      ],
+      "regions": {
+        "A": {
+          "camera": "birdview",
+          "box": [
+            248,
+            220,
+            56,
+            60
+          ]
+        },
+        "B": {
+          "camera": "robot0_eye_in_hand",
+          "box": [
+            204,
+            236,
+            120,
+            120
+          ]
+        },
+        "C": {
+          "camera": "robot1_eye_in_hand",
+          "box": [
+            168,
+            220,
+            116,
+            120
+          ]
+        }
+      },
+      "attempt": null,
+      "final_gripper_ratio": [
+        null,
+        null
+      ],
+      "scene_gt": {
+        "cube_right_pos": [
+          0.2516,
+          -0.2028,
+          0.0198
+        ],
+        "cube_left_pos": [
+          0.2445,
+          0.1942,
+          0.0198
+        ],
+        "target_center": [
+          0.21,
+          0.03,
+          0.003
+        ],
+        "right_color": "orange",
+        "left_color": "purple",
+        "base_color": "purple",
+        "wrong_order": false,
+        "base_lifted": false,
+        "base_ready_at": null,
+        "cubes_lifted": 0,
+        "top_lifted_at": null,
+        "base_required_steps": 30,
+        "supported_steps": 0,
+        "required_steps": 60
+      },
+      "runtime": {
+        "config_sha256": "25ea5d1d360ad94a4c89824b792875d9b3788e5655d2e100fa4a69d43401ee16",
+        "python": "3.12.16",
+        "packages": {
+          "mujoco": "4.2.0",
+          "numpy": "2.5.5",
+          "Pillow": "13.0.0"
+        }
+      }
+    }
+  ]
+}

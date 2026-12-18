@@ -2,7 +2,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 54 completed episodes. The [Box on Box protocol](evidence/23/protocol.json) allows three more Luna episodes on the installed T701-HT simulator, with 50 actions and 180 seconds per episode and 225,000 tokens in total. Stop on the first failure. All other tasks retain their existing limits.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 56 episodes and 2,024,875 tokens. The [Box on Box run](verification-23.md) stopped after state 1. It used two of three authorized episodes and 52,391 of the 225,000 tokens. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -81,7 +81,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **21** | [Test generalization to unequal parcels](verification-21.md) | 0/3 offline | Two genuine lifts failed wrist verification. One grip changed during lift. Replay matched 51/51 commands. Ruff clean, 299 fast and 13 existing T701 checks passed. Three known parcel failures reproduced. No paid episodes used. |
 | **22** | [Verify moving grasps and changing jaw width](verification-22.md) | 6/6 offline | The three Step 21 failures now complete in 33, 35 and 36 actions. Changed dimensions passed in 37, 39 and 37. Both sets are sorting regressions. No paid parcel episodes. |
 | **23.1** | [Box on Box and distinct task coverage](testing.md#capability-coverage) | [24/24 scripted stacks](evidence/23/offline.json) | Ruff clean, 325 fast and 44 T701 checks passed. The [controlled trials](evidence/23/offline-controls.gif) change start colors, order and destination. All 24 stacks took 44–48 actions and settled within 8.66 mm. |
-| **23.2** | Verify [Box on Box](testing.md#step-23-box-on-box-protocol) with Luna | ready for evaluation | Freeze the [protocol](evidence/23/protocol.json) and [source hashes](evidence/23/fingerprints.json) before the three paid states. Report the scripted checks separately. |
+| **23.2** | [Verify Box on Box with Luna](verification-23.md) | 1/2 attempted | State 0 passed with a 130 ms stack. State 1 stopped on the token guard before motion. State 2 skipped. Offline replay regenerated 45 commands and reproduced the token stop. The no-motion replay detected small initial camera differences. |
 
 ## Scope & Design Direction
 

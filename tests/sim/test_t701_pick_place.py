@@ -265,7 +265,7 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, task, state):
     _check_assisted_transfer(monkeypatch, out, task, state, chat, 1)
 
 
-def _check_assisted_transfer(monkeypatch, out, task, state, chat, max_turns, *, seed=0, actions=40):
+def _run_assisted(monkeypatch, out, task, state, chat, max_turns, *, seed=0, actions=40, tokens=75000):
     from driver import llm_agent
 
     monkeypatch.setattr(llm_agent, "_chat", chat)
@@ -276,13 +276,18 @@ def _check_assisted_transfer(monkeypatch, out, task, state, chat, max_turns, *, 
         "--transport", "stdio", "--out-dir", str(out),
     ]
     result = asyncio.run(llm_agent.run_llm_episode(
-        server, "", "gpt-6-luna", "", max_turns=max_turns, episode_tokens=75000, max_image_obs=1,
+        server, "", "gpt-6-luna", "", max_turns=max_turns, episode_tokens=tokens, max_image_obs=1,
         transcript_path=str(out / "transcript.json"),
     ))
     events = json.loads((out / "transcript.json").read_text())
     native = json.loads((out / "result.json").read_text())
     assert native["identity"]["init_state_index"] == state and native["identity"]["seed"] == seed
     assert result["model_actions_used"] <= actions
+    return result, events, native
+
+
+def _check_assisted_transfer(monkeypatch, out, task, state, chat, max_turns, **limits):
+    result, events, native = _run_assisted(monkeypatch, out, task, state, chat, max_turns, **limits)
     assert result["success"], [(e["type"], e.get("stage"), e.get("checks")) for e in events[-4:]]
     assert result["selection"]["release_actions"] >= 1
     checks = result["selection"]["attempts"][0]["lift"]
@@ -363,17 +368,19 @@ def test_box_on_box(tmp_path, monkeypatch, state, seed):
     assert attempt["lift"][attempt["moves"][1]["arm"]]["measured_offset_m"] is not None
 
 
-@pytest.mark.parametrize("state", [0, 1, 2])
-def test_replay_t701_model_choices(tmp_path, monkeypatch, state):
+@pytest.mark.parametrize("campaign,state", [("20", i) for i in range(3)] + [("23", 0), ("23", 1)])
+def test_replay_t701_model_choices(tmp_path, monkeypatch, campaign, state):
     """Re-run Luna's tool calls including extra observations and rejected depth patches."""
     from driver import llm_agent
 
     mj = pytest.importorskip("mujoco")
     if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
         pytest.skip("T701 simulator or assets unavailable")
-    evidence = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "20"
+    evidence = Path(__file__).resolve().parents[2] / "docs" / "evidence" / campaign
     case = json.loads((evidence / "recorded-choices.json").read_bytes())[state]
-    leg = json.loads((evidence / "bench_summary.json").read_bytes())["legs_detail"][state]
+    report = json.loads((evidence / "bench_summary.json").read_bytes())
+    leg = report["legs_detail"][state]
+    limits = dict(actions=report["max_model_actions"], tokens=report["episode_tokens"])
     assert case["state"] == state == leg["init_state_index"]
     strict = os.environ.get("PAI_EXACT_REPLAY") == "1"
     calls = []
@@ -384,7 +391,7 @@ def test_replay_t701_model_choices(tmp_path, monkeypatch, state):
         reserve = llm_agent._prompt_reserve(messages, tools, model)
         profile = llm_agent.request_profile(messages, tools, reserve)
         assert "scene_gt" not in json.dumps(messages)
-        assert 0 < max_tokens == min(4096, 75000 - sum(calls) - reserve)
+        assert 0 < max_tokens == min(4096, limits["tokens"] - sum(calls) - reserve)
         if strict:
             for field in ("views", "tools", "prompt_sha256"):
                 assert profile[field] == request[field]
@@ -399,9 +406,18 @@ def test_replay_t701_model_choices(tmp_path, monkeypatch, state):
 
     monkeypatch.setenv("PAI_LLM_MAX_TOKENS", "4096")
     out = tmp_path / "replay"
-    run, events = _check_assisted_transfer(
-        monkeypatch, out, leg["task"], state, recorded, len(case["turns"])
-    )
+    args = (monkeypatch, out, leg["task"], state, recorded)
+    if (campaign, state) == ("23", 1):
+        # Let the guard evaluate the eighth request. Calling the stand-in
+        # model even once more than the recorded seven replies is an error.
+        run, events, native = _run_assisted(*args, len(case["turns"]) + 1, **limits)
+        assert native["client_reason"] == "token_budget_exhausted"
+        assert not run["success"] and not run["model_actions_used"]
+        budget = [e for e in events if e["type"] == "request_budget"][-1]
+        assert budget["reserve"] >= budget["remaining"] == 43226
+        assert not run["selection"]["attempts"]
+    else:
+        run, events = _check_assisted_transfer(*args, len(case["turns"]), **limits)
     assert sum(calls) == leg["total_tokens"]
     depth = [e for e in events if e["type"] == "depth_result"]
     assert sum(e.get("reason") == "region_too_large" for e in depth) == case["depth_rejected_too_large"]
