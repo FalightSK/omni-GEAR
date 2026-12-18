@@ -38,6 +38,8 @@ from recording.frames import depth_to_rgb
 
 _EPS = 1e-9
 _GRIPPER_MAX_OPEN_M = 0.045  # per finger along Y -> 9.0 cm full jaw gap
+_PAD_HALF_SIZE_M = 0.045
+_REST_SECONDS = 0.060
 _SITE_LOCAL_QUAT_WXYZ = (0.70710678, 0.0, -0.70710678, 0.0)
 
 
@@ -191,6 +193,20 @@ def _fg_metrics(
     return fg_center, fg_is_solid, border_shift
 
 
+def _matching_colors(task_cfg: Mapping[str, Any], index: int) -> np.ndarray | None:
+    """A cube and its pad keep the same color when the pair exchanges sides."""
+    if "matching_pad_colors_rgb" not in task_cfg:
+        return None
+    try:
+        colors = np.asarray(task_cfg["matching_pad_colors_rgb"], dtype=float)
+    except (ValueError, TypeError) as exc:
+        raise ConfigError("Expected two RGB colors for the matching pads") from exc
+    if (colors.shape != (2, 3) or not np.all((0 <= colors) & (colors <= 1))
+            or np.array_equal(colors[0], colors[1])):
+        raise ConfigError("Matching pads require two distinct RGB triples in [0, 1]")
+    return colors[::-1] if index % 2 else colors
+
+
 class T701Backend(EpisodeBackend):
     """EpisodeBackend for dual-arm reBot-Arm-T701-HT cooperative MuJoCo tasks."""
 
@@ -243,7 +259,13 @@ class T701Backend(EpisodeBackend):
         self._target_l = np.asarray(
             task_cfg.get("target_left", [0.25, 0.105, 0.003]), dtype=float
         )
-        self._tolerance_m = float(task_cfg.get("tolerance_m", 0.038))
+        self._pad_colors = _matching_colors(task_cfg, index)
+        if self._pad_colors is not None:
+            for target in (self._target_r, self._target_l):
+                if target.shape != (3,) or not np.isfinite(target).all() or target[2] <= 0:
+                    raise ConfigError("Each pad requires a finite center and positive surface height")
+            if np.max(np.abs(self._target_r[:2] - self._target_l[:2])) < 2 * _PAD_HALF_SIZE_M:
+                raise ConfigError("Matching pads must be separate")
 
         self.identity = {
             "benchmark": "t701",
@@ -289,6 +311,15 @@ class T701Backend(EpisodeBackend):
         self._cube_l_body = self._model.body("cube_left").id
         self._cube_r_qadr = int(self._model.jnt_qposadr[self._model.joint("cube_right_free").id])
         self._cube_l_qadr = int(self._model.jnt_qposadr[self._model.joint("cube_left_free").id])
+        self._pad_pairs = []
+        if self._pad_colors is not None:
+            for side in ("right", "left"):
+                self._pad_pairs.append((
+                    self._model.geom(f"cube_{side}_geom").id,
+                    self._model.geom(f"pad_{side}").id,
+                    int(self._model.jnt_dofadr[self._model.joint(f"cube_{side}_free").id]),
+                ))
+        self._rest_steps = math.ceil(_REST_SECONDS / self._model.opt.timestep)
 
         robot_bodies = {
             i
@@ -497,21 +528,33 @@ class T701Backend(EpisodeBackend):
         table.rgba = [0.70, 0.60, 0.48, 1.0]
         table.friction = [1.0, 0.02, 0.002]
 
-        # Shared center green target tray
-        tray_b = wb.add_body()
-        tray_b.name = "target_tray"
-        tray_b.pos = [float(self._target_center[0]), float(self._target_center[1]), 0.0015]
-        tray_g = tray_b.add_geom()
-        tray_g.name = "target_tray_geom"
-        tray_g.type = mj.mjtGeom.mjGEOM_BOX
-        tray_g.size = [0.056, 0.165, 0.0015]
-        tray_g.rgba = [0.18, 0.72, 0.32, 1.0]
-        tray_g.friction = [1.2, 0.02, 0.002]
+        if self._pad_colors is None:
+            tray_b = wb.add_body()
+            tray_b.name = "target_tray"
+            tray_b.pos = [float(self._target_center[0]), float(self._target_center[1]), 0.0015]
+            tray_g = tray_b.add_geom()
+            tray_g.name = "target_tray_geom"
+            tray_g.type = mj.mjtGeom.mjGEOM_BOX
+            tray_g.size = [0.056, 0.165, 0.0015]
+            tray_g.rgba = [0.18, 0.72, 0.32, 1.0]
+            tray_g.friction = [1.2, 0.02, 0.002]
+            colors = ([0.86, 0.18, 0.18], [0.18, 0.45, 0.88])
+        else:
+            colors = self._pad_colors
+            # Static world geometry stays outside the robot's depth mask.
+            for side, xyz, color in zip(("right", "left"), (self._target_r, self._target_l), colors,
+                                        strict=True):
+                pad = wb.add_geom()
+                pad.name = f"pad_{side}"
+                pad.type = mj.mjtGeom.mjGEOM_BOX
+                pad.size = [_PAD_HALF_SIZE_M, _PAD_HALF_SIZE_M, xyz[2] / 2]
+                pad.pos = [xyz[0], xyz[1], xyz[2] / 2]
+                pad.rgba = [*color, 1.0]
+                pad.friction = [1.2, 0.02, 0.002]
 
-        # Two dynamic cubes: red (right arm) & blue (left arm)
-        for bname, jname, gname, init_pos, rgba in (
-            ("cube_right", "cube_right_free", "cube_right_geom", self._cube_r_init, [0.86, 0.18, 0.18, 1.0]),
-            ("cube_left", "cube_left_free", "cube_left_geom", self._cube_l_init, [0.18, 0.45, 0.88, 1.0]),
+        for bname, jname, gname, init_pos, color in (
+            ("cube_right", "cube_right_free", "cube_right_geom", self._cube_r_init, colors[0]),
+            ("cube_left", "cube_left_free", "cube_left_geom", self._cube_l_init, colors[1]),
         ):
             cb = wb.add_body()
             cb.name = bname
@@ -523,7 +566,7 @@ class T701Backend(EpisodeBackend):
             cg.type = mj.mjtGeom.mjGEOM_BOX
             cg.size = [0.020, 0.020, 0.020]
             cg.mass = 0.05
-            cg.rgba = rgba
+            cg.rgba = [*color, 1.0]
             cg.friction = [1.8, 0.02, 0.002]
             cg.solref = [0.004, 1.0]
             cg.solimp = [0.95, 0.99, 0.001, 0.5, 2.0]
@@ -583,6 +626,8 @@ class T701Backend(EpisodeBackend):
         return spec.compile()
 
     def _reset_state(self) -> None:
+        self._supported_steps = 0
+        self._lifted: set[int] = set()
         mj = self._mj
         m, d = self._model, self._data
         mj.mj_resetData(m, d)
@@ -943,6 +988,11 @@ class T701Backend(EpisodeBackend):
             }
             self._apply_ctrl_and_bias(q_refs, grip_opens)
             self._mj.mj_step(self._model, self._data)
+            if self._pad_pairs:
+                for cube, _, _ in self._pad_pairs:
+                    if self._data.geom_xpos[cube, 2] >= self._model.geom_size[cube, 2] + 0.025:
+                        self._lifted.add(cube)
+                self._supported_steps = self._supported_steps + 1 if self._resting_on_pads() else 0
             self._native_steps += 1
             taken += 1
             if self._live_frame_cb is not None and (k % 4 == 0 and k < n_sub):
@@ -985,8 +1035,31 @@ class T701Backend(EpisodeBackend):
             "language_instruction": self._description,
         }
 
+    def _resting_on_pads(self) -> bool:
+        """Independent simulator evaluation. No goal positions are sent to the policy."""
+        if len(self._lifted) != 2 or any(self._arm_gripper_ratio(arm) > 0.15 for arm in self._arms.values()):
+            return False
+        m, d = self._model, self._data
+        contacts = {tuple(sorted((int(c.geom1), int(c.geom2)))) for c in d.contact if c.dist <= 0}
+        for cube, pad, dof in self._pad_pairs:
+            if tuple(sorted((cube, pad))) not in contacts:
+                return False
+            if any(tuple(sorted((cube, finger))) in contacts for finger in self._touching_map):
+                return False
+            # Project the rotated box onto the two horizontal pad axes.
+            footprint = np.abs(d.geom_xmat[cube].reshape(3, 3)[:2]) @ m.geom_size[cube]
+            offset = np.abs(d.geom_xpos[cube, :2] - d.geom_xpos[pad, :2])
+            if np.any(offset + footprint > m.geom_size[pad, :2]):
+                return False
+            if (np.linalg.norm(d.qvel[dof:dof+3]) > 0.03
+                    or np.linalg.norm(d.qvel[dof+3:dof+6]) > 1.0):
+                return False
+        return True
+
     def ended(self) -> bool:
         self._mj.mj_forward(self._model, self._data)
+        if self._pad_pairs:
+            return self._supported_steps >= self._rest_steps and self._resting_on_pads()
         cr = np.asarray(self._data.xpos[self._cube_r_body], dtype=float)
         cl = np.asarray(self._data.xpos[self._cube_l_body], dtype=float)
         ok_r = (
@@ -1013,8 +1086,17 @@ class T701Backend(EpisodeBackend):
         out["scene_gt"] = {
             "cube_right_pos": [round(float(v), 4) for v in cr],
             "cube_left_pos": [round(float(v), 4) for v in cl],
-            "target_center": [round(float(v), 4) for v in self._target_center],
         }
+        if self._pad_pairs:
+            out["scene_gt"].update(
+                target_right=self._target_r.tolist(),
+                target_left=self._target_l.tolist(),
+                cubes_lifted=len(self._lifted),
+                supported_steps=self._supported_steps,
+                required_steps=self._rest_steps,
+            )
+        else:
+            out["scene_gt"]["target_center"] = [round(float(v), 4) for v in self._target_center]
         return out
 
     def close(self) -> None:

@@ -475,3 +475,9 @@ Impact. One survey expires all prior letters. An optional `tilted_ring` measurem
 Decision. Reserve one SOL slot inside the gate ceiling. Only an uninterrupted prefix of confirmed Luna successes can pause for budget and resume after approval with the same settings and evidence.
 Why. A failure can leave fewer than 13 approved episodes. A completed prefix has useful evidence but cannot establish the full streak.
 Impact. A budget pause exits with status 3, without triggering SOL. Verify the source, runtime, ordered episode identities, results and usage before another request. Invalid or missing usage stops the gate.
+
+## D-079 - Check support after two-arm release
+
+Decision. In the matching-pad simulation, require both cubes to lift, leave the fingers and rest fully on their own pads for 60 ms. Count consecutive simulation steps. Reading status cannot advance this interval.
+Why. Open hands and cube centers near a target also occur during a fall or with a cube hanging over the edge.
+Impact. After the hands open, the driver can hold still for up to four bounded actions while awaiting the native verdict. It stops on termination, rejected motion or lost feedback. Goal coordinates and contact identities stay inside the evaluator. The shared-tray criterion and v1.5 control interface are unchanged.

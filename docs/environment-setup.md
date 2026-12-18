@@ -1,6 +1,8 @@
 # Environment Setup (Strategy)
 
-For [Step 19](rollout-report.md), use the Windows conda tool environment and separate WSL2 simulator environments below. D-066 sets the LIBERO front camera to 512 square, overhead and wrist to 256. The archived paid runs used 256 for all views. T701 assets are external. The simulator and tests read `urdf_path` and `mesh_dir` from `configs/environments/t701.yaml`. The defaults use `~/sim/` in WSL2. For an existing installation under `/opt/sim/`, set the two paths in that YAML file. No test edits are needed.
+Use the Windows conda tool environment and a separate WSL2 environment per simulator. For the [current LIBERO evaluation](verification-19i.md), the front view is 512 × 512 and the wrist and overhead views are 256 × 256. The [original Luna campaign](rollout-report.md#original-campaign) used 256 × 256 for every view.
+
+The [T701-HT configuration](../configs/environments/t701.yaml) defines four 512 × 512 cameras. The [shared tray](../configs/tasks/t701_pick_place.yaml) and [sorting task](../configs/tasks/t701_sort_pads.yaml) use the same external robot assets. Both the tests and the simulator read `urdf_path` and `mesh_dir` from this configuration. The defaults use `~/sim/` in WSL2. If your assets are elsewhere, update these paths locally. A missing simulator or missing robot assets can skip a test. Check the pass and skip counts before reporting a result.
 
 ## Verify a checkout in WSL2
 

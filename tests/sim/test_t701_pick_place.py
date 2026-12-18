@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import sys
 import urllib.request
@@ -207,10 +208,11 @@ def test_t701_driver_through_stdio(tmp_path, monkeypatch):
     assert result["model_actions_used"] == 1 and result["turns"] == 2
 
 
+@pytest.mark.parametrize("task", ["t701_pick_place", "t701_sort_pads"])
 @pytest.mark.parametrize("state", [0, 1, 2])
-def test_assisted_wrist_pick_place(tmp_path, monkeypatch, state):
+def test_assisted_wrist_pick_place(tmp_path, monkeypatch, task, state):
     """Exercise the full assisted path without passing any task geometry to the driver."""
-    from driver import llm_agent
+    from driver import coordinated, llm_agent
 
     mj = pytest.importorskip("mujoco")
     if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
@@ -219,7 +221,9 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, state):
 
     async def chat(client, url, model, key, messages, tools, **kwargs):
         assert "coordinated_transfer" in {tool["function"]["name"] for tool in tools}
-        assert "scene_gt" not in json.dumps(messages)
+        assert not any(k in json.dumps(messages) for k in (
+            "scene_gt", "target_right", "target_left", "cube_right_init", "matching_pad_colors_rgb"
+        ))
         obs = next(p["text"] for m in messages if isinstance(m.get("content"), list)
                    for p in m["content"] if p.get("text", "").startswith("observation: "))
         arms = json.loads(obs.removeprefix("observation: "))["proprio"]["arms"]
@@ -228,10 +232,25 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, state):
         assert llm_agent._prompt_reserve(messages, tools, model) + 4096 <= 75000
         transcript = json.loads((out / "transcript.json").read_text())
         view = next(e for e in transcript if e["type"] == "paired_view")
-        tags = {item["camera"]: tag for tag, item in view["regions"].items()}
-        assert len(tags) == len(view["regions"]) == 3, view
-        moves = [{"arm": arm, "source": tags[arm+"_eye_in_hand"], "destination": tags["birdview"]}
-                 for arm in ("robot0", "robot1")]
+        # Script only the choice of labels, using the same camera image as the driver.
+        images = {
+            cam: base64.b64encode(
+                (out / "observations" / f"step_{view['step']:06d}_{cam}.png").read_bytes()
+            ).decode()
+            for cam in ("birdview", "robot0_eye_in_hand", "robot1_eye_in_hand")
+        }
+        regions, _ = coordinated.index_views(images, arms)
+        assert {tag: r.camera for tag, r in regions.items()} == {
+            tag: r["camera"] for tag, r in view["regions"].items()
+        }
+        pads = [tag for tag, region in regions.items() if region.camera == "birdview"]
+        assert len(pads) == (2 if task == "t701_sort_pads" else 1), view
+        moves = []
+        for arm in arms:
+            (src,) = [tag for tag, r in regions.items() if r.camera == f"{arm}_eye_in_hand"]
+            goal = min(pads, key=lambda tag: coordinated._hue_gap(regions[src].hue, regions[tag].hue))
+            moves.append({"arm": arm, "source": src, "destination": goal})
+        assert {m["destination"] for m in moves} == set(pads)
         fn = {"name": "coordinated_transfer", "arguments": json.dumps({"moves": moves})}
         return {"usage": {"total_tokens": 1500}, "choices": [{"message": {"tool_calls": [
             {"id": "pair", "type": "function", "function": fn},
@@ -239,7 +258,7 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, state):
 
     monkeypatch.setattr(llm_agent, "_chat", chat)
     server = [
-        sys.executable, "-m", "cli.main", "mcp", "--env", "t701", "--task", "t701_pick_place",
+        sys.executable, "-m", "cli.main", "mcp", "--env", "t701", "--task", task,
         "--seed", "0", "--init-state-index", str(state), "--max-model-actions", "40",
         "--max-wall-seconds", "180",
         "--transport", "stdio", "--out-dir", str(out),
@@ -255,3 +274,52 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, state):
     assert result["model_actions_used"] <= 40
     assert result["selection"]["release_actions"] >= 1
     assert all(c["wrist_match"] for c in result["selection"]["attempts"][0]["lift"].values())
+    assert not result["rejected_actions"]
+    if task == "t701_sort_pads":
+        gt = native["scene_gt"]
+        assert gt["cubes_lifted"] == 2
+        assert gt["supported_steps"] >= gt["required_steps"] > 0
+        assert result["phase_actions"]["settle"] >= 1
+
+
+def test_pad_evaluator_requires_lift_contact_containment_and_release():
+    """Set up counterexamples in the simulator evaluator only, without a policy."""
+    mj = pytest.importorskip("mujoco")
+    if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
+        pytest.skip("T701 simulator or assets unavailable")
+    sim = load_episode("t701", "t701_sort_pads", seed=0).backend
+    try:
+        m, d = sim._model, sim._data
+        right, left = sim._cube_r_qadr, sim._cube_l_qadr
+        for adr, target in ((right, sim._target_r), (left, sim._target_l)):
+            d.qpos[adr:adr+3] = target + [0, 0, 0.01999]
+            d.qpos[adr+3:adr+7] = [1, 0, 0, 0]
+        d.qvel[:] = 0
+        sim._supported_steps = sim._rest_steps
+        assert not sim.ended()  # A cube pushed into place never lifted.
+        sim._lifted = {cube for cube, _, _ in sim._pad_pairs}
+        sim._supported_steps = 0
+        assert not sim.ended() and sim._supported_steps == 0  # Status reads cannot advance time.
+        sim._supported_steps = sim._rest_steps
+        assert sim.ended()
+        d.qpos[right+2] += 0.01
+        assert not sim.ended()  # Suspended over its own pad.
+        d.qpos[right+2] -= 0.01
+        d.qpos[right] += 0.03
+        assert not sim.ended()  # Overhang with the center still inside.
+        d.qpos[right] -= 0.03
+        positions = d.qpos.copy()
+        d.qpos[right:right+3] = positions[left:left+3]
+        d.qpos[left:left+3] = positions[right:right+3]
+        assert not sim.ended()  # Swapped pads.
+        d.qpos[:] = positions
+        dof = int(m.jnt_dofadr[m.joint("cube_right_free").id])
+        d.qvel[dof] = 0.2
+        assert not sim.ended()  # Sliding.
+        d.qvel[:] = 0
+        assert sim.ended()
+        arm = sim._arms["robot0"]
+        d.qpos[arm.grip_a_adr] = d.qpos[arm.grip_b_adr] = 0
+        assert not sim.ended()
+    finally:
+        sim.close()

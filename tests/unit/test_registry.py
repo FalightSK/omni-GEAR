@@ -102,3 +102,24 @@ def test_indexed_robot_states_are_replayable_without_changing_state_zero(monkeyp
     assert second.config_sha256 != original.config_sha256
     with pytest.raises(ConfigError):
         load_episode("t701", "t701_pick_place", seed=0, init_state_index=-1)
+
+
+def test_sorting_colors_follow_state_without_changing_the_tray(monkeypatch):
+    from environments.t701 import backend
+
+    monkeypatch.setattr(backend, "T701Backend", lambda **kwargs: kwargs)
+    tray = load_episode("t701", "t701_pick_place", seed=0)
+    assert backend._matching_colors(tray.task_cfg, 0) is None
+    sort = load_episode("t701", "t701_sort_pads", seed=0)
+    colors = backend._matching_colors(sort.task_cfg, 0)
+    assert sort.config_sha256 != tray.config_sha256 and colors.shape == (2, 3)
+    assert (backend._matching_colors(sort.task_cfg, 1) == colors[::-1]).all()
+    assert (backend._matching_colors(sort.task_cfg, 2) == colors).all()
+
+
+@pytest.mark.parametrize("colors", [[], [[0, 1, 0]] * 2, [[2, 0, 0], [0, 1, 0]], [["a"], []]])
+def test_matching_pads_require_two_valid_colors(colors):
+    from environments.t701.backend import _matching_colors
+
+    with pytest.raises(ConfigError):
+        _matching_colors({"matching_pad_colors_rgb": colors}, 0)

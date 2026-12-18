@@ -283,3 +283,22 @@ In the [three recorded checks](evidence/19i/scripted-t701.json), both arms opene
 ![Both arms grasp one cube each and release them over the green tray](evidence/19i/t701-tray.gif)
 
 The helper supports separated top-down grasps of compact, visibly colored objects on a low surface with a calibrated floor height. It cannot clear arbitrary clutter, reason about unseen hazards or certify real-world safety.
+
+## Step 20 sorting protocol
+
+The [new task](../configs/tasks/t701_sort_pads.yaml) uses two 40 mm cubes and two separate 90 mm square pads. Cube positions vary by up to 10 mm along each horizontal axis. State 1 exchanges the colors of the two cube-and-pad pairs. Each destination remains on the same side as its cube. This tests simultaneous, separated transfers. Crossed trajectories remain out of scope.
+
+Run the [T701-HT tests](#two-arm-sensor-baseline) first. The offline stand-in assigns wrist and overhead letters from the visible colors. The live model receives camera observations, the instruction and arm feedback including each pinch center's height above the work surface. The driver samples depth at the selected regions. Neither receives ground-truth poses, contact identities or an answer key. The backend records final poses in `result.json` for review after the episode.
+
+The independent evaluator requires both cubes to have risen at least 25 mm above their starting height. For 60 consecutive milliseconds, both gripper ratios must be at most 0.15, both cubes must be free of finger-pad contact and each rotated footprint must fit entirely on the matching pad in physical contact. Linear and angular speeds must stay at or below 0.03 m/s and 1 rad/s. The driver can spend up to four actions holding still after release within the original budget.
+
+The paid protocol uses a fresh root and stops on the first failed state. The authorized batch consists of three Luna episodes only, at most 225,000 tokens in total. Each episode has a one-observation image window, a 4,096-token reply limit, 40 actions and 180 seconds. A repeat requires separate authorization.
+
+```bash
+export PYTHONPATH=src MUJOCO_GL=egl MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12
+export PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1 PAI_LLM_MAX_TOKENS=4096
+"$HOME/miniconda3/envs/mujoco_t701/bin/python" -m cli.main bench \
+  --env t701 --task t701_sort_pads --require-streak --legs 3 \
+  --model gpt-6-luna --policy assisted --seed 0 --init-state-index 0 \
+  --max-model-actions 40 --max-wall-seconds 180 --out-root outputs/gate20_01
+```

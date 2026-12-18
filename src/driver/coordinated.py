@@ -286,12 +286,29 @@ async def execute(pairs, waypoints, ground, act, log):
     for phase, step in (("transport", 0.04), ("lower", 0.03)):
         if issue := await travel(phase, 1.0, step):
             return f"{phase}: {issue}"
+    def both_open(feedback):
+        for arm in arms:
+            ratio = feedback.get("arms", {}).get(arm, {}).get("gripper_ratio")
+            if not isinstance(ratio, (int, float)) or isinstance(ratio, bool) or not 0 <= ratio <= 0.15:
+                return False
+        return True
+
     for _ in range(2):
         result, done = await act({"arms": {arm: {"gripper": 0.0} for arm in arms}}, "release")
         if result["outcome"] == "rejected":
             return "release rejected"
-        if all(result["arms"][k]["gripper_ratio"] <= 0.15 for k in arms):
-            return "hands opened"
+        if both_open(result):
+            # A falling object can take several control periods to reach its support.
+            # Hold the current pose and preserve the open command. Never act after termination.
+            for _ in range(4):
+                if done:
+                    break
+                result, done = await act({"arms": {arm: {} for arm in arms}}, "settle")
+                if result["outcome"] == "rejected":
+                    return "settling interrupted"
+                if not both_open(result):
+                    return "release unconfirmed"
+            return "hands opened" if done else "placement unconfirmed"
         if done:
             break
     return "release unconfirmed"

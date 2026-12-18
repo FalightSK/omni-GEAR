@@ -96,3 +96,39 @@ async def test_unsupported_lift_stops_both_hands_before_carry():
     images["east_eye_in_hand"] = image("gray")
     assert await pair.execute(picks, plan, state, act, lambda _: None) == "lift unconfirmed"
     assert "lift" in phases and "transport" not in phases and "release" not in phases
+
+
+@pytest.mark.parametrize("terminal_after,reading,expected", [
+    (0, 0.08, "hands opened"), (2, 0.08, "hands opened"), (None, 0.08, "placement unconfirmed"),
+    (1, None, "release unconfirmed"), (1, float("nan"), "release unconfirmed"),
+    (1, 0.25, "release unconfirmed"),
+])
+async def test_release_settling_is_bounded_and_stops_at_termination(terminal_after, reading, expected):
+    images, regions, moves = scene()
+    picks = pair.assignment(moves, ARMS, regions)
+    start = {arm: [0.0, y, 0.02] for arm, y in zip(ARMS, (-0.2, 0.2), strict=True)}
+    lift = {arm: [*xyz[:2], 0.06] for arm, xyz in start.items()}
+    waypoints = {"align": start, "descend": start, "lift": lift, "transport": lift, "lower": start}
+    limits = {k: {"max_delta_pos_m": [0.05] * 3} for k in ARMS}
+    state = SimpleNamespace(positions=start, images=images, limits=limits)
+    phases = []
+    stopped = False
+
+    async def act(command, phase):
+        nonlocal stopped
+        assert not stopped
+        phases.append(phase)
+        if phase in waypoints:
+            state.positions = waypoints[phase]
+        if phase == "settle":
+            assert command == {"arms": {arm: {} for arm in ARMS}}
+        opened = phase in ("release", "settle")
+        stopped = opened and phases.count("settle") == terminal_after
+        arms = {arm: {"gripper_ratio": 0.08 if opened else 0.5} for arm in ARMS}
+        if phase == "settle":
+            arms["west"]["gripper_ratio"] = reading
+        return {"outcome": "completed", "arms": arms}, stopped
+
+    assert await pair.execute(picks, waypoints, state, act, lambda _: None) == expected
+    assert phases.count("release") == 1
+    assert phases.count("settle") == (4 if terminal_after is None else terminal_after)
