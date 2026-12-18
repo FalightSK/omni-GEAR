@@ -104,3 +104,15 @@ episode,step,model,task,init_state_index,native_success,release_actions,model_ac
 103,31d,gpt-6-luna,libero_object/1,0,true,1,35,350,environment_ended,22.182,2340.57,407.85,2684,2275252,31d/gate31d_a_cheese/bench_summary.json,1
 104,31d,gpt-6-luna,libero_object/1,1,true,1,35,350,environment_ended,23.801,2486.68,439.68,2657,2277909,31d/gate31d_a_cheese/bench_summary.json,2
 105,31d,gpt-6-luna,libero_object/1,2,true,1,35,350,environment_ended,33.231,1732.97,482.91,17067,2294976,31d/gate31d_a_cheese/bench_summary.json,3
+106,31e,gpt-6-luna,libero_object/1,0,false,1,27,269,insufficient_transfer_budget,24.182,3132.67,428.07,5758,2300734,31e/gate31e_a_cheese/bench_summary.json,1
+107,31e,gpt-6-luna,t701_box_on_box,0,true,2,45,900,environment_ended,8.602,2656.29,5.62,1319,2302053,31e/gate31e_a_box/bench_summary.json,1
+108,31e,gpt-6-luna,t701_box_on_box,1,true,2,47,940,environment_ended,8.065,2173.83,5.86,1319,2303372,31e/gate31e_a_box/bench_summary.json,2
+109,31e,gpt-6-luna,t701_box_on_box,2,true,2,46,920,environment_ended,7.935,2063.81,6.12,1319,2304691,31e/gate31e_a_box/bench_summary.json,3
+110,31e,gpt-6-luna,t701_sort_pads,0,true,1,37,740,environment_ended,7.577,2394.23,5.17,1380,2306071,31e/gate31e_a_sort/bench_summary.json,1
+111,31e,gpt-6-luna,t701_sort_pads,1,true,1,37,740,environment_ended,7.353,2149.67,4.75,1380,2307451,31e/gate31e_a_sort/bench_summary.json,2
+112,31e,gpt-6-luna,t701_sort_pads,2,true,1,36,720,environment_ended,6.566,1484.73,4.67,1380,2308831,31e/gate31e_a_sort/bench_summary.json,3
+113,31e,gpt-6-luna,libero_90/27,0,false,0,4,39,unresolved_selection,10.206,1725.03,479.84,8998,2317829,31e/gate31e_a_wine/bench_summary.json,1
+114,31e,gpt-6-luna,libero_goal/4,0,false,0,4,39,finished_by_client,11.493,2042.8,980.36,5857,2323686,31e/regression31e_a_cabinet/bench_summary.json,1
+115,31e,gpt-6-luna,libero_spatial/0,0,true,1,21,209,environment_ended,32.557,3040.76,1160.03,2651,2326337,31e/gate31e_a_bowl/bench_summary.json,1
+116,31e,gpt-6-luna,libero_spatial/0,1,true,1,21,210,environment_ended,28.213,1852.24,1069.01,2638,2328975,31e/gate31e_a_bowl/bench_summary.json,2
+117,31e,gpt-6-luna,libero_spatial/0,2,true,1,23,229,environment_ended,30.842,2613.47,1016.74,2648,2331623,31e/gate31e_a_bowl/bench_summary.json,3

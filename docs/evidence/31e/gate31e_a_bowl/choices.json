@@ -1,0 +1,128 @@
+{
+  "revision": "fc705983f3ef1feb20653f3beec48b1f81aa44a6",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 0,
+      "actions_sha256": "9e13b1cdd775cbdb93852b57eea32be719bbc59cf998caf583dae4935714159e",
+      "verified_images": 88,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"grasp\":\"top\",\"support\":\"surface\",\"between\":true,\"detail\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 729,
+            "completion_tokens": 34,
+            "total_tokens": 763
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"E between A and H\",\"destination\":\"H\",\"alternative\":\"D\",\"cue\":\"E is the dark mottled black bowl centered between the small light ramekin A and plate H; its speckled interior is distinct from the light metallic ramekin.\",\"contrast\":\"D is another mottled bowl but sits farther right, near the separate upper-right bowl and away from the space directly between A and H.\",\"support_cue\":\"The bowl rests directly on the wooden tabletop.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1774,
+            "completion_tokens": 114,
+            "total_tokens": 1888
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 1,
+      "actions_sha256": "4dd4954f76779340b8ef989f19c5d656678886a2a4fb56effe25471def512318",
+      "verified_images": 88,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"grasp\":\"top\",\"support\":\"surface\",\"between\":true,\"detail\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 726,
+            "completion_tokens": 34,
+            "total_tokens": 760
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"E between B and H\",\"destination\":\"H\",\"alternative\":\"C\",\"cue\":\"Small black speckled akita bowl, not the metal ribbed ramekin; it lies between the silver ramekin at B and the red-rimmed plate at H.\",\"contrast\":\"The other similar black bowl at C is farther to the right, not between B and H.\",\"support_cue\":\"Rests directly on the tabletop.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1773,
+            "completion_tokens": 105,
+            "total_tokens": 1878
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 2,
+      "actions_sha256": "fdee5520f8c02029575aab9044d0ca75b6c526038d9aedf01f9db11ddd2c354a",
+      "verified_images": 96,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"grasp\":\"top\",\"support\":\"surface\",\"between\":true,\"detail\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 728,
+            "completion_tokens": 34,
+            "total_tokens": 762
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"D between B and G\",\"destination\":\"G\",\"alternative\":\"C\",\"cue\":\"D is the darker, speckled black bowl immediately below B and above the plate G; C, the close rival above-right, is another speckled bowl positioned between B and C.\",\"contrast\":\"The desired bowl is the lower of the two black speckled bowls, directly between the small silver ramekin B and the plate G; rival C is higher and to the right of B.\",\"support_cue\":\"D rests directly on the tabletop; the plate G is separately on the tabletop to its lower right.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1745,
+            "completion_tokens": 141,
+            "total_tokens": 1886
+          }
+        }
+      ]
+    }
+  ]
+}

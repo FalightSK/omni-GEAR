@@ -112,3 +112,21 @@ The [offline records](evidence/31d/transfer-regressions.json) include intermedia
 | Tilted bowl | 3/3 | 38, 37, 37 | 21, 21, 21 | 0/3 |
 
 In eight cases the simulator ended on contact with the gripper commanded closed. The test can establish the measured approach, lift and native verdict. It cannot establish stable release in those eight cases. All three tasks are exposed and excluded from transfer credit.
+
+
+## Confusing a starting surface with a destination
+
+[Revision fc70598](evidence/31e/protocol.json) passed 9 of 11 primary attempts. Bowl, Box on Box and sorting each passed 3/3. Cream Cheese and Wine both failed state 0. Neither transfer case was opened. The [separate cabinet regression](evidence/31e/regression31e_a_cabinet/choices.json) failed state 0. These 12 episodes used 36,647 tokens, including 5,857 for the cabinet.
+
+| Failure | What the recordings establish | Consequence |
+|---|---|---|
+| [Cream Cheese](evidence/31e/gate31e_a_cheese/audit.json) | Luna chose the cheese. It described a level surface and selected a second package. Both patches were about 18 mm high. The final cheese and butter positions differed by about 11 mm horizontally. | The fingers opened over the butter. The remaining 13 actions could not cover another transfer. |
+| [Wine](evidence/31e/gate31e_a_wine/choices.json) | The measured destination H was sloped. Luna described the flat counter below the source and chose a level surface for H three times. | The driver refused the transfer. Four actions had moved the empty hand to survey the scene. |
+| [Cabinet](evidence/31e/regression31e_a_cabinet/audit.json) | After the arm moved aside, H was a 51 mm raised ring. Luna selected a different circular patch E, about 30 mm high. | The driver could not verify a pinch. It made no pick attempt. |
+
+![The robot lifts the requested package but releases it onto another package](evidence/31e/wrong-support.gif)
+
+The same word, ?support?, described the starting surface in one field and the destination geometry in another. Changing the explanation alone also let the same failed proposal pass the duplicate check again. The physical geometry gives a way to flag these conflicts without deciding which object the instruction names.
+
+
+All 12 strict replays matched. The [decision replays](evidence/31e/reproduction.json) used the same 22 calls and reproduced all 348 commands, including the misplaced package.
