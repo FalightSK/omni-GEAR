@@ -2609,17 +2609,18 @@ async def _verify_front(ctx, centers, *, priority=None):
     return None
 
 
-async def _prepare_transfer(ctx, call_id, args):
+async def _prepare_transfer(ctx, call_id, args, *, resurvey=False):
     """Separate visual shape choice from localization, then measure visible candidates."""
     plan = args.get("grasp")
-    if ctx.actions or ctx.grasp_plan or ctx.direct_control or plan not in ("top", "side", "manual"):
+    if (ctx.actions or (ctx.grasp_plan and not resurvey) or ctx.direct_control
+            or plan not in ("top", "side", "manual")):
         return _defer_macro(ctx, call_id, "already prepared or invalid grasp")
     ctx.grasp_plan = plan
     ctx.inclined = args.get("inclined") is True
     if plan == "manual":
         ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": "Use individual tools."})
         return False
-    survey = plan == "side" or ctx.requires_container
+    survey = resurvey or plan == "side" or ctx.requires_container
     if survey:
         previous = len(ctx.messages)
         if await _handle_survey(ctx, call_id, {}):
@@ -2706,6 +2707,8 @@ async def _prepare_transfer(ctx, call_id, args):
         "current_candidates": dict(ctx.measured_candidates),
         "next": "Select from fresh letters. For competing candidates include cue, alternative and contrast.",
     }
+    if resurvey:
+        evidence["previous_issue"] = "The arm blocked the view. All earlier measurements and letters expired."
     ctx.log({"type": "prepared", "turn": ctx.turns, "step": ctx.grounding.step, **evidence})
     ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(evidence)})
     if survey and ctx.messages[-2]["role"] == "user":
@@ -2716,6 +2719,16 @@ async def _prepare_transfer(ctx, call_id, args):
             detail = [refreshed]
     ctx.messages.extend(detail)
     return False
+
+
+def _can_clear_view(ctx):
+    recovery = ctx.recovery
+    return bool(
+        ctx.grasp_plan in ("top", "side") and not ctx.direct_control and ctx.current_ee_pos
+        and not ctx.actions and not ctx.holding_likely and not ctx.surveyed and not recovery.refresh_used
+        and (recovery.depth_left or 0) >= 6
+        and all(recovery.fits(g, ctx.requires_container, reserve=5) for g in ("top", "side"))
+    )
 
 
 def _release_incomplete(ratio, outcome):
@@ -2907,7 +2920,18 @@ async def _handle_transfer(ctx, call_id, args):
             request["intent"] = "transport"
         done, data = await invoke(_handle_read_depth, request)
         warning = str(data.get("warning", ""))
-        if warning.startswith("probe_hit_robot_arm") and not ctx.actions:
+        if warning.startswith("probe_hit_robot_arm") and not ctx.actions and not done:
+            if _can_clear_view(ctx):
+                ctx.recovery.refresh_used = True
+                ctx.recovery.events["occlusion_survey"] += 1
+                ctx.log({"type": "transfer_result", "stage": "occlusion_survey",
+                         "turn": ctx.turns, "actions": 0})
+                return await _prepare_transfer(
+                    ctx, call_id, {"grasp": ctx.grasp_plan, "inclined": inclined}, resurvey=True
+                )
+            if ctx.grasp_plan:
+                ctx.recovery.stop_reason = "unresolved_occlusion"
+                return finish(ctx.recovery.stop_reason, True)
             return finish("Wrist occlusion. Call survey({}) now, then transfer with the refreshed letters.")
         if tag == dest and warning.startswith("uneven_or_slanted_surface") and not inclined:
             return finish(
@@ -3170,6 +3194,9 @@ def _selection_context(ctx, instruction, messages, schemas):
         or (ctx.actions and not ctx.surveyed)
         or "transfer" not in ctx.tool_names
         or "read_reference" in ctx.tool_names
+        or (not ctx.grasp_plan and not any(
+            ctx.recovery.fits(grasp, ctx.requires_container) for grasp in ("top", "side")
+        ))
     ):
         return messages, schemas
     prompt = (
@@ -3214,6 +3241,13 @@ def _selection_context(ctx, instruction, messages, schemas):
     # Omit the older overview after a survey so that stale letters cannot compete.
     if ctx.surveyed:
         brief = [m for i, m in enumerate(brief) if i != 1 or m["role"] != "user"]
+    if ctx.recovery.events["occlusion_survey"]:
+        # The tool reply to preparation describes the obstructed view. Keep
+        # assistant/tool pairs intact, but discard the obsolete measurements.
+        starts = {call["id"] for m in brief for call in m.get("tool_calls", [])
+                  if call.get("function", {}).get("name") == "prepare_transfer"}
+        brief = [{**m, "content": "View expired after survey."} if m.get("tool_call_id") in starts
+                 else m for m in brief]
     if preparing or ctx.grasp_plan:
         brief = _selection_views(brief, ctx.grounding.images.get("agentview"), preparing=preparing)
     return brief, schemas

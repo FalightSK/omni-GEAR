@@ -141,6 +141,23 @@ def test_alternative_may_be_a_current_unmeasured_region_or_a_hollow_object():
         assert driver._identity_issue(ctx, "A", "C", dict(args, alternative=alt))
 
 
+def test_occlusion_survey_is_one_empty_hand_move_with_budget_for_transfer():
+    ctx = context()
+    ctx.grasp_plan, ctx.current_ee_pos = "top", [0, 0, 0.4]
+    ctx.recovery.remaining, ctx.recovery.depth_left = 37, 6
+    assert driver._can_clear_view(ctx)
+    for attr in ("holding_likely", "actions", "surveyed", "direct_control"):
+        setattr(ctx, attr, True)
+        assert not driver._can_clear_view(ctx)
+        setattr(ctx, attr, False)
+    ctx.recovery.remaining = 36
+    assert not driver._can_clear_view(ctx)
+    ctx.recovery.remaining, ctx.recovery.depth_left = 40, 5
+    assert not driver._can_clear_view(ctx)
+    ctx.recovery.depth_left, ctx.recovery.refresh_used = 20, True
+    assert not driver._can_clear_view(ctx)
+
+
 def test_longer_top_carry_requires_stable_centered_support():
     ctx = context()
     ctx.effect.lift_ratio = ctx.current_gripper_ratio = 0.5

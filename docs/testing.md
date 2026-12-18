@@ -181,6 +181,22 @@ The single-arm assisted selection prompt uses the front view for preparation. Fo
 
 The indexed transfer tests exercise the image window, verify the presence of decision-specific images and check reserves with completion headroom for Luna and SOL. Look in `selection.requests` for the actual system prompt hash, tool names, view roles, estimated prompt reserve and reported usage for each response. The top-level prompt hash identifies the base instructions. Match each request with its transcript turn to inspect tool arguments.
 
+Run `bash scripts/wsl_sim_depth_test.sh -k 'upright_top_suggestion or stationary_patch'` to cover two failure paths. In the first, an inaccurate approach suggestion leaves the wrist in the way. The empty arm may move aside once, within the remaining action and depth budgets. The new view requires another model decision before grasping. In the other 12 cases, a four-action limit cannot fit a transfer. The driver must preserve the direct tools and depth probes. None of these stationary controls can support a successful manipulation.
+
+### Step 19D preregistration
+
+The [protocol](evidence/19d/protocol.json) fixes the two model settings and task order. Its SHA-256 is `6e07075ce7204be84f2443e487e0c464b2e840395539c111ad9340671115e883`. Commit `b425a25` reserved the holdout before scene inspection. The three samples use a tabletop, a grocery floor and a kitchen. The holdout tests a new instruction in a familiar suite.
+
+This is the paid launch command in WSL2. A replay or a developer test cannot extend a live streak. Keep the conditional SOL result separate. Use a fresh output root and obtain approval for another campaign before repeating it.
+
+```bash
+export PYTHONPATH=src MUJOCO_GL=egl LIBERO_CONFIG_PATH=~/.libero MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12 PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1 PAI_LLM_MAX_TOKENS=4096
+~/miniconda3/envs/libero/bin/python -m cli.main bench \
+  --env libero --tasks libero_spatial/2,libero_spatial/0,libero_object/1,libero_90/27 \
+  --require-streak --verify-sol --legs 3 --model gpt-6-luna --policy assisted --seed 0 --init-state-index 0 \
+  --max-model-actions 40 --max-wall-seconds 180 --depth-images --out-root outputs/gate19d_01
+```
+
 ## Two-arm sensor baseline
 
 Run this from the repository root in WSL2 with the installed T701-HT assets.

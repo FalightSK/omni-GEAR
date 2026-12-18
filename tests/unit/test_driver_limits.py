@@ -312,6 +312,16 @@ def test_wrist_refresh_prioritizes_correspondence_then_new_neighbors():
     assert driver._preview_order(previous, measured, "A", current) == ["Y", "X", "Z", "Q", "D"]
 
 
+def test_small_motion_budget_preserves_depth_and_direct_tools():
+    names = ("act", "read_depth", "transfer", "prepare_transfer")
+    ctx = driver._DriverContext(None, [], lambda _: None, tool_names=names)
+    ctx.visual_regions = {"A": {}}
+    ctx.recovery.remaining = 4
+    tools = [{"function": {"name": name}} for name in names]
+    history = [{"role": "system", "content": "full control"}]
+    assert driver._selection_context(ctx, "inspect a patch", history, tools) == (history, tools)
+
+
 def test_selection_sends_only_evidence_for_the_current_decision():
     import hashlib
 

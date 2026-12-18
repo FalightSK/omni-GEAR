@@ -1,8 +1,12 @@
 # Architecture (Design)
 
-## Assisted execution at Step 19
+## Assisted execution
 
-The [evaluation report](rollout-report.md) separates model selection from physical execution. The driver indexes overhead regions, measures depth through MCP and can project them into front crops. A wrist preview can disambiguate thin packages. Driver macros compose bounded actions. The session checks budgets and the backend determines native success. The driver uses a sliding image window and a bounded recent history. Local transcripts retain the full record.
+The model infers the requested object's identity from the instruction and camera views. The driver uses measured depth to check the proposed location, select a feasible grasp and monitor motion. A successful lift supports carrying an object. It cannot identify the object. The simulator alone evaluates the native task goal. See [D-069](decisions.md#d-069---observe-the-scene-without-supplying-the-answer).
+
+For one arm, the first transfer request uses a front view. Selection uses an overhead map paired with labeled crops. The driver can add a wrist close-up, check front projections against depth or clear an obstructed view once. Moving the camera expires the previous letters. A second vertical check can confirm a settling grip when there is little visible parallax.
+
+For two compatible arms, the model pairs a source in each wrist view with a destination in the overhead view. The driver checks measured positions, separates the planned paths and requires both hands to show evidence of a lift. Both paths use bounded MCP actions. The session enforces budgets. A sliding image window limits what the model sees, while the full local transcript retains observations, actions and per-request usage.
 
 Status: **implemented through contract v1.5** — LIBERO single-arm, custom dual-arm MuJoCo (`t701`), real-time substep `--live` viewer, HTTP sim bridge (`SimBridgeServer`/`RemoteBackend`), and OpenAI Platform driver are shipped. Deviations from the original draft are recorded in `docs/decisions.md`.
 

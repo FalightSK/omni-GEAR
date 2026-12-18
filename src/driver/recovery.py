@@ -21,10 +21,10 @@ class Recovery:
     stop_reason: str | None = None
     transfer_cost: int = 0
 
-    def fits(self, grasp, container):
+    def fits(self, grasp, container, *, reserve=0):
         # Lower end of observed successful transfers, after the survey.
         minimum = (25 if container else 32) if grasp == "side" else (31 if container else 25)
-        return self.remaining is None or self.remaining >= max(minimum, self.transfer_cost)
+        return self.remaining is None or self.remaining >= reserve + max(minimum, self.transfer_cost)
 
     def duplicate(self, step, name, args):
         if step != self.last_probe_step:

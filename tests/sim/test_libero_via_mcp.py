@@ -809,6 +809,11 @@ async def test_indexed_transfer_top_suggestion(tmp_path):
     await _indexed_transfer(tmp_path, 0, "libero_object/5", False)
 
 
+async def test_indexed_transfer_upright_top_suggestion(tmp_path):
+    """Exercise the unsurveyed view if the requested approach is misleading."""
+    await _indexed_transfer(tmp_path, 0, "libero_90/27", False)
+
+
 async def test_indexed_transfer_clipped_rim(tmp_path):
     """A cropped destination must be recovered at the original aim."""
     await _indexed_transfer(tmp_path, 0, "libero_object/5", False, clip_rim=True)
@@ -848,8 +853,11 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 images = driver.request_profile(messages, schemas, 0)["views"]
                 if ctx.turns == 0:
                     assert images == ["agentview"]
-                elif ctx.turns == 1:
+                elif ctx.turns == 1 or ctx.recovery.events["occlusion_survey"]:
                     assert images[:2] == ["agentview", "Birdview candidates"]
+                    if ctx.recovery.events["occlusion_survey"]:
+                        assert sum("current_candidates" in str(m["content"]) for m in messages
+                                   if m["role"] == "tool") == 1
                     if task == "libero_object/1":
                         assert "Wrist detail" in images and "Front crops" in images
                 else:
@@ -884,6 +892,26 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                     return abs(box["x0"] + box["x1"] - 2 * x) + abs(box["y0"] + box["y1"] - 2 * y)
 
                 return min(ctx.visual_regions, key=distance)
+
+            if task == "libero_90/27" and not side:
+                # The first overhead window intersects the wrist. Reveal the
+                # occluded region, discard old letters and make a new decision.
+                stale = dict(source=nearest(137, 135), destination=nearest(85, 146), inclined=True)
+                rivals = driver._competitors(ctx, stale["source"], stale["destination"])
+                if rivals:
+                    stale.update(cue="dark cap", alternative=rivals[0], contrast="wider silhouette")
+                ctx.turns = 2
+                ctx.messages.append({"role": "assistant", "tool_calls": [{
+                    "id": "blocked", "type": "function", "function": {
+                        "name": "transfer", "arguments": json.dumps(stale)
+                    }
+                }]})
+                assert not await driver._handle_transfer(ctx, "blocked", stale)
+                assert ctx.surveyed and ctx.recovery.events["occlusion_survey"] == 1
+                assert 0 < ctx.actions <= 5 and not any(e["type"] == "grasp_choice" for e in events)
+                assert ctx.messages[-2]["tool_call_id"] == "blocked"
+                assert "expired" in ctx.messages[-2]["content"]
+                check_budget()
 
             if task == "libero_spatial/0":
                 ctx.requires_between = True
