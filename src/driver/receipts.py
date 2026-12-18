@@ -74,6 +74,7 @@ def audit_trial(folder):
         "accepted_phases": [e["phase"] for e in transcript
                             if e["type"] == "act_result" and e["outcome"] != "rejected"],
         "rejected": metrics["rejected_actions"],
+        "recorder_stop": result.get("stop_reason"),
         "events": trace,
         "last_effects": effects[-1] if effects else {},
         "evaluator": {"success": result["success"], "scene": result.get("scene_gt", {})},

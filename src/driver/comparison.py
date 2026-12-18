@@ -35,6 +35,9 @@ def validate(protocol, case, report, leg, trial, audit):
     ident = audit["identity"]
     requests = leg["selection"]["requests"]
     tokens = leg["total_tokens"]
+    # A normal explicit finish may have no internal driver stop reason.
+    # Use exactly the same fallback as bench, retaining both original fields.
+    stop = trial["stop"] or audit.get("recorder_stop")
     actions = case["max_model_actions"]
     if not (
         state in protocol["states"] and leg["identity_ok"]
@@ -46,8 +49,8 @@ def validate(protocol, case, report, leg, trial, audit):
         and report["reference"] is None and not report.get("invalid_record")
         and report["depth_images"] is case["depth_images"]
         and trial["success"] is leg["success"] is audit["evaluator"]["success"]
-        and (trial["stop"] == leg["stop_reason"]
-             and not trial["stop"].startswith(("chat_http_", "episode_failed", "token_usage_unavailable")))
+        and (stop and stop == leg["stop_reason"]
+             and not stop.startswith(("chat_http_", "episode_failed", "token_usage_unavailable")))
         and trial["image_window"] == protocol["image_window"]
         and trial["completion_limit"] == protocol["completion_limit"]
         and 0 < tokens <= report["episode_tokens"] == protocol["episode_tokens"]

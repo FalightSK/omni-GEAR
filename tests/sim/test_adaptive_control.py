@@ -26,6 +26,7 @@ def run_offline(monkeypatch, out, env, task, state, script, *, limit=40, turns=6
             "scene_gt", "center_geom", "closest_geom", "target_center", "cube_right", "task_name",
             "init_state_index", "base_ready_at", "matching_pad_colors_rgb", "native_success",
             "pad_motion", "first_step", "offsets_xy_m", "shifted_pads",
+            "cue_side", "required_side", "first_violation_step", "wrong_order", "signal_select",
         ))
         available = {t["function"]["name"] for t in tools}
         assert available.isdisjoint({"coordinated_transfer", "transfer", "prepare_transfer"})
@@ -80,8 +81,10 @@ def _selection(move):
     return choice
 
 
-@pytest.mark.parametrize("task", ["t701_sort_pads", "t701_box_on_box"])
-@pytest.mark.parametrize("state", [0, 1, 2])
+@pytest.mark.parametrize("task,state", [
+    *(("t701_sort_pads", state) for state in (0, 1, 2)),
+    *(("t701_box_on_box", state) for state in (0, 1, 2, 4)),
+])
 def test_t701_plan(tmp_path, monkeypatch, task, state):
     """The model stand-in controls only letter assignments and the order of operations."""
     stack = task == "t701_box_on_box"
@@ -89,10 +92,9 @@ def test_t701_plan(tmp_path, monkeypatch, task, state):
     def script(i, messages, tools):
         assert i == 0
         if stack:
-            first, second = (("B", "robot0"), ("C", "robot1"))
-            if state:
-                first, second = second, first
-            choice = f"first {first[0]} to A, then {second[0]} on {first[0]}"
+            # State 4 changes the location of A with the same first hand as state 0.
+            first, second = ("C", "B") if state in (1, 2) else ("B", "C")
+            choice = f"first {first} to A, then {second} on {first}"
             return "manipulate", {"frame": _frame(messages), "plan": choice}
         return sorting_program(messages, state)
 

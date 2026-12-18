@@ -1,0 +1,40 @@
+# Step 31 | Does the robot change its plan?
+
+This evaluation asks whether the model can select a goal, the controller can act on current measurements and the system can change course without seeing the evaluator's answer. A fixed command recording provides a control. All results refer to simulation.
+
+## What counts
+
+| Trial | Main difference | Evidence needed |
+|---|---|---|
+| Bowl Pickup | Several plausible bowls share a workspace | Select the bowl between the two named landmarks and place it on the plate. |
+| Cream Cheese to Basket | A low package has to clear a rim | Inspect the chosen package, the basket and the release. |
+| Wine to Rack | The source is tall and the support slopes | Report native contact and the measured gripper state separately. |
+| Color Sorting | Both arms can move together | Lift both cubes, open both hands and leave each cube on its matching support. |
+| Box on Box | The first object must become a stable support | Check which hand acts first, when the base settles and when the second lift begins. |
+| Shifted pads | One or both destinations move after pickup | Identify the change, interrupt transport, obtain a new choice and place the same loads. |
+| Reserved LIBERO task | The policy has received no examples from the held-out task | Keep the [reservation order](evidence/31/reservation.json), identify the new demand and score the native verdict. |
+| Signal Select | A third visual cue rules out one of two possible actions | Leave the indicated cube untouched while moving only the other one. This is an [authored challenge](evidence/31/signal-reservation.json). |
+
+The five primary tasks use states 0, 1 and 2 on one revision with seed 0. Each task must pass all three in order. A failure ends that streak. A new revision starts afresh. Extra measurement trials cannot complete an earlier streak. Milk and earlier exploratory tasks are exposed regressions. A change of seed, color or object size alone does not establish a new ability.
+
+## Controls and independence
+
+Box on Box states 0 and 2 use the same geometry and colors. The instruction reverses the base and top. State 4 changes only the target. Keep state 4 outside the primary denominator. Compare these choices with the [fixed stack commands](evidence/24/state-0-actions.json).
+
+The [moving pads](../configs/tasks/regression/shifted_pads.yaml) follow a predetermined physical schedule. Native simulation steps 241 through 320 move the right pad, the left pad or both. The instruction is unchanged. The evaluator has no access to the model's proposed path when it moves a pad. The [fixed sorting commands](evidence/29/nominal-commands.json) were recorded before the disturbance test.
+
+No independently authored, unused T701 benchmark was available locally. The [new cue task](../configs/tasks/t701_signal_select.yaml) uses a rule reserved after the driver was implemented. It tests conditional selection and the ability to leave an object alone. This remains a separate form of evidence from a previously unseen external benchmark.
+
+## Protocol and costs
+
+Each policy receives the same instruction and the same sensor configuration for a given case. The one-observation window limits image history. Every accepted movement uses the bounded end-effector `act` interface. The model receives no demonstration or information from earlier episodes. The controller cannot use native labels to choose an object. A depth measurement can support a physical claim such as a lift, but it cannot establish which product was picked.
+
+Use GPT-6 Luna, 75,000 total tokens per episode, replies of at most 4,096 tokens, 24 depth reads, 180 seconds and 40 actions. Only Box on Box allows 50 actions. The one conditional [SOL diagnostic](verification-25.md) is outside the comparison.
+
+The comparison requires matching identities, limits, initial poses and runtime fingerprints. Compare every original first frame against the adaptive camera on the same state. The maximum accepted mean absolute difference is 0.05 on the 8-bit scale per image. Record strict differences separately. The [LIBERO inputs](evidence/31/libero.json) and [T701 assets](evidence/31/t701.json) are hashed.
+
+Count all reported usage on failures. Compute tokens per attempt and per native success and separately compare states that both policies passed. A policy with zero successes has no defined token cost per success. Lower usage counts as a saving only on a complete comparison with at least the minimal policy's native success rate. [Reproduction instructions](testing.md#matched-comparisons) cover the offline checks.
+
+## Rehearsal
+
+The [first freeze](evidence/31a/protocol.json) had no paid comparison episodes. An offline test with explicit finish calls exposed an accounting mismatch. The driver can leave the stop reason empty when the recorder reports `finished_by_client`. The checker now verifies that fallback while retaining both raw fields. Rehearsal tokens are synthetic and excluded from the [ledger](evidence/paid-episodes.csv).

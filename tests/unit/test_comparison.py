@@ -129,3 +129,20 @@ def test_pixel_drift_requires_direct_check_before_savings(experiment):
     frame.write_bytes(b"different")
     with pytest.raises(ValueError, match="Unverified"):
         compare(*experiment, pixels=True)
+
+
+def test_explicit_finish_requires_corresponding_recorder_stop(experiment):
+    _, roots = experiment
+    folder = roots[1]
+    trial = read(folder / "choices.json")
+    report = read(folder / "bench_summary.json")
+    audit = read(folder / "audit.json")
+    trial["records"][0]["stop"] = None
+    report["legs_detail"][0]["stop_reason"] = "finished_by_client"
+    write_json_atomic(folder / "choices.json", trial)
+    write_json_atomic(folder / "bench_summary.json", report)
+    with pytest.raises(ValueError, match="Invalid evidence"):
+        compare(*experiment)
+    audit[0]["recorder_stop"] = "finished_by_client"
+    write_json_atomic(folder / "audit.json", audit)
+    assert compare(*experiment)["summary"]["assisted"]["stops"]["finished_by_client"] == 1
