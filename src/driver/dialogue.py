@@ -39,6 +39,11 @@ def menus(arms, index):
                 step("pick", a, x), step("pick", b, y),
                 step("place", a, p), step("place", b, q),
             ]
+    for arm in arms:
+        for source, support in itertools.product(wrist[arm], table):
+            choices[f"only {source} to {support}"] = [
+                step("pick", arm, source), step("place", arm, support),
+            ]
     # Exhaustive alternatives become hard to inspect for cluttered scenes.
     # The general ordered editor remains available with take_control.
     if len(choices) > 24:
@@ -153,7 +158,8 @@ def decision(ctx, instruction, messages, schemas):
             "Wrist letters are the graspable objects. Birdview letters are fixed supports. "
             "For one object on another, identify the bottom object first. Move it onto the fixed "
             "support before stacking the other on it. For independent placements choose together "
-            "and match each object to its destination. Use take_control for single moves or other tasks."
+            "and match each object to its destination. Use only for a single requested object. "
+            "Use take_control for other tasks."
         )
         choices.insert(0, schema(
             "manipulate", "Choose an exact ordered sequence from the visual alternatives.",

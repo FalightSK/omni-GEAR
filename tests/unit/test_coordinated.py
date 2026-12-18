@@ -370,3 +370,17 @@ async def test_release_settling_is_bounded_and_stops_at_termination(terminal_aft
     assert await pair.execute(picks, waypoints, state, act, lambda _: None, depth) == expected
     assert phases.count("release") == 1
     assert phases.count("settle") == (4 if terminal_after is None else terminal_after)
+
+
+def test_empty_wrist_keeps_one_arm_choices_without_synthesizing_a_source():
+    from driver.dialogue import menus
+
+    images, _, _ = scene()
+    images["west_eye_in_hand"] = image("gray")
+    assert pair.index_views(images, ARMS) == ({}, [])
+    regions, blocks = pair.index_views(images, ARMS, allow_empty_wrist=True)
+    assert len(blocks) == 6
+    assert menus(ARMS, regions) == {
+        "only B to A": [{"op": "pick", "arm": "east", "region": "B"},
+                        {"op": "place", "arm": "east", "region": "A"}],
+    }

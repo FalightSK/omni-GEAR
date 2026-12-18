@@ -239,3 +239,24 @@ def test_libero_support_correction_after_lateral_survey(tmp_path, monkeypatch):
     run, events, native = run_offline(monkeypatch, tmp_path / "slope", "libero",
                                       "libero_90/27", 0, script, turns=2)
     assert native["success"] and run["native_success"], events[-2:]
+
+
+@pytest.mark.parametrize("arm,choice", [("robot0", "only C to A"), ("robot1", "only D to B")])
+def test_t701_one_pair_leaves_other_hand_idle(monkeypatch, tmp_path, arm, choice):
+    """Partial progress in a two-object task must remain a native failure."""
+    from driver.receipts import commands
+
+    def script(i, messages, tools):
+        assert i == 0
+        return "manipulate", {"frame": _frame(messages), "plan": choice}
+
+    out = tmp_path / "partial"
+    run, events, native = run_offline(monkeypatch, out, "t701", "t701_sort_pads", 0, script, turns=1)
+    assert not native["success"] and not run["native_success"]
+    assert native["scene_gt"]["cubes_lifted"] == 1
+    idle = "robot1" if arm == "robot0" else "robot0"
+    actions, _ = commands(out)
+    assert len(actions) > 0 and all(act[idle] == {} for act in actions)
+    last = next(e for e in events if e["type"] == "adaptive_event")
+    assert last["effects"][arm]["release"]["state"] == "confirmed"
+    assert last["effects"][arm]["persistence"]["state"] == "confirmed"

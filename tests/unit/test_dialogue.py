@@ -24,12 +24,13 @@ def ctx():
 
 
 def test_image_menu_preserves_both_orders_and_both_assignments(ctx):
-    assert len(ctx.adaptive.menu) == 6
+    assert len(ctx.adaptive.menu) == 10
     for plan in ctx.adaptive.menu:
         expanded = expand(ctx, {"frame": 2, "plan": plan})
         goal = Program.parse(ctx, expanded)
         assert goal.dependency == plan.startswith("first")
         assert goal.simultaneous == plan.startswith("together")
+        assert (len(goal.links) == 1) == plan.startswith("only")
     # Color is an observation for the model, never a dispatcher.
     recolored = {k: Region(region.camera, region.box, i*41)
                  for i, (k, region) in enumerate(ctx.paired_regions.items())}
