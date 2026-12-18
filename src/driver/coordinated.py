@@ -100,7 +100,7 @@ def regions(camera, frame, *, grid=128):
     return sorted(found, key=lambda r: r.box[2]*r.box[3], reverse=True)[:5]
 
 
-def index_views(images, arms, *, allow_empty_wrist=False):
+def index_views(images, arms, *, allow_empty_wrist=False, supports_only=False):
     """Use wrist views for occluded objects, overhead for planar supports."""
     cameras = ["birdview", *(f"{arm}_eye_in_hand" for arm in arms)]
     if len(arms) != 2 or not all(images.get(cam) for cam in cameras):
@@ -109,8 +109,11 @@ def index_views(images, arms, *, allow_empty_wrist=False):
     blocks = []
     for camera in cameras:
         frame = _rgb(images[camera])
-        boxes = regions(camera, frame)
-        if not boxes and (camera == "birdview" or not allow_empty_wrist):
+        # A held load still needs a visible wrist image, but it is no longer
+        # a pick candidate. Only label the current support choices on recovery.
+        label = camera == "birdview" or not supports_only
+        boxes = regions(camera, frame) if label else []
+        if label and not boxes and (camera == "birdview" or not allow_empty_wrist):
             return {}, []
         panel = frame.resize((256, 256))
         draw = ImageDraw.Draw(panel)

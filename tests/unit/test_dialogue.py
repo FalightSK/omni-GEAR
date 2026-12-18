@@ -56,6 +56,54 @@ def test_same_proposal_needs_new_evidence(ctx):
     one_attempt(ctx, "manipulate", {"frame": 4, "plan": "first"})
 
 
+@pytest.mark.parametrize("second", ["C", "L", "B", [], None, "A"])
+async def test_recovery_checks_both_hands_before_single_depth_read(ctx, second):
+    from driver.monitor import Reading
+
+    guard = ctx.adaptive.monitor
+    guard.blocked = "destination moved"
+    ctx.grounding.positions = dict.fromkeys(("x", "y"), [0, 0, 0.12])
+    ctx.grounding.grip = dict.fromkeys(("x", "y"), 0.55)
+    for arm in ("x", "y"):
+        guard.loads[arm] = Load(ctx.paired_regions["C"], ctx.paired_regions["A"], 0.55, 0.04, {})
+    guard.latest["x", "grip"] = Reading("confirmed", 1, {})
+    guard.latest["y", "grip"] = Reading("confirmed", 0, {})
+
+    async def unexpected_read(*args):
+        pytest.fail("Rejected second placement consumed a depth query")
+
+    proposal = {"frame": 2, "destinations": {"x": "B", "y": second}}
+    with pytest.raises(Interrupted, match="Grip" if second == "A" else "distinct overhead"):
+        await redirect(ctx, proposal, unexpected_read)
+    assert guard.blocked == "destination moved"
+
+
+def test_held_recovery_advertises_only_feasible_region_roles(ctx):
+    from driver.dialogue import decision
+    from driver.program import plan_tools
+
+    guard = ctx.adaptive.monitor
+    guard.blocked = "destination visibility lost"
+    guard.loads = {arm: Load(ctx.paired_regions["C"], ctx.paired_regions["A"], 0.55, 0.04, {})
+                   for arm in ("x", "y")}
+    ctx.grounding.heights = {}
+    ctx.recovery = SimpleNamespace(remaining=20, depth_left=12)
+    history = [{"role": "system", "content": "Policy"}]
+    tools = plan_tools(ctx.grounding.limits)
+    ctx.paired_regions["Q"] = ctx.paired_regions.pop("A")
+    brief, choices = decision(ctx, "Move the objects", history, tools)
+    assert "['B', 'Q']" in brief[0]["content"]
+    update = choices[0]["function"]
+    assert update["name"] == "place_held"
+    schema = update["parameters"]["properties"]["destinations"]
+    for arm in ("x", "y"):
+        assert schema["properties"][arm]["enum"] == ["B", "Q"]
+    ctx.paired_regions.pop("B")
+    brief, choices = decision(ctx, "Move the objects", history, tools)
+    assert "place_held" not in brief[0]["content"]
+    assert all(t["function"]["name"] != "place_held" for t in choices)
+
+
 async def test_no_resume_on_missing_hand_or_slip(ctx):
     guard = ctx.adaptive.monitor
     guard.blocked = "destination moved"

@@ -574,3 +574,10 @@ Impact. A matching observation can retain the selection. Motion, cancellation, c
 Decision. If no rim is measured for a requested top rim grasp, compare two stronger RGB edge passes. Probe up to three previously unlabeled patches that agree within two pixels. Only depth-confirmed rims receive additional letters. A partial robot obstruction or blocked sweep can trigger a retreat before contact.
 Why. A visible object can be missing from the menu. Finding it does not clear the carrying path. Moving the empty hand sideways can obscure the destination.
 Impact. Previous regions prioritize remeasurement only. The model must select again after motion. Reserve depth for the route and grip. A failed wall check excludes that pinch until new physical evidence. No control contract change.
+
+
+## D-094 - Separate wrist evidence from overhead destinations
+
+Decision. After an interruption with a load, keep both wrist images and show selectable labels only on current overhead regions. Advertise placement only when there are enough distinct supports. Validate all assignments and fresh grip readings before probing depth.
+Why. A wrist letter was mistaken for a support. A partial proposal consumed one of the readings needed to verify both releases.
+Impact. The model still chooses the assignment. Each loaded arm needs a separate current region for this recovery skill. Manual inspection and finish remain available. The MCP contract and the initial two-arm menu stay unchanged.

@@ -201,6 +201,35 @@ def test_t701_resume_loaded_hands(tmp_path, monkeypatch, state):
         assert last["effects"][arm]["persistence"]["state"] == "confirmed"
 
 
+def test_t701_invalid_last_destination_leaves_full_release_budget(tmp_path, monkeypatch):
+    """Reproduce the wrist letter in 31J and offer a corrected decision without a new grasp."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence/31j/gate31j_a_drift"
+    turns = json.loads((root / "choices.json").read_bytes())["records"][2]["turns"]
+
+    def script(i, messages, tools):
+        if i < 2:
+            call, = turns[i]["tool_calls"]
+            return call["name"], call["arguments"]
+        assert "distinct overhead destinations" in messages[0]["content"]
+        return "place_held", {"frame": _frame(messages),
+                              "destinations": {"robot0": "B", "robot1": "A"}}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "redirect", "t701",
+                                      "regression/shifted_pads", 2, script, turns=3)
+    assert run["native_success"] and native["success"]
+    view = next(e for e in events if e["type"] == "adaptive_view" and e["frame"] == 2)
+    assert set(view["regions"]) == {"A", "B"}
+    assert not any(e["type"] in {"act_result", "depth_result"} and e["turn"] == 2 for e in events)
+    assert len([e for e in events if e["type"] == "revised_goal" and e["turn"] == 3]) == 2
+    reads = [e for e in events if e["type"] == "depth_result"]
+    assert sum(not e["cached"] for e in reads) == 24
+    assert not any(e["outcome"] == "rejected" for e in reads)
+    effects = [e for e in events if e["type"] == "adaptive_event"][-1]["effects"]
+    assert all(effects[arm]["persistence"]["state"] == "confirmed" for arm in ("robot0", "robot1"))
+
+
 def test_libero_reconsider_impossible_relation(tmp_path, monkeypatch):
     """Replay the failed Step 27 selection, then let the stand-in reconsider it."""
     from pathlib import Path

@@ -38,6 +38,18 @@ def scene():
     return images, regions, moves
 
 
+def test_held_recovery_keeps_wrist_images_without_pick_labels():
+    images, original, _ = scene()
+    regions, panels = pair.index_views(images, ARMS, supports_only=True)
+    assert regions == {k: v for k, v in original.items() if v.camera == "birdview"}
+    assert regions and len(panels) == 6
+    for arm, offset in zip(ARMS, (2, 4), strict=True):
+        camera = f"{arm}_eye_in_hand"
+        assert panels[offset]["text"].endswith(camera)
+        raw = panels[offset + 1]["image_url"]["url"].split(",")[1]
+        assert pair._rgb(raw).tobytes() == pair._rgb(images[camera]).tobytes()
+
+
 def test_assignments_bind_to_arm_and_current_view():
     images, regions, moves = scene()
     picks = pair.assignment(moves[::-1], ARMS, regions)

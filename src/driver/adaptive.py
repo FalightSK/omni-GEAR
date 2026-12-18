@@ -256,7 +256,11 @@ def observation(ctx, meta, images, render):
     state.refresh(ctx.grounding)
     ctx.observed_arms = dict(meta["proprio"].get("arms") or {})
     ctx.visual_regions.clear()
-    ctx.paired_regions, panels = coordinated.index_views(images, ctx.observed_arms, allow_empty_wrist=True)
+    guard = state.monitor
+    ctx.paired_regions, panels = coordinated.index_views(
+        images, ctx.observed_arms, allow_empty_wrist=True,
+        supports_only=bool(guard.loads and guard.blocked),
+    )
     front = {"agentview": images["agentview"]} if "agentview" in images else {}
     if not panels and images.get("birdview") and len(ctx.observed_arms) == 1:
         index = visual_index(images["birdview"], limit=9 if ctx.requires_between else 15,

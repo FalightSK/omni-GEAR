@@ -114,6 +114,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.16** | Requalify and open the second reserved LIBERO case | [primary 15/15](verification-31.md#missing-source-in-a-held-out-scene) | 3/3 recovery and a successful target-only change. The stove task failed before motion with no measured rim in the menu. 73,499 tokens. 20/20 decision replays and 19/20 strict replays. |
 | **31.17** | Recover unlisted candidates and inspect an occluded carrying route | [offline passed](verification-31.md#restoring-the-missing-choice) | Ruff clean, 531 unit/mock, 16 LIBERO and 4 T701 checks. After correcting the test fixture, all six recessed cases passed. Three scripted stove successes. One hand opening observed. |
 | **31.18** | Requalify with the extended survey | [primary 15/15](verification-31.md#selecting-a-destination-with-both-hands-loaded) | Recovery 2/3, target-only check 1/1, exposed stove 0/1. Wrong camera role after the shift. 65,100 tokens. Strict and decision replays both passed 20/20. Neither transfer case was opened. |
+| **31.19** | Check both assignments and both grips before measuring replacement targets | [offline passed](evidence/31j/recovery-review.json) | Ruff clean, 542 fast, 17 T701 and 3 LIBERO checks. The original invalid choice used zero actions and depth reads. A scripted correction reproduced all 37 actions of the direct recovery. |
 
 ## Persistent goal
 

@@ -209,10 +209,14 @@ def one_attempt(ctx, name, args):
     state.proposals.add(key)
 
 
+def supports(ctx):
+    return [key for key, region in ctx.paired_regions.items() if region.camera == "birdview"]
+
+
 def revision(ctx, frame):
     loads = ctx.adaptive.monitor.loads
-    destinations = [key for key, region in ctx.paired_regions.items() if region.camera == "birdview"]
-    if not loads or not destinations:
+    destinations = supports(ctx)
+    if not loads or len(destinations) < len(loads):
         return None
     targets = {arm: {"type": "string", "enum": destinations} for arm in loads}
     return schema("place_held", "Revise the placement of all objects already held. Select current "
@@ -252,11 +256,15 @@ def decision(ctx, instruction, messages, schemas):
         held = {k: round(load.closure, 3) for k, load in guard.loads.items()}
         prompt = (f"Interrupted before transport: {guard.blocked}. Holding objects in {held} "
                   "(measured closure ratios). Keep holding. Inspect only the NEW overhead and wrist "
-                  "images. Match the destinations to the held objects using the instruction. "
-                  "Use place_held with the new letters. Do not pick them again.")
+                  "images. Match the destinations to the held objects using the instruction.")
         update = revision(ctx, frame)
         if guard.blocked in {"destination moved", "destination visibility lost"} and update:
+            prompt += (f" Use place_held. Valid destinations in this frame are {supports(ctx)}. "
+                       "Choose a distinct overhead letter per hand. Wrist images show what each "
+                       "hand holds. Previous letters have expired.")
             choices.insert(0, update)
+        else:
+            prompt += " Placement is unavailable. Inspect with take_control or finish."
     elif guard.blocked or ctx.holding_likely:
         prompt = ("The previous goal was interrupted. Check the hand and the visible evidence. "
                   "Use take_control for a different safe action or finish.")
@@ -422,29 +430,32 @@ async def redirect(ctx, args, read):
     requested = args.get("destinations")
     if (set(args) != {"frame", "destinations"} or not isinstance(requested, dict)
             or not guard.loads or requested.keys() != guard.loads.keys()
-            or guard.blocked not in ("destination moved", "destination visibility lost")
-            or any(not isinstance(v, str) or v not in ctx.paired_regions for v in requested.values())
-            or len(set(requested.values())) != len(requested)):
+            or guard.blocked not in ("destination moved", "destination visibility lost")):
         raise Interrupted("Supply one new overhead destination for every loaded arm")
+    allowed = supports(ctx)
+    if (any(not isinstance(v, str) or v not in allowed for v in requested.values())
+            or len(set(requested.values())) != len(requested)):
+        raise Interrupted(f"Choose distinct overhead destinations from {allowed}")
     ground = ctx.grounding
     pairs, starts, ends, lift, descend, closed = {}, {}, {}, {}, {}, {}
+    # Validate the whole proposal before spending even one depth query. A
+    # single wasted read can exhaust the allowance before the release check.
     for arm, load in guard.loads.items():
-        key = requested[arm]
-        support = ctx.paired_regions[key]
-        if support.camera != "birdview":
-            raise Interrupted("Use overhead letters")
         current = ground.positions.get(arm)
         aperture = ground.grip.get(arm)
         grip = guard.latest.get((arm, "grip"))
         if (not current or aperture is None or abs(aperture-load.closure) > 0.08
                 or not grip or grip.stamp != ground.generation or grip.state != "confirmed"):
             raise Interrupted("Grip must be reconfirmed before revising the delivery")
+        starts[arm] = current
+    for arm, load in guard.loads.items():
+        current = starts[arm]
+        support = ctx.paired_regions[requested[arm]]
         target = await read(support, 0.5)
         floor = ground.heights[arm]["floor_z_world_m"]
         if (not target or not -0.005 <= target[2]-floor <= 0.025
                 or ((target[0]-current[0])**2+(target[1]-current[1])**2)**0.5 > 0.25):
             raise Interrupted("Remeasure a low reachable support")
-        starts[arm] = current
         ends[arm] = [*target[:2], target[2]+0.55*load.height+0.009]
         descend[arm] = [*current[:2], floor+0.55*load.height]
         lift[arm] = [*current[:2], max(ends[arm][2], descend[arm][2])+load.height+0.035]

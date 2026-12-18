@@ -221,3 +221,6 @@ The [moving-pad trial](evidence/31j/gate31j_a_drift/audit.json) passed the first
 ![Two pads move while both cubes are lifted. The hands stop before transport.](evidence/31j/interruption.gif)
 
 The [target-only stack control](evidence/31j/order-control.json) passed. [All 20 recorded-choice replays](evidence/31j/reproduction.json) matched all 668 commands and all verdicts. The strict command replay also passed 20/20. The entire revision used 65,100 tokens. The 2/3 recovery result kept both transfer tasks sealed.
+
+
+[Recovery after the change](evidence/31j/recovery-review.json) was tested with scripted replies. The first two replies from the failed trial were replayed. Rejecting the wrist letter took zero depth reads and zero commands. A supplied third reply resulted in the same 37 actions as the run with a correct first reassignment. Both grippers opened and both persistence checks passed. Each of the three layouts used exactly 24 depth reads. The [new selection rule](decisions.md#d-094---separate-wrist-evidence-from-overhead-destinations) retains the wrist images for identifying each load.
