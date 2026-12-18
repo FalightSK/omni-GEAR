@@ -1,0 +1,443 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_goal/1",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "depth_images": true,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 3.0,
+  "mean_tokens": 12272.0,
+  "mean_vlm_ms": 3498.73,
+  "mean_sim_ms": 1455.3,
+  "total_wall_seconds": 24.2,
+  "stop_reasons": {
+    "repeated_invalid_proposal": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_goal/1",
+      "dir": "outputs/regression31j_a_stove/leg_01",
+      "success": false,
+      "stop_reason": "repeated_invalid_proposal",
+      "model_actions": 3,
+      "native_steps": 30,
+      "wall_seconds": 24.161,
+      "total_tokens": 12272,
+      "mean_vlm_ms": 3498.73,
+      "mean_sim_ms": 1455.3,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 17,
+      "requests": 5,
+      "prompt_sha256": "951bd06b756bcbe6865b30f19c185ae4dc5e3fcd99ba00081d1e25f2303202cf",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 10,
+            "source": "J",
+            "destination": "C",
+            "cue": "metal bowl with mottled speckled interior at J, distinct from red-rimmed flat plate at F",
+            "alternative": "F",
+            "support_cue": null,
+            "contrast": "F is a flat white plate with a red rim, not a deep mottled metal bowl",
+            "uncertain": null,
+            "candidates": {
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.518,
+                "window_px": 9
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2421
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2302
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2302
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2416
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6201,
+                "window_px": 11
+              },
+              "I": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              },
+              "J": {
+                "shape": "raised ring",
+                "height_m": 0.051,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2097
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "J"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "C"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.051,
+              "width_m": 0.10629,
+              "jaw_travel_m": 0.041084
+            },
+            "stage": "path_survey"
+          },
+          {
+            "turn": 3,
+            "step": 40,
+            "source": "F",
+            "destination": "C",
+            "cue": "bowl at F has a deep, crimped reflective metal interior with dark speckles",
+            "alternative": "H",
+            "support_cue": null,
+            "contrast": "H is a flat white plate with concentric red rims, unlike the deep textured bowl",
+            "uncertain": null,
+            "candidates": {
+              "F": {
+                "shape": "raised ring",
+                "height_m": 0.051,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.327
+              },
+              "E": {
+                "shape": "tall",
+                "height_m": 0.1577,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2203
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 3,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "F"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "C"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "Depth shows a slanted surface at C. Choose place=on_incline for this destination or revise the letter."
+          },
+          {
+            "turn": 4,
+            "step": 40,
+            "source": "F",
+            "destination": "C",
+            "cue": "deep crimped reflective metal bowl with dark speckles, located at F",
+            "alternative": "H",
+            "support_cue": null,
+            "contrast": "H is the flat white plate with concentric red rings, unlike the deep metal bowl",
+            "uncertain": null,
+            "candidates": {
+              "F": {
+                "shape": "raised ring",
+                "height_m": 0.051,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.327
+              },
+              "E": {
+                "shape": "tall",
+                "height_m": 0.1577,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2203
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 3,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "F"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "C"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.051,
+              "width_m": 0.10629,
+              "jaw_travel_m": 0.079013
+            },
+            "stage": "inspect destination clearance"
+          },
+          {
+            "turn": 5,
+            "step": 40,
+            "source": "F",
+            "destination": "C",
+            "cue": "metal bowl with mottled concave interior, visually distinct from red-rimmed flat plate at H",
+            "alternative": "H",
+            "support_cue": null,
+            "contrast": "H is a white flat plate with red concentric rim while F is a deep metal bowl",
+            "uncertain": null,
+            "candidates": {
+              "F": {
+                "shape": "raised ring",
+                "height_m": 0.051,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.327
+              },
+              "E": {
+                "shape": "tall",
+                "height_m": 0.1577,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2203
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 3,
+            "steps": null,
+            "validated": false,
+            "choice": null,
+            "stage": "Unchanged proposal. Change the plan using the latest evidence or stop."
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "e05aee20f2464d2c4b8d55c22a6484bd94e56e0c28e284580cfa3908bd4f222a",
+            "schemas_sha256": "3c70550ae210d512ba6bda4a3bafde949c16335ff699dfbc3e83171bf1787a56",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19861,
+            "turn": 1,
+            "total_tokens": 847
+          },
+          {
+            "prompt_sha256": "811002a86a5c02f1002518a21274952009b55a3c54c9f47acc153abe0083bdae",
+            "schemas_sha256": "879c9e2ad5e8d7980832596a0d2bd61f48a7aafee158c5f04cf004050b50a03d",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38386,
+            "turn": 2,
+            "total_tokens": 1836
+          },
+          {
+            "prompt_sha256": "15c966d8f4cbc984aa13208296ee083f9e1fdd02f5a0961844aa6e10dee22055",
+            "schemas_sha256": "f9598b2d3a49e608a2178cad56904082d0362f450e16aa8615570066b971b377",
+            "tools": [
+              "manipulate",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 39153,
+            "turn": 3,
+            "total_tokens": 2038
+          },
+          {
+            "prompt_sha256": "a071894895a7b61f6500239b919512575ae379a9feb32c996d14d4bb6e81f5da",
+            "schemas_sha256": "1944b40dba2b3917c35ecc79f5cda3926f9f7092dc0852d5e9df4b0d2274a32a",
+            "tools": [
+              "manipulate",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 43257,
+            "turn": 4,
+            "total_tokens": 3388
+          },
+          {
+            "prompt_sha256": "c08c73dfdbbdf01ae6ef1fce82db3644a4375bcfdbb903b475ab867d36a4f532",
+            "schemas_sha256": "1944b40dba2b3917c35ecc79f5cda3926f9f7092dc0852d5e9df4b0d2274a32a",
+            "tools": [
+              "manipulate",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 45115,
+            "turn": 5,
+            "total_tokens": 4163
+          }
+        ],
+        "tokens_through_request": 2683,
+        "tokens_after_request": 9589,
+        "actions_before_request": 0,
+        "actions_from_request": 3,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 3
+      },
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 4
+      },
+      "phase_tokens": {
+        "localize": 847,
+        "transfer": 11425
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 3
+  },
+  "phase_turns": {
+    "localize": 1,
+    "transfer": 4
+  },
+  "phase_tokens": {
+    "localize": 847,
+    "transfer": 11425
+  },
+  "required_per_task": 3,
+  "streak_passed": false
+}

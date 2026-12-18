@@ -1,0 +1,55 @@
+[
+  {
+    "recording": "outputs/regression31j_a_stove/leg_01",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "libero",
+      "task": "libero_goal/1",
+      "task_name": "put_the_bowl_on_the_stove",
+      "episode": "libero_goal/1@seed0/init0",
+      "seed": 0,
+      "init_state_index": 0
+    },
+    "recorded_success": false,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 3,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 2.4148365394514667e-06,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 2,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 2.5431315104166665e-06
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      },
+      "robot0_eye_in_hand_depth": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": false,
+    "replayed_actions": 3,
+    "matched": true,
+    "config_match": true
+  }
+]

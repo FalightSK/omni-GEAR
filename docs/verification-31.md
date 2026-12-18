@@ -205,3 +205,19 @@ The first physics check recovered the source in state 0 but correctly rejected t
 The [three scripted stove trials](evidence/31i/stove-review.json) reached the native target in 29, 32 and 30 actions with 22, 23 and 19 depth reads. Only state 2 confirmed opening. State 0 first measured the previously missing rim, then detected the occlusion in the planned carrying path. No grasp began until a new view and a new selection. State 1 required a second view of the destination. State 2 moved the empty hand before selection.
 
 During regression testing the scripted chooser for a recessed object was mistakenly using the intermediate edge detector's private labels. It failed in two states. Restricting the fixture to the sheet shown to the model restored the intended test. The new rearward survey also changed the letters for the cabinet in state 1. The scripted fixture now identifies the same three objects in that view. Both revisions kept the original physics and success criteria.
+
+
+## Selecting the source and the landing separately
+
+[Revision acd3c2a](evidence/31j/protocol.json) passed 15/15 live primary episodes. Luna used 25 requests, 528 actions and 38,745 tokens. In [Wine state 2](evidence/31j/gate31j_a_wine/choices.json), the second reply contained incomplete JSON. The driver discarded it without moving, requested a correction and completed the task in 37 actions. The 5,921 tokens spent on that discarded request count toward the result.
+
+The [separate stove regression](evidence/31j/regression31j_a_stove/audit.json) failed in state 0. Luna now picked the correct bowl, J, then identified it again as F after three empty-hand actions cleared the view. It pointed near the edge of the stove instead of the center of the burner. Depth contradicted a flat landing there. Luna changed its interpretation to an incline, then repeated the same proposal after the clearance check failed. The driver stopped before closing a hand. The [five replies](evidence/31j/regression31j_a_stove/choices.json) used 12,272 tokens and reproduced all three commands offline. This is a destination error after source recovery. Neither the scripted successes nor this exposed trial count toward the comparison.
+
+
+## Selecting a destination with both hands loaded
+
+The [moving-pad trial](evidence/31j/gate31j_a_drift/audit.json) passed the first two states. In state 2 both targets moved, the robot detected the change at native step 400 and stopped before transport. Its view identified A and B on the table. One wrist camera also displayed C on the held cube. Luna proposed B and C twice. The schema listed only A and B as destinations. The runtime rejected C but had already spent one depth query checking B. Both successful trials used all 24 available depth reads.
+
+![Two pads move while both cubes are lifted. The hands stop before transport.](evidence/31j/interruption.gif)
+
+The [target-only stack control](evidence/31j/order-control.json) passed. [All 20 recorded-choice replays](evidence/31j/reproduction.json) matched all 668 commands and all verdicts. The strict command replay also passed 20/20. The entire revision used 65,100 tokens. The 2/3 recovery result kept both transfer tasks sealed.

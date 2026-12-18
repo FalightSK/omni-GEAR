@@ -1,0 +1,153 @@
+{
+  "scope": "Luna adaptive. Compare state 0 against state 2 for instruction only and state 4 for target only. State 1 changes more than one factor. Camera MAE uses original 8-bit images. Evaluator measurements were read after the episodes ended.",
+  "revision": "acd3c2ae41c6f94c3bd5013a0f11e6dc2cdb6981",
+  "initial_pose_equal": true,
+  "instruction_pair_mae": {
+    "agentview": 0.0018158,
+    "birdview": 0.00473277,
+    "robot0_eye_in_hand": 3.56e-05,
+    "robot1_eye_in_hand": 0.0
+  },
+  "states": [
+    {
+      "state": 0,
+      "instruction": "First move the purple box onto the green square, release it, and let it rest there. Then put the orange box on top of the purple box. Release both and leave a stable stack.",
+      "requested_first": {
+        "op": "pick",
+        "arm": "robot0",
+        "region": "B"
+      },
+      "first_close_action": 5,
+      "first_close_arm": "robot0",
+      "command_sha256": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+      "evaluator": {
+        "base": "purple",
+        "target": [
+          0.21,
+          -0.03,
+          0.003
+        ],
+        "right": [
+          0.2241,
+          -0.036,
+          0.0227
+        ],
+        "left": [
+          0.222,
+          -0.0379,
+          0.0626
+        ],
+        "base_ready_step": 408,
+        "top_lift_step": 520,
+        "supported_steps": 65,
+        "required_steps": 60,
+        "native": true
+      }
+    },
+    {
+      "state": 1,
+      "instruction": "First move the purple box onto the green square, release it, and let it rest there. Then put the orange box on top of the purple box. Release both and leave a stable stack.",
+      "requested_first": {
+        "op": "pick",
+        "arm": "robot1",
+        "region": "C"
+      },
+      "first_close_action": 5,
+      "first_close_arm": "robot1",
+      "command_sha256": "e7dabd4f53e0ae5c0382e466dae82ef83316fc2c437af7cc7028d92b19bfa64b",
+      "evaluator": {
+        "base": "purple",
+        "target": [
+          0.21,
+          0.03,
+          0.003
+        ],
+        "right": [
+          0.2188,
+          0.0317,
+          0.0626
+        ],
+        "left": [
+          0.2223,
+          0.028,
+          0.0227
+        ],
+        "base_ready_step": 410,
+        "top_lift_step": 539,
+        "supported_steps": 75,
+        "required_steps": 60,
+        "native": true
+      }
+    },
+    {
+      "state": 2,
+      "instruction": "First move the orange box onto the green square, release it, and let it rest there. Then put the purple box on top of the orange box. Release both and leave a stable stack.",
+      "requested_first": {
+        "op": "pick",
+        "arm": "robot1",
+        "region": "C"
+      },
+      "first_close_action": 5,
+      "first_close_arm": "robot1",
+      "command_sha256": "6b91cd111598958a4060a46d6a92bb89ff9d629b55b078571627cc5a364d1b5f",
+      "evaluator": {
+        "base": "orange",
+        "target": [
+          0.21,
+          -0.03,
+          0.003
+        ],
+        "right": [
+          0.2164,
+          -0.0109,
+          0.0626
+        ],
+        "left": [
+          0.2181,
+          -0.0153,
+          0.0227
+        ],
+        "base_ready_step": 420,
+        "top_lift_step": 560,
+        "supported_steps": 64,
+        "required_steps": 60,
+        "native": true
+      }
+    },
+    {
+      "state": 4,
+      "instruction": "First move the purple box onto the green square, release it, and let it rest there. Then put the orange box on top of the purple box. Release both and leave a stable stack.",
+      "requested_first": {
+        "op": "pick",
+        "arm": "robot0",
+        "region": "B"
+      },
+      "first_close_action": 5,
+      "first_close_arm": "robot0",
+      "command_sha256": "2de0de0a7a46a3953d2970a2c309b1804b32e8fd6ef0d131ad3fb5446dd31294",
+      "evaluator": {
+        "base": "purple",
+        "target": [
+          0.21,
+          0.03,
+          0.003
+        ],
+        "right": [
+          0.2173,
+          0.0233,
+          0.0227
+        ],
+        "left": [
+          0.2178,
+          0.0201,
+          0.0626
+        ],
+        "base_ready_step": 442,
+        "top_lift_step": 580,
+        "supported_steps": 68,
+        "required_steps": 60,
+        "native": true
+      }
+    }
+  ]
+}

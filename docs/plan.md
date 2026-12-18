@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 186 episodes and 2,549,657 tokens. Revision 45c45a5 passed 15/15 primary, 3/3 recovery and the target-only control. The second LIBERO holdout stopped at 0/1. Retire libero_goal/1. No policy has attempted Signal Select. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 206 episodes and 2,614,757 tokens. Adaptive `acd3c2a` passed 15/15 primary but 2/3 moving targets. The next two transfer cases are sealed. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -113,6 +113,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.15** | Offer a return to the current measured choices from direct control | [offline passed](verification-31.md#returning-from-direct-control) | Ruff clean, 520 fast, 10 targeted LIBERO and 4 targeted T701 checks. Returning after a repeated observation used no depth or motion. Corrected placement passed in 21 actions. |
 | **31.16** | Requalify and open the second reserved LIBERO case | [primary 15/15](verification-31.md#missing-source-in-a-held-out-scene) | 3/3 recovery and a successful target-only change. The stove task failed before motion with no measured rim in the menu. 73,499 tokens. 20/20 decision replays and 19/20 strict replays. |
 | **31.17** | Recover unlisted candidates and inspect an occluded carrying route | [offline passed](verification-31.md#restoring-the-missing-choice) | Ruff clean, 531 unit/mock, 16 LIBERO and 4 T701 checks. After correcting the test fixture, all six recessed cases passed. Three scripted stove successes. One hand opening observed. |
+| **31.18** | Requalify with the extended survey | [primary 15/15](verification-31.md#selecting-a-destination-with-both-hands-loaded) | Recovery 2/3, target-only check 1/1, exposed stove 0/1. Wrong camera role after the shift. 65,100 tokens. Strict and decision replays both passed 20/20. Neither transfer case was opened. |
 
 ## Persistent goal
 
