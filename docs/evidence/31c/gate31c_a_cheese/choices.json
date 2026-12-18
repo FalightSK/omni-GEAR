@@ -1,0 +1,46 @@
+{
+  "revision": "a2048853691286f8524c4ff088be33f20f59559c",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_object/1",
+      "state": 0,
+      "actions_sha256": "77f6068433030d51dc41f7057d84bc430cfb92a1a901efe5cb7fe38702e1dec2",
+      "verified_images": 32,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "token_budget_exhausted",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"grasp\":\"top\",\"support\":\"container\",\"between\":false,\"detail\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 719,
+            "completion_tokens": 34,
+            "total_tokens": 753
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "compare",
+              "arguments": "{\"frame\":3,\"source\":\"G\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1847,
+            "completion_tokens": 20,
+            "total_tokens": 1867
+          }
+        }
+      ]
+    }
+  ]
+}

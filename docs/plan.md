@@ -99,7 +99,8 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.1** | Add an authored transfer challenge without changing any policy | evaluator checked | [Signal Select](evidence/31/signal-reservation.json) reserved after the policy change. Ruff clean, 458 unit/mock, two protection counterexamples and three scripted stack checks passed. [Scoring rule](decisions.md#d-089---evaluate-selective-handling-without-exposing-the-answer). |
 | **31.2** | Rehearse the frozen comparison | [offline passed](verification-31.md#rehearsal) | Candidate `e077936` stayed offline. The stop-reason fix passed 459 unit/mock checks and both 9-episode rehearsals. State 4 passed the target-only scripted control. |
 | **31.3** | Check that both hands can verify a release | [offline passed](evidence/31b/support.json) | `eba49b4` stayed offline. 108 LIBERO and 81 T701 checks passed. All three shifted cases had one denied depth read each. After the fix, Ruff clean, 465 unit/mock and 12 targeted T701 checks passed. Six of six hands confirmed persistence with no denials. Three recorded decision sequences reproduced all 119 commands. |
-| **31.4** | Evaluate the three policies and report costs | [ready to freeze](verification-31.md) | Five primary tasks, recovery, independent LIBERO transfer and an authored T701 challenge. |
+| **31.4** | Run the first primary gate | [12/13 attempted](verification-31.md#first-live-freeze) | `a204885` passed four tasks 3/3. The comparison reserve stopped Cream Cheese before contact. 38,453 tokens. All 13 strict and all 13 choice replays matched. Neither transfer task opened. |
+| **31.5** | Remove redundant front crops | [offline passed](evidence/31c/crop-review.json) | Ruff clean, 466 unit/mock tests. Reproduced the comparison stop, reduced the reserve by 16,517 and passed 3/3 scripted comparisons. Restart from state 0. |
 
 ## Persistent goal
 

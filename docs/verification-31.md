@@ -43,3 +43,28 @@ The [first freeze](evidence/31a/protocol.json) had no paid comparison episodes. 
 
 
 The second freeze also stayed offline. In all three shifted scenes the release check tried to read a 25th depth patch. The first correction shared the 24 allowed reads fairly, but a falling cube left one hand without a second settled observation. The final correction waits one tick after opening when only two full observations fit. Both hands recheck color and fresh world coordinates. Only a small pixel search window can carry over for one frame from a stationary wrist. [Before and after](evidence/31b/support.json) shows identical command hashes, zero denials and two consecutive support readings per hand across all three scenes. Replaying three earlier Luna decisions reproduced all 119 actions.
+
+
+## First live freeze
+
+Luna passed 12 of 13 attempts on [a204885](evidence/31c/protocol.json). Four tasks passed three times in a row. The first Cream Cheese trial stopped after inspecting the scene. This revision missed the 15/15 primary gate and neither transfer task was opened.
+
+| [Purple base](evidence/31c/gate31c_a_box/choices.json) | [Orange base](evidence/31c/gate31c_a_box/audit.json) |
+|---|---|
+| ![State 0 places purple before orange](evidence/31c/purple-base.gif) | ![State 2 places orange before purple](evidence/31c/orange-base.gif) |
+
+The two recordings share the initial geometry. Luna chose B first in state 0 and C first in state 2. The native evaluator recorded a stable base before the top lift for all three stacks. Both hands opened. The stack's final stability comes from the evaluator. The controller did not have two independent readings of the final stack.
+
+| Task | Native | Accepted actions by state | Reported tokens |
+|---|---:|---|---:|
+| [Bowl](evidence/31c/gate31c_a_bowl/bench_summary.json) | 3/3 | 21, 21, 23 | 7,875 |
+| [Cream Cheese](evidence/31c/gate31c_a_cheese/bench_summary.json) | 0/1 | 7 | 2,620 |
+| [Wine](evidence/31c/gate31c_a_wine/bench_summary.json) | 3/3 | 37, 36, 37 | 19,861 |
+| [Sorting](evidence/31c/gate31c_a_sort/bench_summary.json) | 3/3 | 37, 37, 36 | 4,140 |
+| [Box on Box](evidence/31c/gate31c_a_box/bench_summary.json) | 3/3 | 45, 47, 46 | 3,957 |
+
+The [selection trace](evidence/31c/gate31c_a_cheese/choices.json) shows a request to compare G, which was already in the current view. The driver kept the old front crops alongside a new comparison that contained the same crops. Its next request needed a conservative 73,048-token reserve with 72,380 left. This stopped the episode before contact. Actual usage was 2,620 tokens.
+
+In the [offline regression](evidence/31c/crop-review.json) the old request reserved 72,948 and stopped. Removing only the superseded crop panel lowered the reserve to 56,431 on the same input. The wrist close-up, orientation, full comparison, tool responses and safety margin remain. All three scripted comparisons ended in native success. No extra model calls were made for the diagnosis.
+
+Luna used 38,453 tokens over 24 requests. All 13 strict replays passed. Replaying the [recorded choices](evidence/31c/reproduction.json) reproduced all 430 actions and outcomes, including the early stop. The native predicate ended all three wine trials with the gripper closed.

@@ -1,0 +1,1050 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_90/27",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "depth_images": true,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 3,
+  "success_rate": 1.0,
+  "successes": 3,
+  "mean_model_actions": 36.7,
+  "mean_tokens": 6620.3,
+  "mean_vlm_ms": 2132.7,
+  "mean_sim_ms": 553.62,
+  "total_wall_seconds": 91.9,
+  "stop_reasons": {
+    "environment_ended": 3
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_90/27",
+      "dir": "outputs/gate31c_a_wine/leg_01",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 37,
+      "native_steps": 369,
+      "wall_seconds": 34.895,
+      "total_tokens": 9022,
+      "mean_vlm_ms": 2845.97,
+      "mean_sim_ms": 549.23,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 14,
+      "requests": 4,
+      "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 49,
+            "source": "G",
+            "destination": "H",
+            "cue": "Dark upright wine bottle with a tan cork at its narrow neck, standing beside the wine rack; the tiny circular overhead mark is only its cap.",
+            "alternative": "I",
+            "support_cue": "The bottle rests directly on the countertop, not inside the bowl.",
+            "contrast": "I is the nearby shallow round bowl with a broad rim, not a tall bottle.",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "flat",
+                "height_m": 0.0,
+                "window_px": 17,
+                "ee_z_above_top_m": 1.2847
+              },
+              "B": {
+                "shape": "occluded",
+                "height_m": 1.6266,
+                "window_px": 29
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 0.6572,
+                "window_px": 29
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 0.6504,
+                "window_px": 19
+              },
+              "E": {
+                "shape": "occluded",
+                "height_m": 0.6688,
+                "window_px": 31
+              },
+              "F": {
+                "shape": "occluded",
+                "height_m": 0.6639,
+                "window_px": 9
+              },
+              "G": {
+                "shape": "tall",
+                "height_m": 0.1575,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2272
+              },
+              "H": {
+                "shape": "inclined surface",
+                "height_m": 0.327,
+                "window_px": 31,
+                "ee_z_above_top_m": 0.0578
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "G"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "Depth shows a slanted surface at H. Confirm the support or revise."
+          },
+          {
+            "turn": 3,
+            "step": 49,
+            "source": "G",
+            "destination": "H",
+            "cue": "The black upright bottle with visible tan cork, positioned immediately left of the rack; its small birdview ring is the bottle top.",
+            "alternative": "I",
+            "support_cue": "The bottle base stands on the flat countertop beside the rack.",
+            "contrast": "I is a separate shallow silver bowl, wider and low with a patterned interior.",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "flat",
+                "height_m": 0.0,
+                "window_px": 17,
+                "ee_z_above_top_m": 1.2847
+              },
+              "B": {
+                "shape": "occluded",
+                "height_m": 1.6266,
+                "window_px": 29
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 0.6572,
+                "window_px": 29
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 0.6504,
+                "window_px": 19
+              },
+              "E": {
+                "shape": "occluded",
+                "height_m": 0.6688,
+                "window_px": 31
+              },
+              "F": {
+                "shape": "occluded",
+                "height_m": 0.6639,
+                "window_px": 9
+              },
+              "G": {
+                "shape": "tall",
+                "height_m": 0.1575,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2272
+              },
+              "H": {
+                "shape": "inclined surface",
+                "height_m": 0.327,
+                "window_px": 31,
+                "ee_z_above_top_m": 0.0578
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "G"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "Depth shows a slanted surface at H. Confirm the support or revise."
+          },
+          {
+            "turn": 4,
+            "step": 49,
+            "source": "G",
+            "destination": "H",
+            "cue": "The slim dark wine bottle with tan cork, standing beside the rack; seen overhead it appears as a small dark circle with a tan center.",
+            "alternative": "I",
+            "support_cue": "Bottle rests on the countertop; the rack at H has a slanted top shelf.",
+            "contrast": "I is a broad shallow silver bowl with a mottled interior, not bottle-shaped.",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "flat",
+                "height_m": 0.0,
+                "window_px": 17,
+                "ee_z_above_top_m": 1.2847
+              },
+              "B": {
+                "shape": "occluded",
+                "height_m": 1.6266,
+                "window_px": 29
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 0.6572,
+                "window_px": 29
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 0.6504,
+                "window_px": 19
+              },
+              "E": {
+                "shape": "occluded",
+                "height_m": 0.6688,
+                "window_px": 31
+              },
+              "F": {
+                "shape": "occluded",
+                "height_m": 0.6639,
+                "window_px": 9
+              },
+              "G": {
+                "shape": "tall",
+                "height_m": 0.1575,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2272
+              },
+              "H": {
+                "shape": "inclined surface",
+                "height_m": 0.327,
+                "window_px": 31,
+                "ee_z_above_top_m": 0.0578
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "G"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "side",
+              "selected": "side",
+              "scores": {
+                "top": 1.0,
+                "side": 1.7128
+              },
+              "height_m": 0.1575,
+              "width_m": 0.03284,
+              "jaw_travel_m": 0.079381
+            },
+            "stage": "episode ended"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "987b96a96a862d16549a341f7ee89d758763161d770d035bd92c26f4268fcd3b",
+            "schemas_sha256": "8a78b19aac21fefd963d592141f3ad08713bd5baa6f082fc9593d1bff4b3c783",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19466,
+            "turn": 1,
+            "total_tokens": 751
+          },
+          {
+            "prompt_sha256": "0a44d0ba2c1654433f819094d6029f70a9169812843628c50ed4a592740dbdb7",
+            "schemas_sha256": "6d187a98e8d8dd6797c4d2a6ab255b76581003f114df50b775540ed7af15f986",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38488,
+            "turn": 2,
+            "total_tokens": 1902
+          },
+          {
+            "prompt_sha256": "372af37f6c707cdb0b5c66c2ce0ef9745d675550b86433ad5be0acb7cbd74c0a",
+            "schemas_sha256": "6d187a98e8d8dd6797c4d2a6ab255b76581003f114df50b775540ed7af15f986",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 41227,
+            "turn": 3,
+            "total_tokens": 2763
+          },
+          {
+            "prompt_sha256": "372af37f6c707cdb0b5c66c2ce0ef9745d675550b86433ad5be0acb7cbd74c0a",
+            "schemas_sha256": "6d187a98e8d8dd6797c4d2a6ab255b76581003f114df50b775540ed7af15f986",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 43831,
+            "turn": 4,
+            "total_tokens": 3606
+          }
+        ],
+        "tokens_through_request": 2653,
+        "tokens_after_request": 6369,
+        "actions_before_request": 4,
+        "actions_from_request": 33,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 15,
+        "close": 3,
+        "transport": 19
+      },
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 3
+      },
+      "phase_tokens": {
+        "localize": 751,
+        "transfer": 8271
+      }
+    },
+    {
+      "leg": 2,
+      "init_state_index": 1,
+      "task": "libero_90/27",
+      "dir": "outputs/gate31c_a_wine/leg_02",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 36,
+      "native_steps": 359,
+      "wall_seconds": 27.972,
+      "total_tokens": 5375,
+      "mean_vlm_ms": 1749.53,
+      "mean_sim_ms": 550.75,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 14,
+      "requests": 3,
+      "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 49,
+            "source": "G",
+            "destination": "H",
+            "cue": "upright dark wine bottle with a gold-colored neck or cap",
+            "alternative": "B",
+            "support_cue": "The bottle stands directly on the beige countertop.",
+            "contrast": "B is a flat pale surface, not a bottle",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6689,
+                "window_px": 31
+              },
+              "B": {
+                "shape": "flat",
+                "height_m": 0.0,
+                "window_px": 17,
+                "ee_z_above_top_m": 1.2981
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 1.6427,
+                "window_px": 31
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 0.6712,
+                "window_px": 31
+              },
+              "E": {
+                "shape": "occluded",
+                "height_m": 0.0234,
+                "window_px": 9
+              },
+              "F": {
+                "shape": "occluded",
+                "height_m": 0.6834,
+                "window_px": 21
+              },
+              "G": {
+                "shape": "tall",
+                "height_m": 0.1577,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2405
+              },
+              "H": {
+                "shape": "inclined surface",
+                "height_m": 0.327,
+                "window_px": 31,
+                "ee_z_above_top_m": 0.0712
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "G"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "Depth shows a slanted surface at H. Confirm the support or revise."
+          },
+          {
+            "turn": 3,
+            "step": 49,
+            "source": "G",
+            "destination": "H",
+            "cue": "The upright dark glass bottle with a narrow gold-colored cap, centered at G in birdview and visible standing in front view.",
+            "alternative": "E",
+            "support_cue": "Place it on the wooden rack's slanted wooden shelf; the bottle currently rests directly on the countertop.",
+            "contrast": "E is a small pale item by the robot, not the tall dark bottle.",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6689,
+                "window_px": 31
+              },
+              "B": {
+                "shape": "flat",
+                "height_m": 0.0,
+                "window_px": 17,
+                "ee_z_above_top_m": 1.2981
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 1.6427,
+                "window_px": 31
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 0.6712,
+                "window_px": 31
+              },
+              "E": {
+                "shape": "occluded",
+                "height_m": 0.0234,
+                "window_px": 9
+              },
+              "F": {
+                "shape": "occluded",
+                "height_m": 0.6834,
+                "window_px": 21
+              },
+              "G": {
+                "shape": "tall",
+                "height_m": 0.1577,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2405
+              },
+              "H": {
+                "shape": "inclined surface",
+                "height_m": 0.327,
+                "window_px": 31,
+                "ee_z_above_top_m": 0.0712
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "G"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "side",
+              "selected": "side",
+              "scores": {
+                "top": 1.0,
+                "side": 1.715
+              },
+              "height_m": 0.1577,
+              "width_m": 0.03262,
+              "jaw_travel_m": 0.079381
+            },
+            "stage": "episode ended"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "987b96a96a862d16549a341f7ee89d758763161d770d035bd92c26f4268fcd3b",
+            "schemas_sha256": "8a78b19aac21fefd963d592141f3ad08713bd5baa6f082fc9593d1bff4b3c783",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19466,
+            "turn": 1,
+            "total_tokens": 751
+          },
+          {
+            "prompt_sha256": "0a44d0ba2c1654433f819094d6029f70a9169812843628c50ed4a592740dbdb7",
+            "schemas_sha256": "6d187a98e8d8dd6797c4d2a6ab255b76581003f114df50b775540ed7af15f986",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38488,
+            "turn": 2,
+            "total_tokens": 1876
+          },
+          {
+            "prompt_sha256": "372af37f6c707cdb0b5c66c2ce0ef9745d675550b86433ad5be0acb7cbd74c0a",
+            "schemas_sha256": "6d187a98e8d8dd6797c4d2a6ab255b76581003f114df50b775540ed7af15f986",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 41104,
+            "turn": 3,
+            "total_tokens": 2748
+          }
+        ],
+        "tokens_through_request": 2627,
+        "tokens_after_request": 2748,
+        "actions_before_request": 4,
+        "actions_from_request": 32,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 16,
+        "close": 2,
+        "transport": 18
+      },
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 2
+      },
+      "phase_tokens": {
+        "localize": 751,
+        "transfer": 4624
+      }
+    },
+    {
+      "leg": 3,
+      "init_state_index": 2,
+      "task": "libero_90/27",
+      "dir": "outputs/gate31c_a_wine/leg_03",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 37,
+      "native_steps": 369,
+      "wall_seconds": 28.986,
+      "total_tokens": 5464,
+      "mean_vlm_ms": 1802.61,
+      "mean_sim_ms": 560.89,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 15,
+      "requests": 3,
+      "prompt_sha256": "9bd977290c0d02f5f187cc4ad530d4239bebc222293bd65d4ab8bdce77a75c35",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 49,
+            "source": "G",
+            "destination": "H",
+            "cue": "G is the small dark upright bottle with a tan cork, matching the bottle in front view; unlike the round gray bowl at I, it has a narrow neck and cork.",
+            "alternative": "I",
+            "support_cue": "The bottle stands directly on the bare counter surface, not inside a container.",
+            "contrast": "I is a wide shallow gray patterned bowl, not a tall corked bottle.",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6255,
+                "window_px": 29
+              },
+              "B": {
+                "shape": "flat",
+                "height_m": 0.0,
+                "window_px": 17,
+                "ee_z_above_top_m": 1.3022
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 1.6388,
+                "window_px": 31
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 1.5838,
+                "window_px": 31
+              },
+              "E": {
+                "shape": "occluded",
+                "height_m": 0.6735,
+                "window_px": 29
+              },
+              "F": {
+                "shape": "occluded",
+                "height_m": 0.5343,
+                "window_px": 9
+              },
+              "G": {
+                "shape": "tall",
+                "height_m": 0.1575,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2447
+              },
+              "H": {
+                "shape": "inclined surface",
+                "height_m": 0.327,
+                "window_px": 31,
+                "ee_z_above_top_m": 0.0753
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "G"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "Depth shows a slanted surface at H. Confirm the support or revise."
+          },
+          {
+            "turn": 3,
+            "step": 49,
+            "source": "G",
+            "destination": "H",
+            "cue": "The upright black wine bottle with a tan cork is G, matching the corked bottle centered in the front view. The nearby I item is a round gray patterned bowl, not a bottle.",
+            "alternative": "I",
+            "support_cue": "The bottle's base rests on the counter surface; H is the wooden slatted wine rack with angled slots, a sloped resting surface.",
+            "contrast": "I is shallow, round, and patterned, while G is tall and narrow with a cork.",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "occluded",
+                "height_m": 1.6255,
+                "window_px": 29
+              },
+              "B": {
+                "shape": "flat",
+                "height_m": 0.0,
+                "window_px": 17,
+                "ee_z_above_top_m": 1.3022
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 1.6388,
+                "window_px": 31
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 1.5838,
+                "window_px": 31
+              },
+              "E": {
+                "shape": "occluded",
+                "height_m": 0.6735,
+                "window_px": 29
+              },
+              "F": {
+                "shape": "occluded",
+                "height_m": 0.5343,
+                "window_px": 9
+              },
+              "G": {
+                "shape": "tall",
+                "height_m": 0.1575,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2447
+              },
+              "H": {
+                "shape": "inclined surface",
+                "height_m": 0.327,
+                "window_px": 31,
+                "ee_z_above_top_m": 0.0753
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "frame": 2,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "G"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "H"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "side",
+              "selected": "side",
+              "scores": {
+                "top": 1.0,
+                "side": 1.7128
+              },
+              "height_m": 0.1575,
+              "width_m": 0.03286,
+              "jaw_travel_m": 0.079381
+            },
+            "wrist_depth": [
+              "lift_supported"
+            ],
+            "stage": "episode ended"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "987b96a96a862d16549a341f7ee89d758763161d770d035bd92c26f4268fcd3b",
+            "schemas_sha256": "8a78b19aac21fefd963d592141f3ad08713bd5baa6f082fc9593d1bff4b3c783",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19466,
+            "turn": 1,
+            "total_tokens": 751
+          },
+          {
+            "prompt_sha256": "0a44d0ba2c1654433f819094d6029f70a9169812843628c50ed4a592740dbdb7",
+            "schemas_sha256": "6d187a98e8d8dd6797c4d2a6ab255b76581003f114df50b775540ed7af15f986",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38488,
+            "turn": 2,
+            "total_tokens": 1909
+          },
+          {
+            "prompt_sha256": "372af37f6c707cdb0b5c66c2ce0ef9745d675550b86433ad5be0acb7cbd74c0a",
+            "schemas_sha256": "6d187a98e8d8dd6797c4d2a6ab255b76581003f114df50b775540ed7af15f986",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 41253,
+            "turn": 3,
+            "total_tokens": 2804
+          }
+        ],
+        "tokens_through_request": 2660,
+        "tokens_after_request": 2804,
+        "actions_before_request": 4,
+        "actions_from_request": 33,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 16,
+        "close": 3,
+        "transport": 18
+      },
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 2
+      },
+      "phase_tokens": {
+        "localize": 751,
+        "transfer": 4713
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 47,
+    "close": 8,
+    "transport": 55
+  },
+  "phase_turns": {
+    "localize": 3,
+    "transfer": 7
+  },
+  "phase_tokens": {
+    "localize": 2253,
+    "transfer": 17608
+  },
+  "required_per_task": 3,
+  "streak_passed": true
+}

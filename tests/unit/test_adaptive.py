@@ -257,3 +257,22 @@ async def test_two_hands_share_reads_and_only_reuse_search_pixels(ctx, monkeypat
     for arm in pairs:
         assert (monitor.latest[arm, "persistence"].state == "confirmed") == (change == "still")
     assert reads[4:] == ([] if change in ("expired", "moved", "occluded") else ["a", "b"])
+
+
+def test_new_comparison_supersedes_only_prior_front_crops():
+    def panel(label):
+        return [{"type": "text", "text": label}, {"type": "image_url", "image_url": {"url": label}}]
+
+    crops = panel("Front crops by current letter. Read labels first.")
+    scene, wrist = panel("Current frame 3."), panel("Wrist detail")
+    log = [{"role": "system", "content": "task"},
+           {"role": "user", "content": scene + wrist + crops},
+           {"role": "assistant", "tool_calls": [{"id": "a"}]},
+           {"role": "tool", "tool_call_id": "a", "content": "comparison ready"}]
+    comparison = panel("All current letters. Left: overhead.")
+    assert adaptive.history(log) == log
+    incomplete = log + [{"role": "user", "content": comparison[:1]}]
+    assert adaptive.history(incomplete) == incomplete
+    fresh = log + [{"role": "user", "content": comparison}]
+    assert adaptive.history(fresh) == [log[0], {"role": "user", "content": scene + wrist}, *fresh[2:]]
+    assert log[1]["content"] == scene + wrist + crops

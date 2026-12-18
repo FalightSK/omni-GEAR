@@ -164,8 +164,28 @@ def history(messages):
                  and isinstance(msg.get("content"), list)
                  and any(part.get("text", "").startswith("Current frame ") for part in msg["content"])]
     latest = snapshots[-1] if snapshots else 0
-    return [msg for i, msg in enumerate(messages) if i == 0 or i == latest or
-            (i >= start and (msg["role"] != "user" or i > latest))]
+    current = [msg for i, msg in enumerate(messages) if i == 0 or i == latest or
+               (i >= start and (msg["role"] != "user" or i > latest))]
+    # A complete comparison already includes all verified front patches. Keep
+    # the spatial overview and fine wrist text, without paying twice for crops.
+    def panels():
+        for index, message in enumerate(current):
+            if message["role"] != "user" or not isinstance(message.get("content"), list):
+                continue
+            parts = message["content"]
+            for pos, (label, image) in enumerate(zip(parts, parts[1:], strict=False)):
+                if image.get("type") == "image_url":
+                    yield index, pos, label.get("text", "")
+
+    comparison = max(((i, p) for i, p, label in panels()
+                      if label.startswith("All current letters.")), default=None)
+    if comparison is None:
+        return current
+    for i, p, label in reversed(list(panels())):
+        if (i, p) < comparison and label.startswith("Front crops by current letter."):
+            parts = current[i]["content"]
+            current[i] = {**current[i], "content": parts[:p] + parts[p+2:]}
+    return [msg for msg in current if msg["role"] != "user" or msg.get("content")]
 
 
 @dataclass(frozen=True)

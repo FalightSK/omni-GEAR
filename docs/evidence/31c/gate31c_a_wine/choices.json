@@ -1,0 +1,184 @@
+{
+  "revision": "a2048853691286f8524c4ff088be33f20f59559c",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_90/27",
+      "state": 0,
+      "actions_sha256": "915270def06a29049a1fc1c3eb8134afc8dbd882688fd4542e7a85c9c729fef8",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"grasp\":\"side\",\"support\":\"surface\",\"between\":false,\"detail\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 717,
+            "completion_tokens": 34,
+            "total_tokens": 751
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"alternative\":\"I\",\"cue\":\"Dark upright wine bottle with a tan cork at its narrow neck, standing beside the wine rack; the tiny circular overhead mark is only its cap.\",\"contrast\":\"I is the nearby shallow round bowl with a broad rim, not a tall bottle.\",\"support_cue\":\"The bottle rests directly on the countertop, not inside the bowl.\",\"support\":\"surface\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1801,
+            "completion_tokens": 101,
+            "total_tokens": 1902
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"alternative\":\"I\",\"cue\":\"The black upright bottle with visible tan cork, positioned immediately left of the rack; its small birdview ring is the bottle top.\",\"contrast\":\"I is a separate shallow silver bowl, wider and low with a patterned interior.\",\"support_cue\":\"The bottle base stands on the flat countertop beside the rack.\",\"support\":\"surface\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2667,
+            "completion_tokens": 96,
+            "total_tokens": 2763
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"alternative\":\"I\",\"cue\":\"The slim dark wine bottle with tan cork, standing beside the rack; seen overhead it appears as a small dark circle with a tan center.\",\"contrast\":\"I is a broad shallow silver bowl with a mottled interior, not bottle-shaped.\",\"support_cue\":\"Bottle rests on the countertop; the rack at H has a slanted top shelf.\",\"support\":\"incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3501,
+            "completion_tokens": 105,
+            "total_tokens": 3606
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_90/27",
+      "state": 1,
+      "actions_sha256": "6382f047c574d469963f6725465c32a238594102df4d210253c3119d2aeb4f62",
+      "verified_images": 148,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"grasp\":\"side\",\"support\":\"surface\",\"between\":false,\"detail\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 717,
+            "completion_tokens": 34,
+            "total_tokens": 751
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"alternative\":\"B\",\"cue\":\"upright dark wine bottle with a gold-colored neck or cap\",\"contrast\":\"B is a flat pale surface, not a bottle\",\"support_cue\":\"The bottle stands directly on the beige countertop.\",\"support\":\"surface\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1801,
+            "completion_tokens": 75,
+            "total_tokens": 1876
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"alternative\":\"E\",\"cue\":\"The upright dark glass bottle with a narrow gold-colored cap, centered at G in birdview and visible standing in front view.\",\"contrast\":\"E is a small pale item by the robot, not the tall dark bottle.\",\"support_cue\":\"Place it on the wooden rack's slanted wooden shelf; the bottle currently rests directly on the countertop.\",\"support\":\"incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2643,
+            "completion_tokens": 105,
+            "total_tokens": 2748
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_90/27",
+      "state": 2,
+      "actions_sha256": "458566d4103035a5563e9d7ec82981487accb49d4fbf513c7f24e1c7200ab474",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"grasp\":\"side\",\"support\":\"surface\",\"between\":false,\"detail\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 717,
+            "completion_tokens": 34,
+            "total_tokens": 751
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"alternative\":\"I\",\"cue\":\"G is the small dark upright bottle with a tan cork, matching the bottle in front view; unlike the round gray bowl at I, it has a narrow neck and cork.\",\"contrast\":\"I is a wide shallow gray patterned bowl, not a tall corked bottle.\",\"support_cue\":\"The bottle stands directly on the bare counter surface, not inside a container.\",\"support\":\"surface\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1801,
+            "completion_tokens": 108,
+            "total_tokens": 1909
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"alternative\":\"I\",\"cue\":\"The upright black wine bottle with a tan cork is G, matching the corked bottle centered in the front view. The nearby I item is a round gray patterned bowl, not a bottle.\",\"contrast\":\"I is shallow, round, and patterned, while G is tall and narrow with a cork.\",\"support_cue\":\"The bottle's base rests on the counter surface; H is the wooden slatted wine rack with angled slots, a sloped resting surface.\",\"support\":\"incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2676,
+            "completion_tokens": 128,
+            "total_tokens": 2804
+          }
+        }
+      ]
+    }
+  ]
+}

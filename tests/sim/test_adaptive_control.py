@@ -270,3 +270,38 @@ def test_t701_one_pair_leaves_other_hand_idle(monkeypatch, tmp_path, arm, choice
     last = next(e for e in events if e["type"] == "adaptive_event")
     assert last["effects"][arm]["release"]["state"] == "confirmed"
     assert last["effects"][arm]["persistence"]["state"] == "confirmed"
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_libero_comparison_keeps_room_for_a_decision(tmp_path, monkeypatch, state):
+    """Exercise the Step 31C stop, including the front and wrist close-ups."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence"
+    choices = json.loads((root / "19i/recorded-choices.json").read_bytes())
+    previous = next(c for c in choices if c["task"] == "libero_object/1" and c["state"] == state)
+    move = _selection(previous["transfer"])
+    first = json.loads((root / "31c/gate31c_a_cheese/choices.json").read_bytes())["records"][0]
+    first_calls = [turn["tool_calls"][0] for turn in first["turns"]]
+
+    def script(i, messages, tools):
+        if i < 2 and state == 0:
+            call = first_calls[i]
+            return call["name"], json.loads(call["arguments"])
+        if not i:
+            return "inspect_scene", {"frame": _frame(messages), "grasp": "top", "support": "container",
+                                     "between": False, "detail": previous["prepare_transfer"].get(
+                                         "inspect_thin", False)}
+        if i == 1:
+            return "compare", {"frame": _frame(messages), "source": move["source"]}
+        assert i == 2 and "compare" not in tools
+        view = json.dumps(messages)
+        assert "All current letters." in view and "Front crops by current letter." not in view
+        assert "Wrist detail" in view
+        return "manipulate", {"frame": _frame(messages), **move}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "review", "libero",
+                                      "libero_object/1", state, script, turns=3)
+    assert native["success"] and run["native_success"]
+    budget = [e for e in events if e["type"] == "request_budget"]
+    assert len(budget) == 3 and budget[-1]["reserve"] + 4096 <= budget[-1]["remaining"]

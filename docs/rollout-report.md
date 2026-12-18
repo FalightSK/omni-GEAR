@@ -4,14 +4,15 @@
 
 ## Development of adaptive control
 
-Episodes 57?72 used 159,965 tokens. These trials tested separate revisions, so their results cannot be combined into a qualifying streak. [Adaptive trials and clips](verification-adaptive.md) include successful corrections and the early transport failure. The [paid ledger](evidence/paid-episodes.csv) covers the attempted episodes, including stops before the first motion.
+Episodes 57–72 used 159,965 tokens. These trials tested separate revisions, so their results cannot be combined into a qualifying streak. [Adaptive trials and clips](verification-adaptive.md) include successful corrections and the early transport failure. The [paid ledger](evidence/paid-episodes.csv) covers the attempted episodes, including stops before the first motion.
 
 | Episodes | Evaluation | Luna | SOL | Tokens | Decisive observation |
 |---|---|---:|---:|---:|---|
-| 57?58 | [Assisted stack](verification-25.md) | 0/1 | 1/1 | 19,162 | Luna requested simultaneous placement twice. SOL selected the required order. |
-| 59?63 | [First adaptive programs](verification-adaptive.md#development-after-the-first-model-directed-skills) | 1/5 | ? | 106,448 | Only cream cheese passed. All five decision replays matched. |
-| 64?69 | [Replanning](verification-adaptive.md#live-decisions-after-interruption) | 4/6 | ? | 21,432 | One successful placement correction with both hands loaded. |
-| 70?72 | [Focused decisions](verification-adaptive.md#one-decision-per-measurement) | 2/3 | ? | 12,923 | Bowl and cheese passed. Wine stopped before grasping. |
+| 57–58 | [Assisted stack](verification-25.md) | 0/1 | 1/1 | 19,162 | Luna requested simultaneous placement twice. SOL selected the required order. |
+| 59–63 | [First adaptive programs](verification-adaptive.md#development-after-the-first-model-directed-skills) | 1/5 | — | 106,448 | Only cream cheese passed. All five decision replays matched. |
+| 64–69 | [Replanning](verification-adaptive.md#live-decisions-after-interruption) | 4/6 | — | 21,432 | One successful placement correction with both hands loaded. |
+| 70–72 | [Focused decisions](verification-adaptive.md#one-decision-per-measurement) | 2/3 | — | 12,923 | Bowl and cheese passed. Wine stopped before grasping. |
+| 73–85 | [First frozen candidate](verification-31.md#first-live-freeze) | 12/13 | — | 38,453 | Four primary tasks passed three states each. The comparison reserve stopped Cream Cheese. |
 
 ## Earlier assisted evaluations
 
@@ -27,7 +28,7 @@ Episodes 57?72 used 159,965 tokens. These trials tested separate revisions, so t
 
 [Luna then passed 3/3 reBot T701-HT simulations](verification-20.md) on `d5907fe`. Both cubes rested on the correct pads after both hands opened. The two simulators use different success tests. Keep these results separate.
 
-The **first 56 paid episodes** used **2,024,875 tokens**. LIBERO accounted for 1,912,133 over 51 episodes. Five reBot simulations used 112,742. These subtotals cover ledger rows 1?56. Earlier exploratory runs and offline replays have no role in these rates.
+The **first 56 paid episodes** used **2,024,875 tokens**. LIBERO accounted for 1,912,133 over 51 episodes. Five reBot simulations used 112,742. These subtotals cover ledger rows 1–56. Earlier exploratory runs and offline replays have no role in these rates.
 
 | Episodes | Report | Luna | SOL | Tokens across both models | Decisive observation |
 |---|---|---:|---:|---:|---|

@@ -1,0 +1,157 @@
+[
+  {
+    "source": "live",
+    "scripted": false,
+    "state": 0,
+    "success": false,
+    "stop": "finished_by_client",
+    "requests": [
+      {
+        "type": "request_budget",
+        "turn": 1,
+        "step": 10,
+        "reserve": 19478,
+        "remaining": 75000
+      },
+      {
+        "type": "request_budget",
+        "turn": 2,
+        "step": 80,
+        "reserve": 55641,
+        "remaining": 74247
+      },
+      {
+        "type": "request_budget",
+        "turn": 3,
+        "step": 80,
+        "reserve": 73048,
+        "remaining": 72380
+      }
+    ],
+    "actions": 7
+  },
+  {
+    "source": "before",
+    "scripted": true,
+    "state": 0,
+    "success": false,
+    "stop": "finished_by_client",
+    "requests": [
+      {
+        "type": "request_budget",
+        "turn": 1,
+        "step": 10,
+        "reserve": 19478,
+        "remaining": 75000
+      },
+      {
+        "type": "request_budget",
+        "turn": 2,
+        "step": 80,
+        "reserve": 55594,
+        "remaining": 73500
+      },
+      {
+        "type": "request_budget",
+        "turn": 3,
+        "step": 80,
+        "reserve": 72948,
+        "remaining": 72000
+      }
+    ],
+    "actions": 7
+  },
+  {
+    "source": "after",
+    "scripted": true,
+    "state": 0,
+    "success": true,
+    "stop": "environment_ended",
+    "requests": [
+      {
+        "type": "request_budget",
+        "turn": 1,
+        "step": 10,
+        "reserve": 19478,
+        "remaining": 75000
+      },
+      {
+        "type": "request_budget",
+        "turn": 2,
+        "step": 80,
+        "reserve": 55594,
+        "remaining": 73500
+      },
+      {
+        "type": "request_budget",
+        "turn": 3,
+        "step": 80,
+        "reserve": 56431,
+        "remaining": 72000
+      }
+    ],
+    "actions": 35
+  },
+  {
+    "source": "after",
+    "scripted": true,
+    "state": 1,
+    "success": true,
+    "stop": "environment_ended",
+    "requests": [
+      {
+        "type": "request_budget",
+        "turn": 1,
+        "step": 10,
+        "reserve": 19478,
+        "remaining": 75000
+      },
+      {
+        "type": "request_budget",
+        "turn": 2,
+        "step": 80,
+        "reserve": 55569,
+        "remaining": 73500
+      },
+      {
+        "type": "request_budget",
+        "turn": 3,
+        "step": 80,
+        "reserve": 56405,
+        "remaining": 72000
+      }
+    ],
+    "actions": 35
+  },
+  {
+    "source": "after",
+    "scripted": true,
+    "state": 2,
+    "success": true,
+    "stop": "environment_ended",
+    "requests": [
+      {
+        "type": "request_budget",
+        "turn": 1,
+        "step": 10,
+        "reserve": 19478,
+        "remaining": 75000
+      },
+      {
+        "type": "request_budget",
+        "turn": 2,
+        "step": 80,
+        "reserve": 55566,
+        "remaining": 73500
+      },
+      {
+        "type": "request_budget",
+        "turn": 3,
+        "step": 80,
+        "reserve": 56401,
+        "remaining": 72000
+      }
+    ],
+    "actions": 35
+  }
+]
