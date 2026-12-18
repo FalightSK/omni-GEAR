@@ -1,0 +1,123 @@
+{
+  "revision": "4bf7a22e2524ba8ee72c9054fff7dd62a7ee66bf",
+  "model": "gpt-6-luna",
+  "policies": [
+    "adaptive",
+    "minimal",
+    "assisted"
+  ],
+  "states": [
+    0,
+    1,
+    2
+  ],
+  "seed": 0,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "completion_limit": 4096,
+  "image_window": 1,
+  "depth_reads": 24,
+  "reference": null,
+  "cases": [
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "role": "primary",
+      "depth_images": true,
+      "max_model_actions": 40
+    },
+    {
+      "env": "libero",
+      "task": "libero_object/1",
+      "role": "primary",
+      "depth_images": true,
+      "max_model_actions": 40
+    },
+    {
+      "env": "libero",
+      "task": "libero_90/27",
+      "role": "primary",
+      "depth_images": true,
+      "max_model_actions": 40
+    },
+    {
+      "env": "t701",
+      "task": "t701_sort_pads",
+      "role": "primary",
+      "depth_images": false,
+      "max_model_actions": 40
+    },
+    {
+      "env": "t701",
+      "task": "t701_box_on_box",
+      "role": "primary",
+      "depth_images": false,
+      "max_model_actions": 50
+    },
+    {
+      "env": "t701",
+      "task": "regression/shifted_pads",
+      "role": "recovery",
+      "depth_images": false,
+      "max_model_actions": 40
+    },
+    {
+      "env": "libero",
+      "task": "libero_goal/9",
+      "role": "independent_transfer",
+      "depth_images": true,
+      "max_model_actions": 40
+    },
+    {
+      "env": "t701",
+      "task": "t701_signal_select",
+      "role": "authored_transfer",
+      "depth_images": false,
+      "max_model_actions": 40
+    }
+  ],
+  "stages": [
+    "Run each adaptive primary task as one consecutive batch. Stop its streak on the first failure.",
+    "After the primary gate, run three predeclared perturbations, then open the first still sealed reserved ID. Require 3/3 separately.",
+    "Log that the self-authored T701 challenge lacks external independence. No reselection after seeing a failure.",
+    "Record all baseline attempts using the same trial identities. Any extra adaptive states for cost comparison remain outside failed streaks."
+  ],
+  "order_control": {
+    "task": "t701_box_on_box",
+    "reference": 0,
+    "instruction_only": 2,
+    "target_only": 4,
+    "negative": "Replay the state 0 commands verbatim under changed instructions and destination. Keep the additional target trial outside the primary rate."
+  },
+  "max_initial_mae": 0.05,
+  "scoring": "Unmodified simulator verdict per task. Audit release, support, order and intervention independently. No credit for stopping safely. Only the evaluator reads simulator identities and ground truth.",
+  "cost": "Total reported tokens including failures divided by all matched attempts. Lower than minimal with at least as many successes on a complete set. No unpaired claim.",
+  "limits": "Aggregate 30000000 new robot tokens since 2026-12-18T19:13:37Z. Stop by 2026-12-19T01:13:37Z. One SOL diagnostic already used in Step 25.",
+  "runtime": {
+    "renderer": "egl",
+    "adapter": "NVIDIA",
+    "gallium_driver": "d3d12",
+    "libero": "../31/libero.json",
+    "t701": "../31/t701.json",
+    "selection": "../31/reservation.json"
+  },
+  "authored_signal": "../31/signal-reservation.json",
+  "holdout_policy": "Retire opened tasks before any policy change. Keep all original results. Repeated tasks cannot establish new capabilities. Preserve the authored challenge separately.",
+  "replaces": "31J passed primary and stopped after a camera-role error during recovery. No transfer task was opened in that revision. Both current cases are unattempted.",
+  "stove_regression": {
+    "env": "libero",
+    "task": "libero_goal/1",
+    "states": [
+      0,
+      1,
+      2
+    ],
+    "role": "exposed_regression",
+    "max_model_actions": 40,
+    "depth_images": true,
+    "policy": "adaptive",
+    "stop_at_first_failure": true,
+    "excluded_from_comparison": true,
+    "purpose": "Check whether a narrow landing detail is distinguished from adjacent broader area. This scene was exposed on 31I. No transfer credit."
+  }
+}
