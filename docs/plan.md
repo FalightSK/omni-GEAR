@@ -1,6 +1,6 @@
 # Active Execution Plan — GPT-GEAR Reset, Zero-Shot Core, and Real-Time Simulation
 
-[Step 19F](verification-19f.md) stopped on the drawer holdout. Luna chose the right bowl but its depth check blocked motion. The [frozen acceptance protocol](#frozen-acceptance-protocol) requires 12 consecutive native successes with the same revision, followed by a separate reBot T701-HT simulation.
+[Step 19G](verification-19g.md) stopped on state 1 of the butter holdout. Luna passed state 0 and then approached a different package. The [frozen acceptance protocol](#frozen-acceptance-protocol) requires 12 consecutive native successes with the same revision, followed by a separate reBot T701-HT simulation.
 
 Status: **Approved plan (2026-12-13)** — supersedes the `guided_close` / `guided_release` trajectory (D-040..D-045).  
 This file is the **active progress tracker**; `docs/roadmap.md` is kept as a frozen historical archive.
@@ -53,10 +53,11 @@ This file is the **active progress tracker**; `docs/roadmap.md` is kept as a fro
 | **19F.4** | [Show operating height](testing.md#operating-surface-calibration) and use it for carry planning | targeted checks passed | Compact prompts had dropped the pinch center's Z above the work surface. The floor also read 35 mm low. After D-074 all three scenes agreed with depth within 2 mm before and after motion. A higher carry cleared both angled-grasp regressions. Ruff clean, 246 fast, 6 T701, 3 cream cheese, 12 other floor and 4 wine checks passed during development. |
 | **19F.5** | Distinguish a raised support from a tall object | targeted checks passed | A scripted alternate instruction moved the upper bowl to the plate in 38 actions in each of three states. Two depth samples agreed on the local rim. The native goal specified the lower bowl and stayed false in all three. These are diagnostic releases only. |
 | **19F.6** | [Freeze the policy](testing.md#step-19f-preregistration) | offline passed | [Ruff clean, 246 unit/mock, 68 distinct LIBERO and 6 T701-HT checks passed](evidence/19f/offline.json). The 37 indexed tests use scripted choices. All 13 file digests matched before exposure. |
-| **Step 19G** | Measure the selected rim inside clutter | preregistered | Reserve `libero_object/6` by index before viewing the task, scene or instructions. Zero matches in tracked files, Git history or local result and benchmark files. This changes families from the two preceding holdouts. |
+| **Step 19G** | [Butter to basket](verification-19g.md) | failed state 1 | Reserved in `dc706aa`, run on `c50e49d`. Luna 1/2, SOL 1/1. No incorrect closures. All 90 actions replayed. Retire `libero_object/6`. |
 | **19G.1** | [Measure a recessed rim](verification-19f.md#offline-drawer-checks) | targeted checks passed | After replay, state 0 reproduced the stop and state 1 hit a high wall. Independent ridge fits, finger clearance and a bounded lift check yielded native success on three scripted choices in 34, 37 and 33 actions. All three ended before release. |
 | **19G.2** | Expose a missing visual alternative | targeted checks passed | Recover one matching patch from repeated texture. The state 2 image now has separate letters for the two patterned bowls. The state 0 map stayed identical. Ruff clean, 249 fast checks and 6 T701-HT baseline tests passed. |
 | **19G.3** | [Freeze and test the registered policy](testing.md#step-19g-preregistration) | offline passed | [Ruff clean, 249 unit/mock, 71 distinct LIBERO and 6 T701-HT checks passed](evidence/19g/offline.json). The 40 indexed tests include [all nine sample runs](evidence/19g/scripted-samples.json) with scripted choices. The gripper opened in six. The three wine runs ended before release. |
+| **Step 19H** | Check visual evidence before approaching a package | preregistered | Reserve `libero_spatial/5` by index. Zero matches in tracked files, Git history, local results, handshakes and benchmark files before the reservation. |
 | **T701 baseline extension** | Two-arm RGB-D selection and transfer (D-070) | offline | Existing task only. Three distinct simulated states passed with scripted view assignments in 32, 29 and 31 actions. Ruff clean, 191 fast and 6 T701 tests passed. The new task remains separate. |
 | **Step 20** | New reBot T701 task | pending | Begin after all four LIBERO tasks pass three consecutive states each. |
 
@@ -232,7 +233,7 @@ Before any paid call, test the actual first and second request shapes offline wi
 
 Luna runs first with 75,000 tokens per episode. Run SOL once with 150,000 tokens on the first failed Luna state, or on holdout state 0 after a clean streak. Infrastructure failures interrupt the campaign. SOL cannot rescue a Luna streak. Both use 512 front and 256 overhead and wrist images. The one diagnostic tests whether SOL can complete that state under its own budget.
 
-After [Step 19F](verification-19f.md), 33 paid episodes have used 1,834,015 reported tokens. The approved ceiling is 49 episodes and 1,275,000 additional tokens from episode 28 onward. The 16 remaining episodes share 1,228,360 tokens. The [LIBERO gate](testing.md#step-19g-preregistration) can consume up to 13 episodes and 1,050,000 tokens. Before launching the separate T701-HT streak, check the remaining allowance against its maximum possible spend. Each streak stops at its first failure.
+After [Step 19G](verification-19g.md), 36 paid episodes have used 1,856,937 reported tokens. Of the 49 approved episodes and the 1,275,000 additional tokens from episode 28 onward, 13 episodes and 1,205,438 tokens remain. The LIBERO gate can consume up to 13 episodes and 1,050,000 tokens. A separate T701-HT streak requires three more episodes if all 13 are used. Confirm both allowances before each launch. Each streak stops at its first failure.
 
 #### Frozen acceptance protocol
 

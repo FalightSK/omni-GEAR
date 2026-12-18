@@ -1,0 +1,850 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": [
+    "libero_object/6",
+    "libero_spatial/0",
+    "libero_object/1",
+    "libero_90/27"
+  ],
+  "reference": null,
+  "policy": "assisted",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 2,
+  "success_rate": 0.5,
+  "successes": 1,
+  "mean_model_actions": 26.0,
+  "mean_tokens": 10168.5,
+  "mean_vlm_ms": 3091.64,
+  "mean_sim_ms": 435.24,
+  "total_wall_seconds": 52.4,
+  "stop_reasons": {
+    "environment_ended": 1,
+    "unresolved_selection": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_object/6",
+      "dir": "outputs/gate19g_01/libero_object_6_leg_01",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 37,
+      "native_steps": 370,
+      "wall_seconds": 28.197,
+      "total_tokens": 4951,
+      "mean_vlm_ms": 3115.12,
+      "mean_sim_ms": 428.4,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "prompt_sha256": "3c5b569efdd5152f7da2c200c004f40a38506eda574c5af928a0f9a593214007",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 40,
+            "source": "H",
+            "destination": "F",
+            "cue": null,
+            "alternative": null,
+            "support_cue": null,
+            "contrast": null,
+            "uncertain": true,
+            "candidates": {
+              "D": {
+                "shape": "tall",
+                "height_m": 0.1289,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2452
+              },
+              "C": {
+                "shape": "tall",
+                "height_m": 0.1467,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2274
+              },
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.6563,
+                "window_px": 29
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0176,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3565
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2944
+              },
+              "F": {
+                "shape": "raised ring",
+                "height_m": 0.1413,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2328
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.6805,
+                "window_px": 31
+              },
+              "I": {
+                "shape": "tall",
+                "height_m": 0.1117,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2624
+              }
+            },
+            "visibility": {
+              "D": "visible",
+              "C": "visible",
+              "E": "visible",
+              "G": "visible",
+              "I": "visible"
+            },
+            "context_letters": []
+          },
+          {
+            "turn": 3,
+            "step": 40,
+            "source": "E",
+            "destination": "F",
+            "cue": "Butter is the small rectangular orange/red wrapped package at left, with a blue top edge; matches the butter wrapper rather than bottles or can.",
+            "alternative": "H",
+            "support_cue": null,
+            "contrast": "H is the longer dark-brown rectangular package, visibly different from the small colorful wrapper.",
+            "uncertain": null,
+            "candidates": {
+              "D": {
+                "shape": "tall",
+                "height_m": 0.1289,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2452
+              },
+              "C": {
+                "shape": "tall",
+                "height_m": 0.1467,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2274
+              },
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.6563,
+                "window_px": 29
+              },
+              "E": {
+                "shape": "low",
+                "height_m": 0.0176,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3565
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2944
+              },
+              "F": {
+                "shape": "raised ring",
+                "height_m": 0.1413,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2328
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.6805,
+                "window_px": 31
+              },
+              "I": {
+                "shape": "tall",
+                "height_m": 0.1117,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2624
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.028,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3461
+              }
+            },
+            "visibility": {
+              "D": "visible",
+              "C": "visible",
+              "E": "visible",
+              "G": "visible",
+              "I": "visible",
+              "H": "visible"
+            },
+            "context_letters": [],
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.0176,
+              "width_m": 0.02897,
+              "jaw_travel_m": 0.079013
+            },
+            "stage": "native success"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "4bb923dda9511f6421e08aa8ecf27009f07c53bfccc5e1493a39d6743497be85",
+            "tools": [
+              "prepare_transfer"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 18692,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 0.2566,
+                "floor_z_world_m": 0.0,
+                "ee_z_above_floor_m": 0.2566
+              }
+            },
+            "turn": 1,
+            "total_tokens": 646
+          },
+          {
+            "prompt_sha256": "4a2255f665f85b404b2766de61f4feb44af4af2864b131df47c4c5451ed9ac1e",
+            "tools": [
+              "finish",
+              "transfer"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Front crops"
+            ],
+            "reserve": 55094,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 0.3741,
+                "floor_z_world_m": -0.0,
+                "ee_z_above_floor_m": 0.3741
+              }
+            },
+            "turn": 2,
+            "total_tokens": 2022
+          },
+          {
+            "prompt_sha256": "4a2255f665f85b404b2766de61f4feb44af4af2864b131df47c4c5451ed9ac1e",
+            "tools": [
+              "finish",
+              "transfer"
+            ],
+            "views": [
+              "agentview",
+              "All current letters"
+            ],
+            "reserve": 40198,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 0.3741,
+                "floor_z_world_m": -0.0,
+                "ee_z_above_floor_m": 0.3741
+              }
+            },
+            "turn": 3,
+            "total_tokens": 2283
+          }
+        ],
+        "tokens_through_request": 2668,
+        "tokens_after_request": 2283,
+        "actions_before_request": 3,
+        "actions_from_request": 34,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 13,
+        "close": 2,
+        "transport": 21,
+        "release": 1
+      },
+      "phase_turns": {
+        "other": 1,
+        "transfer": 2
+      },
+      "phase_tokens": {
+        "other": 646,
+        "transfer": 4305
+      }
+    },
+    {
+      "leg": 2,
+      "init_state_index": 1,
+      "task": "libero_object/6",
+      "dir": "outputs/gate19g_01/libero_object_6_leg_02",
+      "success": false,
+      "stop_reason": "unresolved_selection",
+      "model_actions": 15,
+      "native_steps": 150,
+      "wall_seconds": 24.163,
+      "total_tokens": 15386,
+      "mean_vlm_ms": 3068.15,
+      "mean_sim_ms": 442.08,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "prompt_sha256": "2807c84d50a53a6bbf56fda4695f3566be5c3d648aa512b6547a8296da85bc49",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 40,
+            "source": "G",
+            "destination": "E",
+            "cue": "Brown rectangular butter package with pale printed butter pattern, matching the readable package in the front view.",
+            "alternative": "D",
+            "support_cue": null,
+            "contrast": "D is a small bright red-orange rectangular packet, not the larger brown butter package.",
+            "uncertain": null,
+            "candidates": {
+              "C": {
+                "shape": "tall",
+                "height_m": 0.1289,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2653
+              },
+              "B": {
+                "shape": "tall",
+                "height_m": 0.1467,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2475
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0176,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3766
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3145
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.68,
+                "window_px": 31
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.1418,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2524
+              },
+              "H": {
+                "shape": "tall",
+                "height_m": 0.1117,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2825
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.028,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3662
+              }
+            },
+            "visibility": {
+              "C": "visible",
+              "B": "visible",
+              "D": "visible",
+              "F": "visible",
+              "H": "visible",
+              "G": "visible"
+            },
+            "context_letters": [],
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.028,
+              "width_m": 0.03845,
+              "jaw_travel_m": 0.079013
+            },
+            "stage": "approach interrupted"
+          },
+          {
+            "turn": 4,
+            "step": 160,
+            "source": "C",
+            "destination": "E",
+            "cue": "Green-and-orange carton in the front view, with citrus graphic and vertical carton shape; distinct butter is not among the visible current items.",
+            "alternative": "D",
+            "support_cue": null,
+            "contrast": "D is the narrower reddish packet with blue/white marking, unlike the green-orange citrus carton.",
+            "uncertain": null,
+            "candidates": {
+              "C": {
+                "shape": "tall",
+                "height_m": 0.1289,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2653
+              },
+              "B": {
+                "shape": "tall",
+                "height_m": 0.1467,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2475
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0176,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3766
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3145
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.68,
+                "window_px": 31
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.1418,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2524
+              },
+              "H": {
+                "shape": "tall",
+                "height_m": 0.1117,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2825
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.028,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3662
+              }
+            },
+            "visibility": {
+              "C": "visible",
+              "B": "visible",
+              "D": "visible",
+              "F": "visible",
+              "H": "visible",
+              "G": "visible"
+            },
+            "context_letters": []
+          },
+          {
+            "turn": 5,
+            "step": 160,
+            "source": "D",
+            "destination": "E",
+            "cue": "Narrow blue-and-orange rectangular juice carton in the front view; this is the only package visible with a distinct rectangular carton shape, while G and the bottles are not packages.",
+            "alternative": "C",
+            "support_cue": null,
+            "contrast": "C is the taller green juice carton with orange graphics, not the blue-topped orange carton.",
+            "uncertain": null,
+            "candidates": {
+              "C": {
+                "shape": "tall",
+                "height_m": 0.1289,
+                "window_px": 9,
+                "ee_z_above_top_m": -0.09
+              }
+            },
+            "visibility": {
+              "C": "visible"
+            },
+            "context_letters": []
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "4bb923dda9511f6421e08aa8ecf27009f07c53bfccc5e1493a39d6743497be85",
+            "tools": [
+              "prepare_transfer"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 18693,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 0.2765,
+                "floor_z_world_m": -0.0,
+                "ee_z_above_floor_m": 0.2765
+              }
+            },
+            "turn": 1,
+            "total_tokens": 647
+          },
+          {
+            "prompt_sha256": "4a2255f665f85b404b2766de61f4feb44af4af2864b131df47c4c5451ed9ac1e",
+            "tools": [
+              "finish",
+              "transfer"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Front crops"
+            ],
+            "reserve": 55127,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 0.3942,
+                "floor_z_world_m": 0.0,
+                "ee_z_above_floor_m": 0.3942
+              }
+            },
+            "turn": 2,
+            "total_tokens": 2075
+          },
+          {
+            "prompt_sha256": "2807c84d50a53a6bbf56fda4695f3566be5c3d648aa512b6547a8296da85bc49",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "finish",
+              "servo_to",
+              "grasp_and_verify",
+              "prepare_transfer",
+              "survey",
+              "transfer"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 45536,
+            "turn": 3,
+            "total_tokens": 6739
+          },
+          {
+            "prompt_sha256": "4a2255f665f85b404b2766de61f4feb44af4af2864b131df47c4c5451ed9ac1e",
+            "tools": [
+              "finish",
+              "transfer"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 41992,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 0.0389,
+                "floor_z_world_m": -0.0,
+                "ee_z_above_floor_m": 0.0389
+              }
+            },
+            "turn": 4,
+            "total_tokens": 2900
+          },
+          {
+            "prompt_sha256": "4a2255f665f85b404b2766de61f4feb44af4af2864b131df47c4c5451ed9ac1e",
+            "tools": [
+              "finish",
+              "transfer"
+            ],
+            "views": [
+              "agentview",
+              "All current letters"
+            ],
+            "reserve": 43076,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 0.0389,
+                "floor_z_world_m": -0.0,
+                "ee_z_above_floor_m": 0.0389
+              }
+            },
+            "turn": 5,
+            "total_tokens": 3025
+          }
+        ],
+        "tokens_through_request": 2722,
+        "tokens_after_request": 12664,
+        "actions_before_request": 3,
+        "actions_from_request": 12,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 15
+      },
+      "phase_turns": {
+        "other": 1,
+        "transfer": 3,
+        "observe": 1
+      },
+      "phase_tokens": {
+        "other": 647,
+        "transfer": 8000,
+        "observe": 6739
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 28,
+    "close": 2,
+    "transport": 21,
+    "release": 1
+  },
+  "phase_turns": {
+    "other": 2,
+    "transfer": 5,
+    "observe": 1
+  },
+  "phase_tokens": {
+    "other": 1293,
+    "transfer": 12305,
+    "observe": 6739
+  },
+  "required_per_task": 3,
+  "streak_passed": false,
+  "sol_check": {
+    "trigger": "luna_failure",
+    "report": "sol/bench_summary.json",
+    "leg": {
+      "leg": 1,
+      "init_state_index": 1,
+      "task": "libero_object/6",
+      "dir": "outputs/gate19g_01/sol/leg_01",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 38,
+      "native_steps": 378,
+      "wall_seconds": 25.962,
+      "total_tokens": 2585,
+      "mean_vlm_ms": 3563.85,
+      "mean_sim_ms": 420.14,
+      "identity_ok": true,
+      "model_used": "gpt-6.1-sol",
+      "prompt_sha256": "2807c84d50a53a6bbf56fda4695f3566be5c3d648aa512b6547a8296da85bc49",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 40,
+            "source": "D",
+            "destination": "E",
+            "cue": "Small flat orange and yellow butter packet at rear left, beside tomato ketchup bottle",
+            "alternative": "G",
+            "support_cue": "Basket has a visible raised rectangular rim and open interior",
+            "contrast": "Larger dark rectangular package at front left beside the can",
+            "uncertain": null,
+            "candidates": {
+              "C": {
+                "shape": "tall",
+                "height_m": 0.1289,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2653
+              },
+              "B": {
+                "shape": "tall",
+                "height_m": 0.1467,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2475
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0176,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3766
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3145
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.68,
+                "window_px": 31
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.1418,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.2524
+              },
+              "H": {
+                "shape": "tall",
+                "height_m": 0.1117,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2825
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.028,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.3662
+              }
+            },
+            "visibility": {
+              "C": "visible",
+              "B": "visible",
+              "D": "visible",
+              "F": "visible",
+              "H": "visible",
+              "G": "visible"
+            },
+            "context_letters": [],
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.0176,
+              "width_m": 0.02899,
+              "jaw_travel_m": 0.079013
+            },
+            "stage": "native success"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "4bb923dda9511f6421e08aa8ecf27009f07c53bfccc5e1493a39d6743497be85",
+            "tools": [
+              "prepare_transfer"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 18693,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 0.2765,
+                "floor_z_world_m": -0.0,
+                "ee_z_above_floor_m": 0.2765
+              }
+            },
+            "turn": 1,
+            "total_tokens": 574
+          },
+          {
+            "prompt_sha256": "4a2255f665f85b404b2766de61f4feb44af4af2864b131df47c4c5451ed9ac1e",
+            "tools": [
+              "finish",
+              "transfer"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Front crops"
+            ],
+            "reserve": 55163,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 0.3942,
+                "floor_z_world_m": 0.0,
+                "ee_z_above_floor_m": 0.3942
+              }
+            },
+            "turn": 2,
+            "total_tokens": 2011
+          }
+        ],
+        "tokens_through_request": 2585,
+        "tokens_after_request": 0,
+        "actions_before_request": 3,
+        "actions_from_request": 35,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 14,
+        "close": 2,
+        "transport": 21,
+        "release": 1
+      },
+      "phase_turns": {
+        "other": 1,
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "other": 574,
+        "transfer": 2011
+      }
+    }
+  }
+}

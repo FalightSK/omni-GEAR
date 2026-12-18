@@ -1,5 +1,7 @@
 # omni-GEAR | LIBERO rollout report
 
+**[Step 19G](verification-19g.md)** includes the full three-episode butter test. Luna passed state 0, failed state 1 and SOL passed state 1. The report shows each rollout and the wrist view at the failed approach.
+
 **[Step 19F](verification-19f.md)** recorded both models stopping before motion on the drawer task. Luna's choice was correct. The depth check rejected its window. Both sensor replays matched.
 
 **Historical ledger.** The 22 runs below document the initial Luna campaign. The [center-bowl verification](verification-19d.md) and [bowl on a cookie box](verification-19e.md) cover subsequent holdouts and sensor corrections. The [progress tracker](plan.md#progress-tracker) records the current status.

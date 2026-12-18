@@ -1,10 +1,10 @@
 # omni-GEAR handoff | 18 December 2026
 
-Start with the [progress tracker](plan.md#progress-tracker), [verification report](verification-19f.md) and [test protocol](testing.md#step-19g-preregistration). Contract v1.5 remains in force. The [original 22-episode ledger](evidence/luna/episodes.csv) covers Luna only. Full local transcripts and replay inputs stay under ignored `outputs/`.
+Start with the [progress tracker](plan.md#progress-tracker), [verification report](verification-19g.md) and [test protocol](testing.md#step-19g-preregistration). Contract v1.5 remains in force. The [original 22-episode ledger](evidence/luna/episodes.csv) covers Luna only. Full local transcripts and replay inputs stay under ignored `outputs/`.
 
 ## Resume point
 
-The [latest paid check](verification-19f.md) used `libero_spatial/4`. Luna chose the intended bowl but a depth warning prevented motion. Both replays matched. This task, [the bowl on a package](verification-19e.md) and [the center bowl](verification-19d.md) are exposed. Check the progress tracker for the next reservation.
+The [latest paid check](verification-19g.md) used `libero_object/6`. Luna scored 1/2 on butter, SOL 1/1. The 90 actions replayed. This task, [the drawer](verification-19f.md), [the bowl on a package](verification-19e.md) and [the center bowl](verification-19d.md) are exposed. Check the progress tracker for the next reservation.
 
 ## Invariants
 
