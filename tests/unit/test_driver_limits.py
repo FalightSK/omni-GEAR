@@ -312,3 +312,43 @@ def test_server_parameters_pin_local_cli_without_forwarding_arbitrary_paths(monk
     assert Path(params.env["PYTHONPATH"]) == Path(__file__).resolve().parents[2] / "src"
     assert params.env["MUJOCO_GL"] == "egl"
     assert "PYTHONPATH" not in server_parameters(["external-server"]).env
+
+
+async def test_sol_responses_round_trip_preserves_tool_links_and_usage():
+    import httpx
+
+    def respond(request):
+        assert request.url.path == "/v1/responses"
+        payload = json.loads(request.content)
+        assert payload["store"] is False and payload["max_output_tokens"] == 128
+        assert payload["tools"][0]["name"] == "status"
+        assert payload["input"][0]["content"][0]["image_url"] == "data:image/png;base64,AAAA"
+        assert payload["input"][1]["call_id"] == payload["input"][2]["call_id"] == "previous"
+        return httpx.Response(
+            200,
+            json={
+                "status": "completed",
+                "output": [{"type": "function_call", "call_id": "next", "name": "status", "arguments": "{}"}],
+                "usage": {"input_tokens": 22, "output_tokens": 14, "total_tokens": 36},
+            },
+        )
+
+    tools = [{"type": "function", "function": {"name": "status"}}]
+    messages = [
+        {
+            "role": "user",
+            "content": [{"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}}],
+        },
+        {
+            "role": "assistant",
+            "tool_calls": [{"id": "previous", "function": {"name": "status", "arguments": "{}"}}],
+        },
+        {"role": "tool", "tool_call_id": "previous", "content": "{}"},
+    ]
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        reply = await driver._chat(client, "https://example.com/v1", "gpt-6.1-sol", "", messages, tools, 128)
+    assert driver._tool_calls(reply["choices"][0])[0]["id"] == "next"
+    assert reply["usage"] == {"prompt_tokens": 22, "completion_tokens": 14, "total_tokens": 36}
+    assert not driver._sol_reply({"status": "incomplete", "output": [{"type": "function_call"}]})["choices"][
+        0
+    ]["message"]["tool_calls"]

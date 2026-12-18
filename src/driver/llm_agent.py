@@ -464,6 +464,62 @@ def _build_chat_payload(
     return payload
 
 
+def _sol_payload(model, messages, tools, limit):
+    """Translate only the driver's bounded history, without server-side state."""
+    items = []
+    for msg in messages:
+        content = msg.get("content")
+        if msg["role"] == "tool":
+            items.append({"type": "function_call_output", "call_id": msg["tool_call_id"], "output": content})
+            continue
+        if isinstance(content, list):
+            content = [
+                {"type": "input_image", "image_url": part["image_url"]["url"]}
+                if part["type"] == "image_url"
+                else {"type": "input_text", "text": part["text"]}
+                for part in content
+            ]
+        if content:
+            items.append({"role": msg["role"], "content": content})
+        for call in msg.get("tool_calls") or []:
+            items.append({"type": "function_call", "call_id": call["id"], **call["function"]})
+    return {
+        "model": model,
+        "input": items,
+        "store": False,
+        "reasoning": {"effort": "low"},
+        "max_output_tokens": limit or int(os.environ.get("PAI_LLM_MAX_TOKENS", "4096")),
+        "tools": [{"type": "function", **tool["function"], "strict": False} for tool in tools],
+    }
+
+
+def _sol_reply(data):
+    """Expose completed calls and billed usage in the driver's common format."""
+    usage = data.get("usage") or {}
+    calls, text = [], []
+    for item in data.get("output", []):
+        if item["type"] == "function_call" and data.get("status") == "completed":
+            calls.append(
+                {
+                    "type": "function",
+                    "id": item["call_id"],
+                    "function": {"name": item["name"], "arguments": item["arguments"]},
+                }
+            )
+        elif item["type"] == "message":
+            text.extend(p["text"] for p in item["content"] if p["type"] == "output_text")
+    return {
+        "choices": [{"message": {"tool_calls": calls, "content": "".join(text)}}],
+        "usage": {
+            "prompt_tokens": usage.get("input_tokens"),
+            "completion_tokens": usage.get("output_tokens"),
+            "total_tokens": usage.get("total_tokens"),
+        }
+        if usage.get("output_tokens") is not None
+        else {},
+    }
+
+
 async def _chat(
     client: httpx.AsyncClient,
     base_url: str,
@@ -477,16 +533,23 @@ async def _chat(
     if not url.endswith("/chat/completions"):
         url += "/chat/completions"
     wire = _wire_model(model)
+    sol = wire == "gpt-6.1-sol"
+    if sol:
+        url = base_url.rstrip("/").removesuffix("/chat/completions").removesuffix("/responses")
+        url += "/responses"
     resp = await client.post(
         url,
         headers=_request_headers(wire, api_key),
-        json=_build_chat_payload(wire, base_url, messages, tool_schemas, max_tokens=max_tokens),
+        json=_sol_payload(wire, messages, tool_schemas, max_tokens)
+        if sol
+        else _build_chat_payload(wire, base_url, messages, tool_schemas, max_tokens=max_tokens),
         timeout=300.0,
     )
     if resp.status_code != 200:
         raise RuntimeError(f"chat failed (status {resp.status_code}): {resp.text[:300]}")
     try:
-        return resp.json()
+        data = resp.json()
+        return _sol_reply(data) if sol else data
     except ValueError as exc:
         raise RuntimeError(
             f"gateway returned non-JSON (status {resp.status_code}): {resp.text[:300]}"

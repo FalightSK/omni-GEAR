@@ -187,7 +187,15 @@ Freeze the commit, camera profile, prompt, model and settings. Preselect an unus
 
 Require **12/12 native successes on one revision**, no wrong-object closes and no false success claims. Report release confirmation separately. Compare median tokens per success, total spend and worst failed recovery with the historical data. This gate tests repeatability on four tasks, not broad cross-suite generalization.
 
-Two of 24 authorized episodes remain. A fresh campaign needs at least ten additional authorized episodes (34 total if all twelve pass), with at most 900,000 budgeted tokens for the twelve. Do not spend the remaining two on a partial streak. The new T701 task follows the LIBERO gate.
+At the Luna checkpoint two of 24 paid episodes remained. The SOL baseline below used one. A fresh twelve-episode campaign now needs at least eleven additional authorized episodes (35 total if all twelve pass). The 900,000-token campaign estimate assumes a 75,000-token limit compatible with the chosen model. The new T701 task follows the LIBERO gate.
+
+### SOL baseline before Step 19A implementation
+
+[Rollout GIF](evidence/sol/bbq-state-0.gif) and [benchmark summary](evidence/sol/bbq-state-0.json). GPT-6.1 SOL passed `libero_object/3` at seed 0, state 0. It chose G (BBQ sauce) and F (basket), released the bottle and reached native task completion in 34 actions, two model calls, 4,320 tokens and 27.536 seconds. Local replay matched all 34 actions and native success. One exposed case gives no evidence of a fresh streak.
+
+The only runtime change was SOL API compatibility. Use Responses with low reasoning effort and stateless input. Luna remains the default. The 75,000-token guard blocked one launch before inference and Chat Completions rejected two launches before any model response. All three recorded zero tokens and zero actions. The completed episode used the 150,000-token ceiling because five fallback image reserves alone total 81,920. Keep the 40-action, 180-second limits and one recent observation. No Step 19A selection or motion changes were applied.
+
+Campaign 11 used Luna, Chat Completions and a 256-pixel front view. SOL used a 512-pixel view. The different results cannot establish which model is better. Keep this separate from the historical 22 Luna episodes. Paid usage now totals 23/24 episodes and 1,763,759 reported rollout tokens. Ruff clean, 170 unit/mock, one LIBERO interface test and the scripted BBQ state 0 passed.
 
 ### Step 19 evaluation history
 
