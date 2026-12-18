@@ -16,6 +16,10 @@ Revision `e8db5e6`, Luna, seed 0 and state 0. Each case had 75,000 total tokens,
 
 [Replaying the recorded choices](evidence/27/reproduction.json) generated all 109 accepted commands again, with identical action hashes, decisions consumed and outcomes. Independent command replay matched each moving episode. The [stationary check](evidence/27/dev27_bowl/replay.json) matched the eight depth reads and differed slightly on the wrist image. It remains a strict replay failure.
 
+![First adaptive stack attempt stops without establishing a base](evidence/27/transport-stop.gif)
+
+The model used a direct open command after transport stalled. The simulator still measured the cube center 98.5 mm above the table when the episode ended. The base never qualified. Phase counters alone can miss an opening issued through direct control.
+
 These trials distinguish physical feasibility from the model's ability to express and repair a plan. Next steps include checking path feasibility before motion, monitoring the load, showing only valid next decisions and returning specific evidence when a goal needs revision.
 
 

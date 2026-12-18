@@ -18,6 +18,8 @@ Each primary task needs a distinct decision or physical skill and a way to detec
 | T701-HT Color Sorting | Coordinate two hands simultaneously along separate paths | Both objects must be supported on matching pads after both hands open. Side also predicts the correct pad, so this cannot isolate color recognition. |
 | T701-HT Box on Box | Follow an ordered instruction and use a moved object as a support | Establish the requested base on the changing target before touching the top. Reobserve the base and leave a released, stable stack. |
 
+The [Signal Select challenge](evidence/31/signal-reservation.json) tests a protected object and a conditional rule. A round light identifies the color that must stay untouched. Move only the other cube to its matching square. Two trials change only the light. The third swaps the color layout. Document this authored task separately from independent benchmark transfer.
+
 The shared-tray task checks basic motion and the simulator interface. Unequal parcels stress grip and visual verification within sorting. Milk tests transfer to another item in the cream-cheese scene family. Keep these as regression or transfer checks and exclude them from the count of distinct abilities. The historical four-task LIBERO gate still includes milk.
 
 For Box on Box, contrast the same scene with reversed instructions, then change only the target and check that the placement follows it. Treat the eight combinations as one task. The scripted simulator tier supplies correct label choices. It measures manipulation and scoring. Only live model trials measure recognition and instruction following.

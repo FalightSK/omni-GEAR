@@ -1,0 +1,24 @@
+# Authored evaluation only. The round spot is a cue. The square pads are supports.
+env: t701
+task: t701_signal_select
+description: >-
+  The round signal marks the color to leave untouched. Move only the cube whose color
+  is different from the round signal. Put it on the square pad that matches that cube,
+  release it and let it rest. Never touch or move the other cube.
+cube_right_init: [0.25, -0.22, 0.020]
+cube_left_init: [0.25, 0.22, 0.020]
+init_jitter_m: 0.010
+target_right: [0.225, -0.105, 0.003]
+target_left: [0.270, 0.105, 0.003]
+matching_pad_colors_rgb:
+  - [1.0, 0.42, 0.025]
+  - [0.60, 0.12, 0.90]
+signal:
+  match: false
+  center_xy: [0.375, 0.0]
+  radius_m: 0.030
+  # Scene index and signal color in the original palette.
+  layouts:
+    - [0, 0]
+    - [0, 1]
+    - [1, 1]

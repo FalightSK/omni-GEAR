@@ -28,3 +28,20 @@ def test_fingerprint_normalizes_line_endings(tmp_path, monkeypatch):
     monkeypatch.setattr(protocol.subprocess, "check_output", lambda args: b"source.py\x00")
     (tmp_path / "source.py").write_bytes(b"line\r\n")
     assert protocol.files() == {"source.py": protocol.sha(b"line\n")}
+
+
+def test_signal_config_matches_reserved_rule():
+    import json
+    from pathlib import Path
+
+    import yaml
+
+    root = Path(__file__).resolve().parents[2]
+    reserved = json.loads((root / "docs/evidence/31/signal-reservation.json").read_bytes())
+    selected = min(reserved["variants"], key=lambda entry: entry["sha256"])
+    for entry in reserved["variants"]:
+        assert entry["sha256"] == protocol.sha((reserved["scorer_revision"]+"/"+entry["id"]).encode())
+    cfg = yaml.safe_load((root / "configs/tasks/t701_signal_select.yaml").read_bytes())
+    cue = selected["first"]
+    assert cfg["signal"]["match"] == (selected["rule"] == "match")
+    assert cfg["signal"]["layouts"] == [[0, cue], [0, 1-cue], [1, 1-cue]]
