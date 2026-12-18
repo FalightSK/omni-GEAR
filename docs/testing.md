@@ -328,7 +328,7 @@ PYTHONPATH="$PWD/src" "$HOME/miniconda3/envs/mujoco_t701/bin/python" -m pytest t
 
 The original motion test uses simulator coordinates. The assisted tests instead script only current image letters through the model interface. The driver uses MCP depth and gripper feedback, separated trajectories, and a wrist appearance check at lift. State indices 0, 1 and 2 produce distinct deterministic position jitter at seed zero. Confirm both arms lift and release and read the independent native result. A scripted test does not establish autonomous semantic selection.
 
-In the [three recorded checks](evidence/19i/scripted-t701.json), both arms opened on the final action, at 32, 29 and 31 actions respectively. Each episode used four depth queries. The clip shows state 0 of the existing shared-tray simulation.
+In the [three recorded checks](evidence/19i/scripted-t701.json), both arms opened on the final action, at 32, 29 and 31 actions respectively. Each episode used four depth queries. A second run on the frozen controller reproduced all commands and measured arm states. [Offline physics replay](evidence/19i/tray-replay.json) then matched all 92 actions and all three contact checks without measured pose or gripper drift. The maximum mean absolute pixel difference among the initial images was below 0.009. The clip shows state 0 of the existing shared-tray simulation.
 
 ![Both arms grasp one cube each and release them over the green tray](evidence/19i/t701-tray.gif)
 

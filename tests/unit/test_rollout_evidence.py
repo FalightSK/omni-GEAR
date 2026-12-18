@@ -76,3 +76,26 @@ def test_selection_reviews_and_heights_match_recorded_steps():
             assert len(legs) == report["max_episodes"] - 1
             assert report["streak_passed"] is False
             assert "leg" not in report["sol_check"]
+
+
+def test_replay_evidence_covers_the_reported_actions_and_outcomes():
+    folder = EVIDENCE / "19i"
+    gate = json.loads((folder / "luna-and-check.json").read_bytes())
+    tray = json.loads((folder / "scripted-t701.json").read_bytes())
+    expected = {
+        (leg["task"], leg["init_state_index"]): (leg["model_actions"], leg["success"])
+        for leg in gate["legs_detail"]
+    }
+    expected.update({
+        (tray["task"], row["state"]): (row["actions"], row["native_success"])
+        for row in tray["results"]
+    })
+    for name in ("milk", "bowl", "cheese", "wine", "tray"):
+        for event in json.loads((folder / f"{name}-replay.json").read_bytes()):
+            identity = event["identity"]
+            actions, success = expected.pop((identity["task"], identity["init_state_index"]))
+            assert event["matched"] and event["config_match"] and not event["legacy_measured_gripper"]
+            assert event["contact_differences"] == 0
+            assert event["recorded_actions"] == event["replayed_actions"] == actions
+            assert event["recorded_success"] == event["replayed_success"] == success
+    assert not expected

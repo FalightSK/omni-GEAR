@@ -1,0 +1,161 @@
+[
+  {
+    "recording": "outputs/t701_baseline_19i/test_assisted_wrist_pick_place0/paired",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "t701",
+      "task": "t701_pick_place",
+      "task_name": "Pick up the red cube with the right arm (robot0) and the blue cube with the left arm (robot1), and place both together on the center green tray.",
+      "episode": "t701_pick_place@seed0",
+      "seed": 0,
+      "init_state_index": 0
+    },
+    "recorded_success": true,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 32,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 1,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.0023282368977864585
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.005540211995442708
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.00018564860026041666
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": true,
+    "replayed_actions": 32,
+    "matched": true,
+    "config_match": true
+  },
+  {
+    "recording": "outputs/t701_baseline_19i/test_assisted_wrist_pick_place1/paired",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "t701",
+      "task": "t701_pick_place",
+      "task_name": "Pick up the red cube with the right arm (robot0) and the blue cube with the left arm (robot1), and place both together on the center green tray.",
+      "episode": "t701_pick_place@seed0/init1",
+      "seed": 0,
+      "init_state_index": 1
+    },
+    "recorded_success": true,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 29,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 1,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.00278472900390625
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.008691151936848959
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.00013478597005208334
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 1.1444091796875e-05
+      }
+    },
+    "replayed_success": true,
+    "replayed_actions": 29,
+    "matched": true,
+    "config_match": true
+  },
+  {
+    "recording": "outputs/t701_baseline_19i/test_assisted_wrist_pick_place2/paired",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "t701",
+      "task": "t701_pick_place",
+      "task_name": "Pick up the red cube with the right arm (robot0) and the blue cube with the left arm (robot1), and place both together on the center green tray.",
+      "episode": "t701_pick_place@seed0/init2",
+      "seed": 0,
+      "init_state_index": 2
+    },
+    "recorded_success": true,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 31,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 1,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.0047454833984375
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.005523681640625
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.00023142496744791666
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 1.0172526041666666e-05
+      }
+    },
+    "replayed_success": true,
+    "replayed_actions": 31,
+    "matched": true,
+    "config_match": true
+  }
+]
