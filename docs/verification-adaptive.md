@@ -78,3 +78,13 @@ Revision `c2cd091` exposed explicit spatial relations only when requested. A cho
 | [Wine to Rack](evidence/30d/dev30d_wine/bench_summary.json) | 3 | 3 | 5,153 | Chose a container survey. A tall candidate had conflicting depth. Both proposed sources failed front correspondence. Stopped before contact. |
 
 The initial support guess had determined how an empty hand moved to reveal the source. It also restricted destination verification to containers. The revised side approach first clears the overhead view laterally. The model then identifies the receiving surface using the measured shapes. A late container choice still requires front correspondence and a measured rim. The failure remains in the ledger.
+
+
+## Choosing a camera view from depth
+
+Always moving the hand sideways exposed the sloped support in three scripted wine states, but **0/3** known milk states passed under the same rule. The arm occluded the old destination in two states. In the third, moving the arm changed the visible regions, so the earlier source letter no longer described the intended tall item. These were offline regression failures before the first frozen evaluation.
+
+The revised survey checks at most two broad current regions with spare depth reads. A visible rim favors a retreat. A measured incline favors lateral clearance. Ambiguous readings preserve the initial hypothesis. Either move expires all letters and depth measurements. The model still selects the source, destination and support type from the new view. Both variants retain the 24-read limit.
+
+
+The [camera survey evidence](evidence/31/surveys.json) includes all three failures, the three restored milk cases, the three wine states and the original conflicting support hypothesis followed by a corrected decision. The revised views passed 7/7 scripted checks. None count toward a live streak.

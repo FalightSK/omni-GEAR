@@ -58,6 +58,7 @@ def audit_trial(folder):
     trace = [e for e in transcript if e["type"] in {
         "adaptive_view", "program", "path_choice", "grasp_choice", "safety_stop", "revised_goal",
         "transfer_result", "paired_lift", "selection_deferred", "path_rejected", "effect_check",
+        "survey_choice",
     } or (e["type"] == "effect_observation" and (
         e["state"] == "contradicted" or e["effect"] in ("lift", "release", "support", "persistence")
     ))]

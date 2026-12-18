@@ -14,6 +14,28 @@ def step(op, arm, region):
     return dict(op=op, arm=arm, region=region)
 
 
+async def survey_rims(ctx, prior, measure):
+    """Select a view from depth before the empty hand can obscure a receiving area."""
+    def area(key):
+        box = ctx.visual_regions[key]
+        return (box["x1"] - box["x0"] + 1) * (box["y1"] - box["y0"] + 1)
+
+    shapes = {}
+    for key in sorted(ctx.visual_regions, key=area, reverse=True)[:2]:
+        if (ctx.recovery.depth_left or 0) <= 20:
+            break
+        await measure(ctx, key, {}, {})
+        shapes[key] = ctx.measured_candidates[key]["shape"]
+    rim = "raised ring" in shapes.values()
+    slope = "inclined surface" in shapes.values()
+    # This selects only the survey direction. No region or grasp can be
+    # inherited from these readings after moving to the new viewpoint.
+    retreat = rim if rim != slope else prior == "container"
+    ctx.log({"type": "survey_choice", "prior": prior, "shapes": shapes,
+             "direction": "retreat" if retreat else "lateral"})
+    return retreat
+
+
 def menus(arms, index):
     """Enumerate alternative orderings. No task text, object class or target colors."""
     table = [k for k, item in index.items() if item.camera == "birdview"]

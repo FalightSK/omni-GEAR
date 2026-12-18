@@ -129,8 +129,10 @@ def test_libero_plan(tmp_path, monkeypatch, task, state):
                                                  "container" if "object" in task else "surface"),
                                      "between": bool(move.get("between"))}
         assert i == 1
-        support = {"support": "incline" if move.get("inclined") else "surface"} if (
-            old["grasp"] == "side") else {}
+        support = {}
+        if old["grasp"] == "side":
+            support["support"] = ("incline" if move.get("inclined") else
+                                  "container" if "object" in task else "surface")
         return "manipulate", {"frame": _frame(messages), **_selection(move), **support}
 
     run, events, native = run_offline(monkeypatch, tmp_path / "plan", "libero", task, state, script, turns=2)

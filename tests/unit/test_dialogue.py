@@ -113,3 +113,28 @@ def test_lateral_survey_is_independent_of_support_prior(ctx, support):
     assert updated["inclined"] == (support == "incline")
     assert ctx.requires_container == (support == "container")
     assert "support" not in updated
+
+
+@pytest.mark.parametrize("prior,shape,retreat", [
+    ("container", "inclined surface", False), ("incline", "raised ring", True),
+    ("surface", "occluded", False), ("container", "occluded", True),
+])
+async def test_survey_depth_may_change_view_without_identifying_a_source(prior, shape, retreat):
+    from driver.dialogue import survey_rims
+
+    events = []
+    ctx = SimpleNamespace(visual_regions={k: dict(x0=0, y0=0, x1=w, y1=w)
+                                        for k, w in (("A", 7), ("B", 30), ("C", 22))},
+                          recovery=SimpleNamespace(depth_left=24), measured_candidates={}, log=events.append)
+
+    async def measure(state, key, centers, thin):
+        state.measured_candidates[key] = {"shape": shape if key == "C" else "occluded"}
+        state.recovery.depth_left -= 1
+
+    assert await survey_rims(ctx, prior, measure) is retreat
+    assert list(ctx.measured_candidates) == ["B", "C"] and len(events) == 1
+    assert "source" not in events[0]
+    ctx.recovery.depth_left = 20
+    ctx.measured_candidates.clear()
+    assert await survey_rims(ctx, prior, measure) is (prior == "container")
+    assert not ctx.measured_candidates

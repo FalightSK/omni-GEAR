@@ -3744,6 +3744,10 @@ async def _adaptive_call(ctx, name, call_id, args):
             dialogue.one_attempt(ctx, name, args)
             if name == "inspect_scene":
                 params = program.inspection(ctx, args)
+                if params["grasp"] == "side":
+                    ctx.requires_container = await dialogue.survey_rims(
+                        ctx, args["support"], _measure_candidate
+                    )
                 view = None
                 if ctx.requires_between and ctx.grounding.images.get("birdview"):
                     # Refresh labels when a landmark-focused survey changes the crop set.

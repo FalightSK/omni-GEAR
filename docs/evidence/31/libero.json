@@ -1,0 +1,56 @@
+{
+  "runtime": {
+    "python": "3.10.22",
+    "packages": {
+      "mujoco": "2.3.7",
+      "robosuite": "1.4.0",
+      "libero": "0.1.0",
+      "torch": "2.14.1+cpu",
+      "mcp": "1.30.0",
+      "httpx": "0.29.0",
+      "numpy": "1.22.4",
+      "Pillow": "12.3.0",
+      "pydantic": "2.14.4",
+      "PyYAML": "6.0.4",
+      "scipy": "1.13.1"
+    }
+  },
+  "inputs": {
+    "libero_spatial/0": {
+      "bddl": "9b59eb1287802868ad9bc78d58e6d36d4ba31134e679cfdbdf4b0feb660c959b",
+      "initial_states": "cbbc73792ce546c9bec181fd328a411d3183074840b282671dee481511381d0a"
+    },
+    "libero_90/27": {
+      "bddl": "a5a1a379b1c9511105218c72417b1b4d76ece5119ef08cefcd51facfb2f1b108",
+      "initial_states": "5b73e2d08d8c194aabd844df8b0a9a9d21daebea2bfa4df4cd067bbdbe52e4ce"
+    },
+    "libero_object/1": {
+      "bddl": "7019f37ee158d67a21338a6df0c441dd8f84979b946b5e20bb49463ef0508ea2",
+      "initial_states": "5ea5483bca8abd80a8f1935e2c60570d60eaaf6a985c283d62805b46fb76aa94"
+    },
+    "libero_goal/4": {
+      "bddl": "2ffba859a154f50c3c99ffb3420743fa5aa65c70bf7d4cd26f5bc81d07be5713",
+      "initial_states": "c0b7baf82f36f5304488bac91d788800a1c93d0a9fd19a73f448992d5366e145"
+    },
+    "libero_goal/1": {
+      "bddl": "c6812d6c988be830412aa6fc4801af04d60f8c4565d2625763b6a0f2b843a87f",
+      "initial_states": "7c1819725af8d08988078d6efb98ddb6dbefadb2e6d20df4ed23a2074f4d9ed1"
+    },
+    "libero_goal/9": {
+      "bddl": "3d3ee18139056aa3780572cde17b1c50dc20ae0d299403f65e514e8471ba0e8e",
+      "initial_states": "fa09aa4ade871c1c6be3dd8c93eb3437ea15190fd7dc73b8c986c8d2d3cfb062"
+    },
+    "libero_goal/7": {
+      "bddl": "cbd2a0514d53226c5d09e17af40b22935d4cb6ff8fdaff0d55f555de1adecc13",
+      "initial_states": "ed121db31d749647d70741c4c4ef0bd8e0876663986578795968e962d9b91340"
+    },
+    "libero_goal/8": {
+      "bddl": "358b7781437e412c67d6a7648c1c28796b6b1bf117a25e61316cb8dfeb940e5b",
+      "initial_states": "ef3466ffad734754dc40eba1f6f5712e37aa46b9692c595e0da34f16d3a0c668"
+    },
+    "libero_goal/3": {
+      "bddl": "3056e4dc72ee590432cfb18c610fd077a572c8b8f256e45328031005dd0b6757",
+      "initial_states": "1cd5354ade9ab9f323a518515f961df96123b7daeca017df1f62d3e9ff18794f"
+    }
+  }
+}

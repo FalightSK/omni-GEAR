@@ -1,0 +1,18 @@
+{
+  "runtime": {
+    "python": "3.12.16",
+    "packages": {
+      "mujoco": "4.2.0",
+      "mcp": "1.30.0",
+      "httpx": "0.29.0",
+      "numpy": "2.5.5",
+      "Pillow": "13.0.0",
+      "pydantic": "2.14.4",
+      "PyYAML": "6.0.5",
+      "scipy": "1.18.1"
+    }
+  },
+  "meshes": 19,
+  "mesh_manifest_sha256": "c4e42048e81dea989a5a4ae8310a1df7b788fd0c3c3c2fb2a3f301d2b75740c3",
+  "urdf_sha256": "2f22fda35f39cf5bb718980506cdefb853aa822ba2370fd3bfa6fadf589a7c83"
+}
