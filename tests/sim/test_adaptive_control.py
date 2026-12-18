@@ -569,6 +569,28 @@ def test_libero_occluded_comparison(tmp_path, monkeypatch):
     assert not any(e["turn"] in (2, 3) for e in events if e["type"] == "act_result")
 
 
+@pytest.mark.parametrize("state", [1, 0])
+def test_libero_restricted_side_entry(tmp_path, monkeypatch, state):
+    """Original 31K replies on the two bottle layouts, including the hand obstruction."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence/31k/gate31k_a_hold"
+    turns = json.loads((root / "choices.json").read_bytes())["records"][state]["turns"]
+
+    def script(i, messages, tools):
+        call, = turns[i]["tool_calls"]
+        return call["name"], call["arguments"]
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "flank", "libero",
+                                      "libero_goal/9", state, script, turns=2)
+    entry, = [e for e in events if e["type"] == "side_entry"]
+    if state == 1:
+        assert entry["staging"][1] > entry["pinch"][1]
+    assert not [e for e in events if e["type"] == "approach_stop"]
+    assert run["native_success"] and native["success"], events[-2:]
+    assert any(e.get("effect") == "lift" and e.get("state") == "confirmed" for e in events)
+
+
 def test_libero_narrow_landing_detail(tmp_path, monkeypatch):
     """A narrow co-height detail cannot silently replace a broad level landing."""
     from pathlib import Path

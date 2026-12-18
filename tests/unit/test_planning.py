@@ -17,6 +17,39 @@ def ground():
     return area
 
 
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_tilted_entry_biases_away_from_the_raised_flank(ground, sign):
+    sample = dict(step=1, outcome="completed", center_3d=[-0.07, sign * 0.1, 0.13])
+    ground.cache["birdview", "one"] = sample
+    target = (0, 0, 0.1)
+    stage = planning.side_entry(ground, target, 0.03, 0.08, 0.04)
+    angle = planning.entry_yaw(stage, target)
+    assert angle == pytest.approx(sign*math.radians(30))
+    assert stage[1]*sign < 0 and math.dist(stage, target) == pytest.approx(0.038)
+    assert stage[0] + 0.038*math.cos(angle) == pytest.approx(target[0])
+    assert stage[1] + 0.038*math.sin(angle) == pytest.approx(target[1])
+    ground.cache["birdview", "two"] = {**sample, "center_3d": [-0.07, -sign * 0.1, 0.13]}
+    assert planning.side_entry(ground, target, 0.03, 0.08, 0.04) == (-0.055, 0, 0.1)
+
+
+@pytest.mark.parametrize("case", ["old", "camera", "robot", "low", "far", "front", "gap", "unknown"])
+def test_side_entry_ignores_unavailable_or_unrelated_evidence(ground, case):
+    data = dict(step=1, outcome="completed", closest_3d=[-0.07, 0.1, 0.12])
+    if case == "old":
+        data["step"] = 0
+    if case == "robot":
+        data["center_on_robot"] = True
+    if case == "low":
+        data["closest_3d"][2] = 0.08
+    if case == "far":
+        data["closest_3d"][1] = 0.3
+    if case == "front":
+        data["closest_3d"][0] = 0.08
+    ground.cache["agentview" if case == "camera" else "birdview", "wall"] = data
+    width = {"gap": 0.07, "unknown": None}.get(case, 0.032)
+    assert planning.side_entry(ground, (0, 0, 0.10), 0.03, 0.08, width) == (-0.055, 0, 0.10)
+
+
 @pytest.mark.parametrize("condition", ["clear", "left", "right", "climb", "unknown", "blocked"])
 async def test_choose_detour_or_abstain(ground, condition):
     async def check(p, q):

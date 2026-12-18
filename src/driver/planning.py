@@ -106,6 +106,45 @@ async def survey(ctx, sample, start, end, *, radius, plane, reserve=0, axis_firs
     return Survey(peak, len(boxes))
 
 
+def side_entry(ground, contact, clearance, opening, width):
+    """Adjust the empty-hand waypoint when one flank of a tilted entry is crowded.
+
+    Enter along the open fingers' center line and finish at the original
+    measured pinch. Depth extrema are hints about nearby obstacles, never
+    proof of collision-free motion.
+    """
+    x, y, z = contact
+    nominal = (x - 0.055, y, z)
+    if (not xyz([clearance, opening, width]) or width <= 0 or clearance <= 0
+            or opening - width <= 0.020 or ground.step is None):
+        return nominal
+    sides = set()
+    for (cam, _), data in ground.cache.items():
+        if (cam != "birdview" or data.get("step") != ground.step
+                or data.get("outcome") != "completed"
+                or data.get("center_on_robot") or data.get("closest_on_robot")):
+            continue
+        for key in ("center_3d", "closest_3d"):
+            p = xyz(data.get(key))
+            if not p or p[2] < z or not clearance < x-p[0] <= 2*opening:
+                continue
+            if opening / 2 < abs(p[1]-y) <= 2*opening:
+                sides.add(math.copysign(1, y-p[1]))
+    if len(sides) != 1:
+        return nominal
+    # Rotate the direction of tilt about the vertical. A lateral shift by
+    # itself still sweeps the palm through the original obstacle.
+    angle = sides.pop() * math.radians(30)
+    # Stage only the measured clearance plus one positioning tolerance
+    # before the pinch, to avoid driving the tilted wrist out of reach.
+    radius = clearance + 0.008
+    return x - radius*math.cos(angle), y + radius*math.sin(angle), z
+
+
+def entry_yaw(staging, pinch):
+    return math.atan2(pinch[1]-staging[1], pinch[0]-staging[0])
+
+
 def conflict(ground, commands):
     """Check each requested Cartesian step, including idle arms."""
     if commands.keys() - ground.limits.keys():

@@ -3534,6 +3534,14 @@ async def _execute_contact(ctx, call_id, args):
     elif low and await _low_route(ctx, obj, goal):
         clearance = 0.10
     ctx.log({"type": "route", "clearance_m": clearance, "turn": ctx.turns})
+    staging = (x - 0.055, y, z) if side else (x, y, z + 0.10)
+    yaw = 0.0
+    if side and ctx.adaptive:
+        staging = planning.side_entry(ctx.grounding, (x, y, z), _entry_clearance(hint),
+                                      ctx.jaw_travel, hint.get("span_y_m"))
+        yaw = planning.entry_yaw(staging, contact)
+        ctx.log({"type": "side_entry", "turn": ctx.turns, "staging": staging, "pinch": (x, y, z),
+                 "yaw_rad": yaw})
 
     async def travel(target, step):
         return await invoke(
@@ -3541,12 +3549,13 @@ async def _execute_contact(ctx, call_id, args):
         )
 
     if side:
+        delta = [0.987, 0.16*math.sin(yaw), -0.16*math.cos(yaw), 0] if yaw else [0.987, 0, -0.16, 0]
         for _ in range(2):
             done, rotation = await invoke(
                 _handle_act,
                 {
                     "arms": {
-                        "robot0": {"gripper": 0.0, "delta_pos": [0, 0, 0], "delta_quat": [0.987, 0, -0.16, 0]}
+                        "robot0": {"gripper": 0.0, "delta_pos": [0, 0, 0], "delta_quat": delta}
                     }
                 },
             )
@@ -3555,7 +3564,7 @@ async def _execute_contact(ctx, call_id, args):
         if not 25 <= ctx.current_tilt_deg <= 42:
             return finish("inspect approach angle")
     vantage = ctx.current_ee_pos
-    approach = [(x - 0.055, y, z), (x, y, z)] if side else [(x, y, z + 0.10), (x, y, z)]
+    approach = [staging, (x, y, z)]
     for waypoint in approach:
         done, motion = await travel(waypoint, 0.05 if side and not ctx.requires_container else 0.04)
         # A staging waypoint only establishes clearance for horizontal entry.
@@ -3564,8 +3573,8 @@ async def _execute_contact(ctx, call_id, args):
         staged = (
             side
             and waypoint == approach[0]
-            and x - px >= _entry_clearance(hint)
-            and abs(py - y) <= 0.012
+            and (x-px)*math.cos(yaw) + (y-py)*math.sin(yaw) >= _entry_clearance(hint)
+            and abs((y-py)*math.cos(yaw) - (x-px)*math.sin(yaw)) <= 0.012
             and abs(pz - z) <= 0.014
             and not motion.get("touching")
             and motion.get("outcome") != "rejected"

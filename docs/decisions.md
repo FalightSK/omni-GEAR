@@ -581,3 +581,10 @@ Impact. Previous regions prioritize remeasurement only. The model must select ag
 Decision. After an interruption with a load, keep both wrist images and show selectable labels only on current overhead regions. Advertise placement only when there are enough distinct supports. Validate all assignments and fresh grip readings before probing depth.
 Why. A wrist letter was mistaken for a support. A partial proposal consumed one of the readings needed to verify both releases.
 Impact. The model still chooses the assignment. Each loaded arm needs a separate current region for this recovery skill. Manual inspection and finish remain available. The MCP contract and the initial two-arm menu stay unchanged.
+
+
+## D-095 - Rotate side entry away from a measured flank
+
+Decision. For an adaptive side pinch with sufficient jaw margin, check current overhead samples for a raised patch alongside the approach. If one side is crowded, rotate the tilt direction 30 degrees away and shorten the empty-hand waypoint to the measured entry clearance plus 8 mm.
+Why. A lateral offset alone still swept the palm through the obstruction. Separate vertical-axis rotations stalled at staging.
+Impact. Keep the measured final contact, the two bounded tilt commands, the collision stops and lift checks. A sparse sweep cannot certify the entire arm. No extra queries or baseline changes.

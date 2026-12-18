@@ -262,3 +262,10 @@ The [third reserved ID](evidence/31k/gate31k_a_hold/bench_summary.json), `libero
 ![The wrist approaches a tall object beside a raised structure and stops before closing](evidence/31k/approach.gif)
 
 [All 42 replies](evidence/31k/reproduction.json) reproduced the 729 commands and verdicts of all 22 episodes, including the two failures. All 22 strict action replays matched. The revision used 67,289 tokens. The unattempted Signal Select case remains sealed. The reservation opens only one independent ID per qualifying revision. Retire the second bottle scene as an exposed regression.
+
+
+## Clearing a crowded approach
+
+With the [same four recorded replies](evidence/31k/side-review.json) the simulator reproduced hand contact in state 1. Moving the staging point sideways cleared the initial approach but contact blocked the final entry. Separate yaw movements stalled in both layouts, including a trial with a shorter approach. The final change [rotates the direction of tilt](decisions.md#d-095---rotate-side-entry-away-from-a-measured-flank) within the two original wrist actions. It uses the current measured geometry beside the approach. The measured pinch position, stopping conditions and native success rule are unchanged.
+
+Both layouts then passed in 31 actions each with confirmed lift and no release before termination. These are offline development checks on a known scene.

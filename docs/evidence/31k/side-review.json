@@ -1,0 +1,389 @@
+{
+  "scope": "Offline LIBERO with both original 31K reply pairs, no live model. Two states per method. Hand contact still stops the approach.",
+  "rows": [
+    {
+      "method": "position_only",
+      "state": 1,
+      "actions": 14,
+      "success": false,
+      "entry": {
+        "type": "side_entry",
+        "turn": 2,
+        "staging": [
+          -0.2293,
+          -0.0455,
+          0.9914
+        ],
+        "pinch": [
+          -0.1913,
+          -0.0575,
+          0.9914
+        ]
+      },
+      "stop": {
+        "type": "approach_stop",
+        "turn": 2,
+        "stage": false,
+        "reason": "collision_or_blocked",
+        "aim": [
+          -0.1913,
+          -0.0575,
+          0.9914
+        ],
+        "geometry": {
+          "height_span_m": 0.1577,
+          "pinch_z": 1.0377,
+          "mid_z": 0.9914,
+          "span_x_m": 0.03277,
+          "span_y_m": 0.033
+        },
+        "residual_m": [
+          0.0089,
+          -0.0169,
+          -0.0062
+        ],
+        "contact_parts": [
+          "hand"
+        ]
+      },
+      "signals": [],
+      "sha256": "284356773b8c0cd8daeea4b6fea20307c1b7603d9e0fe4d4356e6f4299ba4018",
+      "verified_images": 60
+    },
+    {
+      "method": "position_only",
+      "state": 0,
+      "actions": 30,
+      "success": true,
+      "entry": {
+        "type": "side_entry",
+        "turn": 2,
+        "staging": [
+          -0.2348,
+          -0.023499999999999997,
+          0.9914
+        ],
+        "pinch": [
+          -0.1968,
+          -0.0355,
+          0.9914
+        ]
+      },
+      "stop": null,
+      "signals": [
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 17,
+          "step": 169,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 31,
+          "step": 309,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "ended before opening verified"
+        }
+      ],
+      "sha256": "b079ae8944f8b9d0f7df3e2d5bc07c446dc8f70fe1570446b365d10b63b3d79c",
+      "verified_images": 124
+    },
+    {
+      "method": "yaw_after_pitch",
+      "state": 1,
+      "actions": 16,
+      "success": false,
+      "entry": {
+        "type": "side_entry",
+        "turn": 2,
+        "staging": [
+          -0.23893139720814413,
+          -0.030000000000000006,
+          0.9914
+        ],
+        "pinch": [
+          -0.1913,
+          -0.0575,
+          0.9914
+        ],
+        "yaw_rad": -0.5235987755982987
+      },
+      "stop": {
+        "type": "approach_stop",
+        "turn": 2,
+        "stage": true,
+        "reason": "collision_or_blocked",
+        "aim": [
+          -0.23893139720814413,
+          -0.030000000000000006,
+          0.9914
+        ],
+        "geometry": {
+          "height_span_m": 0.1577,
+          "pinch_z": 1.0377,
+          "mid_z": 0.9914,
+          "span_x_m": 0.03277,
+          "span_y_m": 0.033
+        },
+        "residual_m": [
+          -0.019,
+          -0.0003,
+          -0.0148
+        ],
+        "contact_parts": []
+      },
+      "signals": [],
+      "sha256": "8cfeaec8e37950f04130ce5c4f57b88885d082ce86c024e862659aba827f0418",
+      "verified_images": 68
+    },
+    {
+      "method": "yaw_after_pitch",
+      "state": 0,
+      "actions": 16,
+      "success": false,
+      "entry": {
+        "type": "side_entry",
+        "turn": 2,
+        "staging": [
+          -0.24443139720814414,
+          -0.008,
+          0.9914
+        ],
+        "pinch": [
+          -0.1968,
+          -0.0355,
+          0.9914
+        ],
+        "yaw_rad": -0.5235987755982987
+      },
+      "stop": {
+        "type": "approach_stop",
+        "turn": 2,
+        "stage": true,
+        "reason": "collision_or_blocked",
+        "aim": [
+          -0.24443139720814414,
+          -0.008,
+          0.9914
+        ],
+        "geometry": {
+          "height_span_m": 0.1577,
+          "pinch_z": 1.0376,
+          "mid_z": 0.9914,
+          "span_x_m": 0.02625,
+          "span_y_m": 0.02638
+        },
+        "residual_m": [
+          -0.0184,
+          -0.0007,
+          -0.0141
+        ],
+        "contact_parts": []
+      },
+      "signals": [],
+      "sha256": "c6ffeb8e65166efdbfba826e992cdefa93a92812c9d9c92b642d3416f5f3f456",
+      "verified_images": 68
+    },
+    {
+      "method": "shorter_yaw_after_pitch",
+      "state": 1,
+      "actions": 15,
+      "success": false,
+      "entry": {
+        "type": "side_entry",
+        "turn": 2,
+        "staging": [
+          -0.22420896534380866,
+          -0.038500000000000006,
+          0.9914
+        ],
+        "pinch": [
+          -0.1913,
+          -0.0575,
+          0.9914
+        ],
+        "yaw_rad": -0.5235987755982989
+      },
+      "stop": {
+        "type": "approach_stop",
+        "turn": 2,
+        "stage": true,
+        "reason": "collision_or_blocked",
+        "aim": [
+          -0.22420896534380866,
+          -0.038500000000000006,
+          0.9914
+        ],
+        "geometry": {
+          "height_span_m": 0.1577,
+          "pinch_z": 1.0377,
+          "mid_z": 0.9914,
+          "span_x_m": 0.03277,
+          "span_y_m": 0.033
+        },
+        "residual_m": [
+          -0.0213,
+          -0.0005,
+          -0.0176
+        ],
+        "contact_parts": []
+      },
+      "signals": [],
+      "sha256": "db2ccf59c798311aa8ac253c0012312fcb6733d70a4d8544db6210a7137d6634",
+      "verified_images": 64
+    },
+    {
+      "method": "shorter_yaw_after_pitch",
+      "state": 0,
+      "actions": 15,
+      "success": false,
+      "entry": {
+        "type": "side_entry",
+        "turn": 2,
+        "staging": [
+          -0.22970896534380866,
+          -0.0165,
+          0.9914
+        ],
+        "pinch": [
+          -0.1968,
+          -0.0355,
+          0.9914
+        ],
+        "yaw_rad": -0.5235987755982989
+      },
+      "stop": {
+        "type": "approach_stop",
+        "turn": 2,
+        "stage": true,
+        "reason": "collision_or_blocked",
+        "aim": [
+          -0.22970896534380866,
+          -0.0165,
+          0.9914
+        ],
+        "geometry": {
+          "height_span_m": 0.1577,
+          "pinch_z": 1.0376,
+          "mid_z": 0.9914,
+          "span_x_m": 0.02625,
+          "span_y_m": 0.02638
+        },
+        "residual_m": [
+          -0.0211,
+          -0.0008,
+          -0.0171
+        ],
+        "contact_parts": []
+      },
+      "signals": [],
+      "sha256": "85d2481093bfe79014276fc2d28c84e436c61f694adba8006539e4f475043e02",
+      "verified_images": 64
+    },
+    {
+      "method": "tilt_toward_approach",
+      "state": 1,
+      "actions": 31,
+      "success": true,
+      "entry": {
+        "type": "side_entry",
+        "turn": 2,
+        "staging": [
+          -0.22420896534380866,
+          -0.038500000000000006,
+          0.9914
+        ],
+        "pinch": [
+          -0.1913,
+          -0.0575,
+          0.9914
+        ],
+        "yaw_rad": -0.5235987755982989
+      },
+      "stop": null,
+      "signals": [
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 17,
+          "step": 169,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 32,
+          "step": 319,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "ended before opening verified"
+        }
+      ],
+      "sha256": "1cefbd35ff116a80172ef56ee6a28d432b513dfcd98ba2c108ba5e9fd83e5818",
+      "verified_images": 128
+    },
+    {
+      "method": "tilt_toward_approach",
+      "state": 0,
+      "actions": 31,
+      "success": true,
+      "entry": {
+        "type": "side_entry",
+        "turn": 2,
+        "staging": [
+          -0.22970896534380866,
+          -0.0165,
+          0.9914
+        ],
+        "pinch": [
+          -0.1968,
+          -0.0355,
+          0.9914
+        ],
+        "yaw_rad": -0.5235987755982989
+      },
+      "stop": null,
+      "signals": [
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "lift",
+          "generation": 17,
+          "step": 169,
+          "state": "confirmed",
+          "age": 0,
+          "consecutive": 1,
+          "method": "lift_supported"
+        },
+        {
+          "type": "effect_observation",
+          "arm": "robot0",
+          "effect": "release",
+          "generation": 32,
+          "step": 319,
+          "state": "uncertain",
+          "age": 0,
+          "consecutive": 1,
+          "reason": "ended before opening verified"
+        }
+      ],
+      "sha256": "a7e771f53c328e87420bb2d7cd5004e1c8786be0eceeea001d721904acb72fd7",
+      "verified_images": 128
+    }
+  ]
+}
