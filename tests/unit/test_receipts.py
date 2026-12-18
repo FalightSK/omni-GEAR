@@ -55,3 +55,26 @@ def test_recorded_replies_balance_paid_usage():
             assert case["success"] == leg.get("native_success", leg["success"])
             assert case["verified_images"] and len(bytes.fromhex(case["actions_sha256"])) == 32
             assert sum(t["usage"]["total_tokens"] for t in case["turns"]) == leg["total_tokens"]
+
+
+def test_audit_keeps_post_episode_truth_out_of_choices(tmp_path):
+    from driver.receipts import audit_trial
+
+    actions = {"robot0": {"delta_pos": [0, 0, 0.002]}}
+    log = [{"type": "observation", "payload": {"proprio": {}, "cameras": {"eye": {"sha256": "abc"}}}},
+           {"type": "act_accepted", "payload": {"step": 2, "action": actions}}]
+    (tmp_path / "decisions.jsonl").write_text("\n".join(json.dumps(e) for e in log))
+    transcript = [{"type": "act_result", "phase": "close", "outcome": "rejected"},
+                  {"type": "act_result", "phase": "motion", "outcome": "completed"},
+                  {"type": "safety_stop", "reason": "visible change"},
+                  {"type": "adaptive_event", "effects": {"arm": "uncertain"}}]
+    for name, data in {"handshake": {"identity": {}, "budgets": {}}, "runtime": {},
+                       "transcript": transcript, "driver_metrics": {"rejected_actions": 1},
+                       "result": {"success": False, "scene_gt": {"truth": 42}}}.items():
+        (tmp_path / f"{name}.json").write_text(json.dumps(data))
+    trial = audit_trial(tmp_path)
+    assert trial["commands"] == [actions] and trial["accepted_phases"] == ["motion"]
+    assert trial["steps"] == [2] and trial["events"] == [transcript[2]]
+    assert trial["last_effects"] == {"arm": "uncertain"}
+    assert trial.pop("evaluator") == {"success": False, "scene": {"truth": 42}}
+    assert "truth" not in json.dumps(trial)

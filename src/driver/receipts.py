@@ -46,6 +46,39 @@ def commands(folder, *, verify=True):
     return result, len(files)
 
 
+def audit_trial(folder):
+    """Keep the evaluator's observations separate from the offline policy input."""
+    handshake = read(folder / "handshake.json")
+    metrics = read(folder / "driver_metrics.json")
+    result = read(folder / "result.json")
+    transcript = read(folder / "transcript.json")
+    events = [json.loads(line) for line in (folder / "decisions.jsonl").read_bytes().splitlines()]
+    first = next(e["payload"] for e in events if e["type"] == "observation")
+    accepted = [e["payload"] for e in events if e["type"] == "act_accepted"]
+    trace = [e for e in transcript if e["type"] in {
+        "adaptive_view", "program", "path_choice", "grasp_choice", "safety_stop", "revised_goal",
+        "transfer_result", "paired_lift", "selection_deferred", "path_rejected", "effect_check",
+    } or (e["type"] == "effect_observation" and (
+        e["state"] == "contradicted" or e["effect"] in ("lift", "release", "support", "persistence")
+    ))]
+    effects = [e["effects"] for e in transcript if e["type"] == "adaptive_event"]
+    return {
+        "runtime": read(folder / "runtime.json"),
+        "identity": handshake["identity"],
+        "limits": handshake["budgets"],
+        "initial_pose_sha256": digest(first["proprio"]),
+        "initial_cameras": {k: v["sha256"] for k, v in first["cameras"].items()},
+        "commands": [e["action"] for e in accepted],
+        "steps": [e["step"] for e in accepted],
+        "accepted_phases": [e["phase"] for e in transcript
+                            if e["type"] == "act_result" and e["outcome"] != "rejected"],
+        "rejected": metrics["rejected_actions"],
+        "events": trace,
+        "last_effects": effects[-1] if effects else {},
+        "evaluator": {"success": result["success"], "scene": result.get("scene_gt", {})},
+    }
+
+
 def receipt(leg, report, folder):
     meta = read(folder / "handshake.json")["identity"]
     metrics = read(folder / "driver_metrics.json")
@@ -97,7 +130,7 @@ def archive(roots, step, evidence, revision):
         if (not dest.resolve().is_relative_to(evidence.resolve()) or dest.exists()
                 or dest in pending or report.get("reference")):
             raise ValueError(f"Need a new unassisted-by-reference archive path at {dest}")
-        records = []
+        records, audit = [], []
         for leg in report["legs_detail"]:
             folder = Path(leg["dir"])
             if (leg["dir"] in known or folder.resolve().parent != root.resolve()
@@ -105,11 +138,14 @@ def archive(roots, step, evidence, revision):
                 raise ValueError(f"Duplicate or invalid recording {folder}")
             known.add(leg["dir"])
             records.append(receipt(leg, report, folder))
+            audit.append(audit_trial(folder))
+            if digest(audit[-1]["commands"]) != records[-1]["actions_sha256"]:
+                raise ValueError(f"Command log changed at {folder}")
             total += leg["total_tokens"]
             index += 1
             writer.writerow(ledger_row(index, total, step, path.relative_to(evidence).as_posix(),
                                        report["model"], leg))
-        pending[dest] = {"bench_summary.json": report,
+        pending[dest] = {"bench_summary.json": report, "audit.json": audit,
                          "choices.json": {"revision": revision, "records": records}}
         if (root / "replay.json").is_file():
             checks = read(root / "replay.json")
@@ -119,7 +155,8 @@ def archive(roots, step, evidence, revision):
     for dest, batch in pending.items():
         dest.mkdir(parents=True)
         for name, data in batch.items():
-            (dest / name).write_bytes((json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode())
+            indent = None if name == "audit.json" else 2
+            (dest / name).write_bytes((json.dumps(data, indent=indent, ensure_ascii=False) + "\n").encode())
     temp = ledger.with_suffix(".csv.tmp")
     temp.write_bytes(ledger.read_bytes().rstrip(b"\r\n") + b"\n" + addition.getvalue().encode())
     temp.replace(ledger)
