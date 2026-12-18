@@ -1,7 +1,7 @@
 # Isaac Sim omnitec-bot over ROS 2 (`--env isaacsim`)
 
 omni-GEAR drives the dual-arm omnitec-bot scenes from the
-[GPT-Gear-IsaacSim](../../GPT-Gear-IsaacSim/README.md) workspace. It uses the same ROS 2 topics as
+[GPT-Gear-IsaacSim](https://github.com/whaly-w/omni-gear-isaacsim.git) workspace. It uses the same ROS 2 topics as
 that workspace's GPT-GEAR adapter, which keeps working unchanged. Only one controller may use a
 sim namespace at a time. Run a second sim on its own namespace to use both harnesses at once.
 
