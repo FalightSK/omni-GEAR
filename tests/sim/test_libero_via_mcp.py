@@ -853,6 +853,7 @@ async def test_off_center_depth_window_suggests_wall_contact(tmp_path, use_index
 @pytest.mark.parametrize("task", [
     "libero_object/1", "libero_object/4", "libero_object/2", "libero_object/3",
     "libero_90/27", "libero_spatial/0", "libero_spatial/1", "libero_spatial/2", "libero_object/5",
+    "libero_spatial/3",
 ])
 async def test_indexed_transfer(tmp_path, state, task):
     """Scripted RGB candidate choices for development, never sent to the live policy."""
@@ -885,8 +886,14 @@ async def test_indexed_transfer_reconsider(tmp_path):
     await _indexed_transfer(tmp_path, 0, "libero_object/5", True, reconsider=True)
 
 
+@pytest.mark.parametrize("retry", ["change", "repeat"])
+async def test_indexed_transfer_failed_source(tmp_path, retry):
+    """The same blocked source cannot loop or silently change into another source."""
+    await _indexed_transfer(tmp_path, 0, "libero_spatial/3", False, retry=retry)
+
+
 async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reconsider=False,
-                            package_contrast=False):
+                            package_contrast=False, retry=None):
     from driver import llm_agent as driver
 
     args = _server_args(tmp_path / "floor") + ["--depth-images", "--max-model-actions", "40"]
@@ -992,6 +999,38 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 }
             elif task == "libero_spatial/1":
                 request = {"source": nearest(175, 129), "destination": nearest(156, 167)}
+            elif task == "libero_spatial/3":
+                request = {
+                    "source": nearest(131, 169), "destination": nearest(156, 168),
+                    "cue": "bowl directly on colorful package",
+                    "alternative": nearest(83, 165), "contrast": "on large cabinet with handles",
+                }
+                if retry:
+                    attempt = {
+                        **request, "source": request["alternative"], "alternative": request["source"],
+                        "cue": "bowl on dark box", "contrast": "other bowl near plate",
+                    }
+                    ctx.turns = 2
+                    ctx.messages.append({"role": "assistant", "tool_calls": [{
+                        "id": "unsafe", "type": "function", "function": {
+                            "name": "transfer", "arguments": json.dumps(attempt)
+                        }
+                    }]})
+                    assert not await driver._handle_transfer(ctx, "unsafe", attempt)
+                    assert not ctx.actions and ctx.recovery.refresh_used, ctx.messages[-1]["content"]
+                    check_budget()
+                    if retry == "repeat":
+                        ctx.turns += 1
+                        assert await driver._handle_transfer(ctx, "repeat", attempt)
+                        assert ctx.recovery.stop_reason == "unresolved_selection"
+                        assert not ctx.actions and not any(e["type"] == "grasp_choice" for e in events)
+                        return
+                ctx.turns += 1
+                ctx.messages.append({"role": "assistant", "tool_calls": [{
+                    "id": "move", "type": "function", "function": {
+                        "name": "transfer", "arguments": json.dumps(request)
+                    }
+                }]})
             elif task == "libero_spatial/2":
                 request = center_request()
                 ctx.turns = 2

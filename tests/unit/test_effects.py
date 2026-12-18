@@ -189,6 +189,11 @@ def test_low_texture_background_requires_metric_evidence_of_lift():
         assert not check.carry_supported
     check = wrist_lift(wrist_frame(10))
     assert not check.check_lift_depth(before, after, 0.8)
+    assert not check.check_lift_depth(before, after, 0.39)
+    assert not check.check_lift_depth(before, reading(0.28, 3), 0.61)
+    assert not check.check_lift_depth(before, reading(0.36, 3), 0.61)
+    assert check.check_lift_depth(before, after, 0.61) == "partial"
+    assert not check.carry_supported
     assert check.check_lift_depth(before, reading(0.294, 3), 0.52) == "partial"
     assert not check.carry_supported
     assert check.check_lift_depth(before, after, 0.52) == "lift_supported"

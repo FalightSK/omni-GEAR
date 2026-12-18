@@ -2837,9 +2837,11 @@ def _identity_issue(ctx, source, dest, args):
         " ".join(value.casefold().split()).strip(" .!?")
         for value in (cue, contrast) if isinstance(value, str)
     }
-    # An unmeasured region is a legitimate visual contrast. It cannot authorize a grasp.
-    unmeasured = ctx.visual_regions.keys() - ctx.measured_candidates.keys() - {source, dest}
-    if ((alt not in rivals and alt not in unmeasured) or len(evidence) != 2
+    # A silhouette can be a useful visual comparison even when its depth
+    # window spans a stack or is too wide to grasp. This grants no motion.
+    visual_rival = (alt in ctx.visual_regions and alt not in (source, dest)
+                    and ctx.measured_candidates.get(alt, {}).get("shape") != "occluded")
+    if ((alt not in rivals and not visual_rival) or len(evidence) != 2
             or any(len(v) < 3 or v in {"unknown", "uncertain", "unsure", "none", "n/a", "not sure"}
                    for v in evidence)):
         return f"Give a visible cue and contrast it with one of {rivals}."
@@ -2983,6 +2985,8 @@ async def _handle_transfer(ctx, call_id, args):
 
     def finish(reason, done=False):
         ctx.recovery.transfer_cost = max(ctx.recovery.transfer_cost, ctx.actions - start)
+        if not done and ctx.actions == start and ctx.grasp_plan in ("top", "side"):
+            done = ctx.recovery.reject_transfer(ctx.grounding.step)
         report = {
             "stage": reason,
             "accepted_actions": ctx.actions - start,
@@ -3097,6 +3101,16 @@ async def _handle_transfer(ctx, call_id, args):
             or (data.get("warning") and not slope)
             or data.get("surface", {}).get("state") != "measured"
         ):
+            if not done and ctx.grasp_plan in ("side", "top"):
+                role = "source" if tag == source else "destination"
+                problem = warning.partition(":")[0] or "unreliable depth"
+                issue = (
+                    f"Cannot use {role} {tag} for this motion ({problem}). Check what is directly "
+                    "under each candidate in front view. Do not repeat a blocked choice or substitute "
+                    "a different object just because it is graspable. Finish if unresolved."
+                )
+                ctx.log({"type": "selection_deferred", "turn": ctx.turns, "reason": issue})
+                return await _inspect_selection(ctx, call_id, tag, issue)
             return finish(data.get("warning") or "unreliable depth", done)
         readings.append(data)
     obj, goal = readings

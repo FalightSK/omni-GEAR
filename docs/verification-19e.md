@@ -27,3 +27,9 @@ The instruction was to pick up the black bowl **on the cookie box** and place it
 Ruff, 232 unit/mock checks, 60 LIBERO checks and 6 T701-HT baseline checks passed before launch. Scripted selections verified motion and left semantic selection to the live test. [Luna sensor replay](evidence/19e/luna-replay.json) matched all eight depth samples, three camera streams and the failed outcome. Strict replay failed on front RGB with mean absolute pixel error 0.0000191 on the 0–255 scale. [SOL replay](evidence/19e/sol-replay.json) matched all 27 actions and the native success. The same small initial front-image difference was recorded separately.
 
 This is one comparison on one state. It cannot establish a general difference between models. The scene is now development data. The next checks should expose visual evidence under and around a candidate, accept a visual rival even when the robot cannot grasp it, and bound repeated requests on unchanged observations.
+
+## Step 19F regression checks
+
+All five new scripted cases initially failed. Two reproduced the misleading source warning, two rejected the cabinet as a comparison and one stopped with a changing grip. After accepting the comparison, another state exposed the same grip problem.
+
+With the revised checks, a scripted switch to the correct source after inspection completed state 0. Repeating the blocked choice stopped with no motion. With the correct choice supplied at the start, all three exposed states passed in development checks with 27, 28 and 28 actions. In the latter two, the first lift needed a second vertical depth check before travel. These results do not measure Luna's ability to identify the package.

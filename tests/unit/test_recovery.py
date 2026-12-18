@@ -175,6 +175,57 @@ def test_alternative_may_be_a_current_unmeasured_region_or_a_hollow_object():
         assert driver._identity_issue(ctx, "A", "C", dict(args, alternative=alt))
 
 
+def test_ungaspable_stack_can_be_a_visual_rival_but_does_not_authorize_motion():
+    ctx = context()
+    ctx.grasp_plan = "top"
+    ctx.visual_regions = dict.fromkeys("WXYZ", {})
+    ctx.measured_candidates = {
+        "W": {"shape": "raised ring"}, "X": {"shape": "inclined surface"},
+        "Y": {"shape": "low"}, "Z": {"shape": "flat"},
+    }
+    args = dict(cue="item above the narrow base", contrast="on a larger base", alternative="X")
+    assert driver._competitors(ctx, "W", "Z") == ["Y"]
+    assert not driver._identity_issue(ctx, "W", "Z", args)
+    del ctx.visual_regions["X"]
+    assert driver._identity_issue(ctx, "W", "Z", args)
+    assert not ctx.actions
+
+
+async def test_stationary_transfer_rejections_allow_one_correction_per_frame():
+    ctx = context()
+    ctx.grasp_plan = "top"
+    ctx.grounding.step = 47
+    ctx.visual_regions = {"K": {}}
+    request = dict(source="K", destination="K")
+    assert not await driver._handle_transfer(ctx, "bad", request)
+    assert await driver._handle_transfer(ctx, "repeat", dict(request, destination="L"))
+    assert ctx.recovery.stop_reason == "unresolved_selection" and not ctx.actions
+    recovery = Recovery()
+    assert not recovery.reject_transfer(47)
+    assert not recovery.reject_transfer(48)
+    assert recovery.reject_transfer(48)
+
+
+async def test_failed_source_explains_which_role_is_unsafe_and_never_picks_an_alternative(monkeypatch):
+    ctx = context()
+    ctx.grasp_plan, ctx.visual_regions = "top", {"X": {}, "Y": {}}
+    ctx.measured_candidates["X"] = {"shape": "inclined surface"}
+
+    async def unsafe(ctx, call_id, args):
+        ctx.messages.append({"role": "tool", "content": json.dumps({
+            "outcome": "completed", "warning": "uneven_or_slanted_surface: recheck destination"
+        })})
+        return False
+
+    monkeypatch.setattr(driver, "_handle_read_depth", unsafe)
+    request = dict(source="X", destination="Y")
+    assert not await driver._handle_transfer(ctx, "blocked", request)
+    issue = json.loads(ctx.messages[-1]["content"])["previous_issue"]
+    assert "source X" in issue and "recheck destination" not in issue
+    assert await driver._handle_transfer(ctx, "repeat", request)
+    assert ctx.recovery.stop_reason == "unresolved_selection" and not ctx.actions
+
+
 def test_occlusion_survey_is_one_empty_hand_move_with_budget_for_transfer():
     ctx = context()
     ctx.grasp_plan, ctx.current_ee_pos = "top", [0, 0, 0.4]

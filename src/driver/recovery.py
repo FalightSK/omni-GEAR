@@ -20,6 +20,15 @@ class Recovery:
     refresh_used: bool = False
     stop_reason: str | None = None
     transfer_cost: int = 0
+    rejected_at: int | None = None
+
+    def reject_transfer(self, step):
+        """Allow one corrected request on a snapshot without an endless retry loop."""
+        if step is not None and step == self.rejected_at:
+            self.stop_reason = "unresolved_selection"
+            return True
+        self.rejected_at = step
+        return False
 
     def fits(self, grasp, container, *, reserve=0):
         # Lower end of observed successful transfers, after the survey.

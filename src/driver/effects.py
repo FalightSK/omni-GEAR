@@ -193,11 +193,19 @@ class EffectCheck:
         delta = np.subtract(self.last, origin)
         a, b = _wrist_surface(before), _wrist_surface(after)
         if (not a or not b or math.dist(a, origin) > 0.10 or math.dist(b, self.last) > 0.10
-                or not 0 < ratio < 0.965 or abs(ratio - aperture) > 0.05
+                or not 0 < ratio < 0.965
                 or delta[2] < 0.02 or np.linalg.norm(delta[:2]) > 0.015):
             return None
         rise = b[2] - a[2]
         residual = np.subtract(b, a) - delta
+        if abs(ratio - aperture) > 0.05:
+            # A closing grip may settle onto a thinner cross-section during
+            # lift. Require a rising near-hand surface before asking for a
+            # second vertical measurement. This cannot authorize a carry.
+            if (recheck is None and 0.05 < ratio - aperture <= 0.15
+                    and 0.010 <= rise <= delta[2] + 0.010 and np.linalg.norm(residual[:2]) <= 0.010):
+                return "partial"
+            return None
         if rise < 0.6 * delta[2] or np.linalg.norm(residual) > 0.010:
             if (max(0.010, 0.33 * delta[2]) <= rise < delta[2]
                     and np.linalg.norm(residual[:2]) <= 0.010):
