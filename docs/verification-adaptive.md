@@ -26,3 +26,10 @@ The driver evaluates a short relative motion against the latest pose, gripper ra
 The first T701 preflight stopped on a gripper in the overhead view. The wrist now samples the nearby gap. A one-pixel read also exposed an inconsistent right and bottom boundary in the depth backend. Both simulators now include the final pixel. The first package trial reserved three depth reads after the route check and ran out of allowance. Reserving one required grasp read allowed the same scene to finish with 22 reads in total. The ceiling remains 24.
 
 The [planner tests](../tests/unit/test_planning.py) cover left and right bypasses, vertical clearance, missing evidence, an unreachable goal, arm interference and rotation limits. The [real simulator tests](../tests/sim/test_adaptive_control.py) use scripted choices and no provider calls. This stage measures feasibility and interruption, independently of the model's decision quality.
+
+
+## Preregistered recovery check
+
+[Moving pads](../configs/tasks/regression/shifted_pads.yaml) uses the ordinary Sort Pads instruction and starting geometry. In states 0, 1 and 2 a controlled external motion shifts the right pad by +40 mm along world X, the left by ?40 mm, and both respectively. Motion begins at native step 241 and ends at 320 independently of the robot's actions. Seed 0, 40 actions, 180 seconds, 24 depth reads, 75,000 tokens and one observation window. The time and offsets are confined to the simulation and evaluator.
+
+Require a sensor-based interruption, a new model decision from the updated image, and the original native stability, contact and containment criteria at the shifted locations. Reuse the original sequence as a negative control. A stop alone demonstrates detection. Count each state once in order on the final frozen model revision. This condition tests recovery and does not count as another unseen task.

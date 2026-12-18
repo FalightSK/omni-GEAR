@@ -1,0 +1,20 @@
+# Same initial views and instructions as sorting. The evaluator moves one
+# or both pads at a fixed simulation time, independently of the policy.
+env: t701
+task: regression/shifted_pads
+description: "Pick up both cubes, one with each hand. Place the orange cube on the orange pad and the purple cube on the purple pad. Release both cubes and leave them resting on their pads."
+cube_right_init: [0.25, -0.22, 0.020]
+cube_left_init: [0.25, 0.22, 0.020]
+init_jitter_m: 0.010
+target_right: [0.225, -0.105, 0.003]
+target_left: [0.270, 0.105, 0.003]
+matching_pad_colors_rgb:
+  - [1.0, 0.42, 0.025]
+  - [0.60, 0.12, 0.90]
+pad_motion:
+  first_step: 241
+  last_step: 320
+  offsets_xy_m:
+    - [[0.040, 0], [0, 0]]
+    - [[0, 0], [-0.040, 0]]
+    - [[0.040, 0], [-0.040, 0]]
