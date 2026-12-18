@@ -2,7 +2,7 @@
 
 ## Verification since the original campaign
 
-**Through Step 19G, 36 paid episodes used 1,856,937 reported tokens.** The latest autonomous run stopped on the second butter state. The [package follow-up](verification-19g.md#offline-package-checks) shows the new wrist detail and a scripted release. The [progress tracker](plan.md#progress-tracker) records the remaining work.
+**Through Step 19H, 38 paid episodes used 1,878,995 reported tokens.** On the [latest holdout](verification-19h.md) Luna chose the wrong support and SOL lost its view of the correct bowl. Both stopped before closing. The [nine scripted sample transfers](evidence/19h/scripted-samples.json) passed on this revision. The three wine episodes ended while gripping. See the [progress tracker](plan.md#progress-tracker) for remaining work.
 
 | Episodes | Report | Luna | SOL | Tokens across both models | Decisive observation |
 |---|---|---:|---:|---:|---|
@@ -14,6 +14,7 @@
 | 30–31 | [19E · Bowl on a box](verification-19e.md) | 0/1 | 1/1 | 23,832 | Luna chose the upper bowl on the cabinet |
 | 32–33 | [19F · Drawer bowl](verification-19f.md) | 0/1 | 0/1 | 10,788 | Luna chose correctly but depth blocked motion |
 | 34–36 | [19G · Butter](verification-19g.md) | 1/2 | 1/1 | 22,922 | Luna succeeded on state 0 and approached a pudding box on state 1 |
+| 37–38 | [19H · Bowl on a ramekin](verification-19h.md) | 0/1 | 0/1 | 22,058 | The hand obscured one of two bowls during inspection |
 
 Each fraction counts native successes among attempted episodes. Skipped episodes have no score. The policy changed between checks. The SOL diagnostics use selected states and never count toward a Luna streak.
 

@@ -1,0 +1,536 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": [
+    "libero_spatial/5",
+    "libero_spatial/0",
+    "libero_object/1",
+    "libero_90/27"
+  ],
+  "reference": null,
+  "policy": "assisted",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 12.0,
+  "mean_tokens": 15211.0,
+  "mean_vlm_ms": 9072.08,
+  "mean_sim_ms": 971.2,
+  "total_wall_seconds": 49.7,
+  "stop_reasons": {
+    "token_budget_exhausted": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_spatial/5",
+      "dir": "outputs/gate19h_01/libero_spatial_5_leg_01",
+      "success": false,
+      "stop_reason": "token_budget_exhausted",
+      "model_actions": 12,
+      "native_steps": 120,
+      "wall_seconds": 49.664,
+      "total_tokens": 15211,
+      "mean_vlm_ms": 9072.08,
+      "mean_sim_ms": 971.2,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "prompt_sha256": "e8b22da6c1876f6dbda5427bfa9a12e612d20b5d7dc97b048bdc57cbe8f76ac2",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 10,
+            "source": "E",
+            "destination": "F",
+            "cue": "Akita black bowl: textured gray metal bowl sitting on the red-and-yellow checker-marked ramekin in front view; overhead E is left/front bowl paired with that small checker square beneath it.",
+            "alternative": "C",
+            "support_cue": "Red-and-yellow checker pattern visibly supports the bowl; bowl is on the ramekin.",
+            "contrast": "C is the other separate textured metal bowl at the back, seated on a plain gray ribbed cylinder rather than the checker-marked ramekin.",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.8367,
+                "window_px": 21
+              },
+              "B": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2368
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 0.499,
+                "window_px": 21
+              },
+              "D": {
+                "shape": "structure",
+                "height_m": 0.2267,
+                "window_px": 31
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.0694,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.1978
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2482
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 21
+              },
+              "H": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              }
+            },
+            "visibility": {},
+            "context_letters": [
+              "E",
+              "F"
+            ],
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.0694,
+              "width_m": 0.10529,
+              "jaw_travel_m": 0.041086
+            },
+            "stage": "approach interrupted"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "772d95045872720b28d84306607e93622dd26d8f6954f15f440763a98bd4aca6",
+            "tools": [
+              "prepare_transfer"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 18716,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 1.1672,
+                "floor_z_world_m": 0.9,
+                "ee_z_above_floor_m": 0.2672
+              }
+            },
+            "turn": 1,
+            "total_tokens": 653
+          },
+          {
+            "prompt_sha256": "dd484632f4ce9f8cacdde0028755c877ae4b0320d99492547c936b04468f4995",
+            "tools": [
+              "finish",
+              "transfer"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38750,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 1.1672,
+                "floor_z_world_m": 0.9,
+                "ee_z_above_floor_m": 0.2672
+              }
+            },
+            "turn": 2,
+            "total_tokens": 1970
+          },
+          {
+            "prompt_sha256": "e8b22da6c1876f6dbda5427bfa9a12e612d20b5d7dc97b048bdc57cbe8f76ac2",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "finish",
+              "servo_to",
+              "grasp_and_verify",
+              "prepare_transfer",
+              "survey",
+              "transfer"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 44258,
+            "turn": 3,
+            "total_tokens": 6276
+          },
+          {
+            "prompt_sha256": "e8b22da6c1876f6dbda5427bfa9a12e612d20b5d7dc97b048bdc57cbe8f76ac2",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "finish",
+              "servo_to",
+              "grasp_and_verify",
+              "prepare_transfer",
+              "survey",
+              "transfer"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 44773,
+            "turn": 4,
+            "total_tokens": 6312
+          }
+        ],
+        "tokens_through_request": 2623,
+        "tokens_after_request": 12588,
+        "actions_before_request": 0,
+        "actions_from_request": 12,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 12
+      },
+      "phase_turns": {
+        "other": 1,
+        "transfer": 1,
+        "localize": 1,
+        "observe": 1
+      },
+      "phase_tokens": {
+        "other": 653,
+        "transfer": 1970,
+        "localize": 6276,
+        "observe": 6312
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 12
+  },
+  "phase_turns": {
+    "other": 1,
+    "transfer": 1,
+    "localize": 1,
+    "observe": 1
+  },
+  "phase_tokens": {
+    "other": 653,
+    "transfer": 1970,
+    "localize": 6276,
+    "observe": 6312
+  },
+  "required_per_task": 3,
+  "streak_passed": false,
+  "sol_check": {
+    "trigger": "luna_failure",
+    "report": "sol/bench_summary.json",
+    "leg": {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_spatial/5",
+      "dir": "outputs/gate19h_01/sol/leg_01",
+      "success": false,
+      "stop_reason": "finished_by_client",
+      "model_actions": 4,
+      "native_steps": 39,
+      "wall_seconds": 29.991,
+      "total_tokens": 6847,
+      "mean_vlm_ms": 6008.22,
+      "mean_sim_ms": 1158.48,
+      "identity_ok": true,
+      "model_used": "gpt-6.1-sol",
+      "prompt_sha256": "e8b22da6c1876f6dbda5427bfa9a12e612d20b5d7dc97b048bdc57cbe8f76ac2",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 10,
+            "source": "C",
+            "destination": "F",
+            "cue": "Rear black speckled bowl directly supported by the white ribbed ramekin beneath its rim.",
+            "alternative": "E",
+            "support_cue": "White ribbed ramekin visibly exposed directly beneath the rear bowl.",
+            "contrast": "Front speckled bowl rests on a square patterned support, not the white ramekin.",
+            "uncertain": null,
+            "candidates": {
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.8367,
+                "window_px": 21
+              },
+              "B": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2368
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 0.499,
+                "window_px": 21
+              },
+              "D": {
+                "shape": "structure",
+                "height_m": 0.2267,
+                "window_px": 31
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.0694,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.1978
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2482
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 21
+              },
+              "H": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              }
+            },
+            "visibility": {},
+            "context_letters": [
+              "E",
+              "F"
+            ],
+            "stage": "occlusion_survey"
+          },
+          {
+            "turn": 3,
+            "step": 49,
+            "source": "region:284,226",
+            "destination": "G",
+            "cue": "Rear black speckled bowl resting on the white ribbed ramekin; overhead it is partly obscured by the gripper.",
+            "alternative": "F",
+            "support_cue": null,
+            "contrast": "Front speckled bowl rests on a square patterned support rather than the white ramekin.",
+            "uncertain": true,
+            "candidates": {
+              "D": {
+                "shape": "low",
+                "height_m": 0.0589,
+                "window_px": 31,
+                "ee_z_above_top_m": 0.3288
+              },
+              "F": {
+                "shape": "raised ring",
+                "height_m": 0.0694,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.3183
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.019,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.3687
+              },
+              "E": {
+                "shape": "structure",
+                "height_m": 0.2267,
+                "window_px": 31
+              },
+              "C": {
+                "shape": "occluded",
+                "height_m": 1.6037,
+                "window_px": 9
+              },
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.3756,
+                "window_px": 19
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.0947,
+                "window_px": 11
+              },
+              "I": {
+                "shape": "structure",
+                "height_m": 0.9,
+                "window_px": 29
+              }
+            },
+            "visibility": {},
+            "context_letters": [],
+            "stage": "need two distinct current candidates and a free top-down gripper"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "772d95045872720b28d84306607e93622dd26d8f6954f15f440763a98bd4aca6",
+            "tools": [
+              "prepare_transfer"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 18716,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 1.1672,
+                "floor_z_world_m": 0.9,
+                "ee_z_above_floor_m": 0.2672
+              }
+            },
+            "turn": 1,
+            "total_tokens": 574
+          },
+          {
+            "prompt_sha256": "dd484632f4ce9f8cacdde0028755c877ae4b0320d99492547c936b04468f4995",
+            "tools": [
+              "finish",
+              "transfer"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38764,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 1.1672,
+                "floor_z_world_m": 0.9,
+                "ee_z_above_floor_m": 0.2672
+              }
+            },
+            "turn": 2,
+            "total_tokens": 1858
+          },
+          {
+            "prompt_sha256": "91fa5b669f9664465e4146d2af88f5b600777ef1edfeff5a5cb5fa5a67019ccf",
+            "tools": [
+              "finish",
+              "transfer"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 39154,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 1.2877,
+                "floor_z_world_m": 0.9,
+                "ee_z_above_floor_m": 0.3877
+              }
+            },
+            "turn": 3,
+            "total_tokens": 1894
+          },
+          {
+            "prompt_sha256": "91fa5b669f9664465e4146d2af88f5b600777ef1edfeff5a5cb5fa5a67019ccf",
+            "tools": [
+              "finish",
+              "transfer"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 41289,
+            "height_reference": {
+              "robot0": {
+                "ee_z_world_m": 1.2877,
+                "floor_z_world_m": 0.9,
+                "ee_z_above_floor_m": 0.3877
+              }
+            },
+            "turn": 4,
+            "total_tokens": 2521
+          }
+        ],
+        "tokens_through_request": 2432,
+        "tokens_after_request": 4415,
+        "actions_before_request": 0,
+        "actions_from_request": 4,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 4
+      },
+      "phase_turns": {
+        "other": 2,
+        "transfer": 2
+      },
+      "phase_tokens": {
+        "other": 3095,
+        "transfer": 3752
+      }
+    }
+  }
+}

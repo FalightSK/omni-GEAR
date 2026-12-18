@@ -12,9 +12,9 @@ These three native successes come from different revisions. The wine episode end
 
 ## Verification status | 18 December 2026
 
-[Step 19G verification](docs/verification-19g.md) scored Luna 1/2 on a new butter-to-basket task. Luna released the correct packet on state 0 and approached a pudding box on state 1. SOL passed state 1. The report includes all three GIFs, replay results and costs.
+[Step 19H verification](docs/verification-19h.md) stopped on a new bowl-on-ramekin task. Luna chose the wrong bowl. SOL chose correctly but the arm obstructed the new view. All 16 actions replayed. The separate [nine scripted sample tests](docs/evidence/19h/scripted-samples.json) passed, with six releases.
 
-**[Read the rollout report with six GIFs and all 22 results](docs/rollout-report.md)**
+**[Read the campaign results, costs and selected recordings](docs/rollout-report.md)**
 
 | Evaluation | Result |
 |---|---|
@@ -25,6 +25,7 @@ These three native successes come from different revisions. The wine episode end
 | [Step 19D](docs/verification-19d.md) | A plate and bowl shared one letter. Both models stopped before motion. The report shows the revised index. |
 | [Step 19E](docs/verification-19e.md) | On the cookie box task Luna chose the wrong bowl and stopped before motion. SOL placed the correct bowl in 27 actions. |
 | [Step 19F](docs/verification-19f.md) | Both stopped before motion. The revised controller subsequently moved the correct drawer bowl in three scripted tests. All ended before release. |
+| [Step 19G](docs/verification-19g.md) | Luna 1/2 and SOL 1/1 on butter. The close-up and basket correction passed on three scripted selections. |
 | Remaining work | One frozen revision must pass all four streaks before a new T701 task |
 
 GPT-6.1 SOL passed [one exposed BBQ sauce case](docs/evidence/sol/bbq-state-0.gif) with the 512-pixel front view. The earlier Luna runs used 256 pixels. See the [improvement plan](docs/plan.md#step-19a-unseen-task-failure-analysis) for the comparison limits and next tests. The original wine runs reached native success before release. See the [active plan](docs/plan.md) for acceptance criteria and [handoff](docs/handoff.md) for the next evaluation.
