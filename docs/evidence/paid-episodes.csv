@@ -55,3 +55,5 @@ episode,step,model,task,init_state_index,native_success,release_actions,model_ac
 54,20,gpt-6-luna,t701_sort_pads,2,true,1,36,720,environment_ended,15.369,5726.39,4.69,6155,1972484,20/bench_summary.json,3
 55,23,gpt-6-luna,t701_box_on_box,0,true,2,45,900,environment_ended,16.801,2214.93,5.59,20617,1993101,23/bench_summary.json,1
 56,23,gpt-6-luna,t701_box_on_box,1,false,0,0,0,token_budget_exhausted,15.141,2016.21,,31774,2024875,23/bench_summary.json,2
+57,25,gpt-6-luna,t701_box_on_box,0,false,0,0,0,token_budget_exhausted,23.632,3753.31,,17850,2042725,25/bench_summary.json,1
+58,25,gpt-6.1-sol,t701_box_on_box,0,true,2,45,900,environment_ended,9.96,4824.13,5.48,1312,2044037,25/sol/bench_summary.json,1

@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 56 episodes and 2,024,875 tokens. The [Box on Box run](verification-23.md) stopped after state 1. It used two of three authorized episodes and 52,391 of the 225,000 tokens. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 58 episodes and 2,044,037 tokens. The [Box on Box run](verification-23.md) stopped after state 1. It used two of three authorized episodes and 52,391 of the 225,000 tokens. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -86,8 +86,8 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **23.2** | [Verify Box on Box with Luna](verification-23.md) | 1/2 attempted | State 0 passed with a 130 ms stack. State 1 stopped on the token guard before motion. State 2 skipped. Offline replay regenerated 45 commands and reproduced the token stop. The no-motion replay detected small initial camera differences. |
 | **24.1** | [Ask for a paired visual decision first](verification-23.md#step-24--shorter-first-decision) | offline passed | Ruff clean, 334 fast and 51 T701 checks passed. [36 paired trials](evidence/24/paired-replay.json) matched all 1,527 commands. The guard reserved 6,009 fewer tokens per initial request. A [fixed sequence](evidence/24/fixed-controls.json) passed the reference and failed all three single-factor controls. |
 | **24.2** | [Box height transfer](verification-23.md#changing-the-box-heights) | 3/3 scripted | The [frozen controller](evidence/24/height-protocol.json) stacked 32 and 48 mm boxes in 46, 49 and 46 actions. [Full offline checks](evidence/24/offline.json) passed with clean Ruff, 335 unit/mock, 54 T701 and 92 LIBERO tests. No additional paid runs. |
-| **25** | Establish the assisted baseline and freeze the comparison rules | next | Replay the inspection failure and validate the budget ledger. Live verification remains pending. |
-| **26** | Introduce opt-in adaptive control | planned | Model chooses a current goal or a direct action. Existing policy behavior stays intact. |
+| **25** | Establish the assisted baseline and freeze the comparison rules | [baseline recorded](verification-25.md) | Luna 0/1, SOL 1/1 separately. 19,162 tokens. Both recorded-choice replays passed. Strict initial camera comparison failed on the stationary run. Ruff clean, 336 fast tests. |
+| **26** | Introduce opt-in adaptive control | in progress | Model chooses a current goal or a direct action. Existing policy behavior stays intact. |
 | **27** | Build interruptible motion primitives | planned | Compose different sequences from the same primitives through MCP. |
 | **28** | Plan short motion segments from observations | planned | Adapt to changed paths and stop when no feasible path remains. |
 | **29** | Monitor effects and invalidate stale plans | planned | Detect slips, blocked motion, moved targets and missing evidence. |

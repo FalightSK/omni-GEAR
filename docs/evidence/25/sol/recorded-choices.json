@@ -1,0 +1,30 @@
+[
+  {
+    "state": 0,
+    "actions_sha256": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+    "depth_rejected_too_large": 0,
+    "depth_cached": 0,
+    "turns": [
+      [
+        {
+          "name": "coordinated_transfer",
+          "arguments": {
+            "arrangement": "stack",
+            "moves": [
+              {
+                "arm": "robot0",
+                "source": "B",
+                "destination": "A"
+              },
+              {
+                "arm": "robot1",
+                "source": "C",
+                "destination": "A"
+              }
+            ]
+          }
+        }
+      ]
+    ]
+  }
+]

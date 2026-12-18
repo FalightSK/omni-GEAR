@@ -1,0 +1,60 @@
+[
+  {
+    "recording": "outputs/gate25_01/leg_01",
+    "scope": "observation_and_depth",
+    "identity": {
+      "benchmark": "t701",
+      "task": "t701_box_on_box",
+      "task_name": "First move the purple box onto the green square, release it, and let it rest there. Then put the orange box on top of the purple box. Release both and leave a stable stack.",
+      "episode": "t701_box_on_box@seed0",
+      "seed": 0,
+      "init_state_index": 0
+    },
+    "recorded_success": false,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 0,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": {
+      "after_actions": 0,
+      "reason": "initial cameras"
+    },
+    "contact_checks": 2,
+    "contact_differences": 0,
+    "depth_checks": 6,
+    "max_depth_error_m": 0.0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.00043487548828125
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.005446116129557292
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 5.8492024739583336e-05
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": false,
+    "replayed_actions": 0,
+    "matched": false,
+    "config_match": true
+  }
+]

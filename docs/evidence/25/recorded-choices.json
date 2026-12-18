@@ -1,0 +1,105 @@
+[
+  {
+    "state": 0,
+    "actions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "depth_rejected_too_large": 1,
+    "depth_cached": 4,
+    "turns": [
+      [
+        {
+          "name": "coordinated_transfer",
+          "arguments": {
+            "arrangement": "separate",
+            "moves": [
+              {
+                "arm": "robot0",
+                "source": "B",
+                "destination": "A"
+              },
+              {
+                "arm": "robot1",
+                "source": "C",
+                "destination": "A"
+              }
+            ]
+          }
+        }
+      ],
+      [
+        {
+          "name": "observe",
+          "arguments": {}
+        }
+      ],
+      [
+        {
+          "name": "coordinated_transfer",
+          "arguments": {
+            "arrangement": "separate",
+            "moves": [
+              {
+                "arm": "robot0",
+                "source": "B",
+                "destination": "A"
+              },
+              {
+                "arm": "robot1",
+                "source": "C",
+                "destination": "A"
+              }
+            ]
+          }
+        }
+      ],
+      [
+        {
+          "name": "read_depth",
+          "arguments": {
+            "camera": "robot0_eye_in_hand",
+            "region": {
+              "x0": 100,
+              "y0": 115,
+              "x1": 160,
+              "y1": 175
+            },
+            "label": "purple box",
+            "intent": "transport",
+            "arm": "robot0"
+          }
+        }
+      ],
+      [
+        {
+          "name": "read_depth",
+          "arguments": {
+            "camera": "robot0_eye_in_hand",
+            "region": {
+              "x0": 125,
+              "y0": 135,
+              "x1": 132,
+              "y1": 142
+            },
+            "label": "purple box",
+            "intent": "transport",
+            "arm": "robot0"
+          }
+        }
+      ],
+      [
+        {
+          "name": "read_depth",
+          "arguments": {
+            "camera": "birdview",
+            "region": {
+              "x0": 104,
+              "y0": 110,
+              "x1": 111,
+              "y1": 117
+            },
+            "label": "green square"
+          }
+        }
+      ]
+    ]
+  }
+]

@@ -288,6 +288,27 @@ def test_compact_selection_rechecks_the_full_stack_grid():
     assert not stacks
 
 
+def test_assisted_stack_failure_and_sol_share_the_same_initial_choice():
+    root = EVIDENCE / "25"
+    protocol = json.loads((root / "protocol.json").read_bytes())
+    for sub, model, success in [("", "gpt-6-luna", False), ("sol", "gpt-6.1-sol", True)]:
+        report = json.loads((root / sub / "bench_summary.json").read_bytes())
+        leg, = report["legs_detail"]
+        assert leg["identity_ok"] and leg["init_state_index"] == 0
+        assert leg["model_used"] == model and leg["success"] == success
+        requests = leg["selection"]["requests"]
+        assert sum(r["total_tokens"] for r in requests) == leg["total_tokens"]
+        assert requests[0]["prompt_sha256"] == protocol["first_prompt_sha256_by_state"][0]
+        assert requests[0]["views"] == protocol["camera_roles"]
+        attempts = leg["selection"]["attempts"]
+        if success:
+            assert len(requests) == 1 and attempts[0]["arrangement"] == "stack"
+            assert leg["phase_actions"]["release"] == 2
+        else:
+            assert len(attempts) == 2 and all(a["arrangement"] == "separate" for a in attempts)
+            assert leg["model_actions"] == 0 and leg["stop_reason"] == "token_budget_exhausted"
+
+
 def test_stack_height_trials_match_the_original_layouts():
     folder = EVIDENCE / "24"
     protocol = json.loads((folder / "height-protocol.json").read_bytes())
