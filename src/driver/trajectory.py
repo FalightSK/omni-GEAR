@@ -47,6 +47,29 @@ def _camera_report(root, cameras, frames):
     return report
 
 
+def _stationary_probes(root, events, original):
+    """A no-motion recording must still contain a complete, measurable sensor trace."""
+    queries = [e["payload"] for e in events if e["type"] == "depth_query"
+               and e["payload"].get("outcome") == "completed"]
+    if (not queries or len(queries) != original["budgets"]["depth_queries"]["used"]
+            or original["budgets"]["native_steps"]["used"] or not any(e["type"] == "result" for e in events)):
+        raise ValueError("empty or incomplete sensor recording")
+    transcript = json.loads((root / "transcript.json").read_text(encoding="utf-8"))
+    readings = [e for e in transcript if e.get("type") == "depth_result" and not e.get("cached")
+                and e.get("outcome") == "completed"]
+    if len(readings) != len(queries):
+        raise ValueError("missing recorded depth measurements")
+    for query, reading in zip(queries, readings, strict=True):
+        if any(query[k] != reading.get(k) for k in ("camera", "region")):
+            raise ValueError("depth query and measurement disagree")
+        for name in ("center_3d", "closest_3d"):
+            p = reading.get(name)
+            if (not isinstance(p, list) or len(p) != 3
+                    or not all(isinstance(v, (float, int)) and math.isfinite(v) for v in p)):
+                raise ValueError("missing or invalid recorded depth point")
+    return iter(readings)
+
+
 def replay_recording(root: Path, *, legacy_measured_gripper: bool = False) -> dict:
     """Rebuild the recorded simulator and validate every accepted command through Session."""
     handshake = json.loads((root / "handshake.json").read_text(encoding="utf-8"))
@@ -62,8 +85,9 @@ def replay_recording(root: Path, *, legacy_measured_gripper: bool = False) -> di
     with (root / "decisions.jsonl").open(encoding="utf-8") as stream:
         events = [json.loads(line) for line in stream if line.strip()]
     count = sum(event["type"] == "act_accepted" for event in events)
-    if not count or count != original["budgets"]["model_actions"]["used"]:
-        raise ValueError("empty or incomplete action recording")
+    if count != original["budgets"]["model_actions"]["used"]:
+        raise ValueError("incomplete action recording")
+    probes = None if count else _stationary_probes(root, events, original)
     bundle = load_episode(
         env,
         task,
@@ -81,7 +105,7 @@ def replay_recording(root: Path, *, legacy_measured_gripper: bool = False) -> di
             "task_name"
         ):
             raise ValueError("simulator resolved a different task")
-        report = _compare(root, session, events, original, count, legacy_measured_gripper)
+        report = _compare(root, session, events, original, count, legacy_measured_gripper, probes)
         runtime = root / "runtime.json"
         report["config_match"] = None
         if runtime.is_file():
@@ -92,9 +116,10 @@ def replay_recording(root: Path, *, legacy_measured_gripper: bool = False) -> di
         bundle.backend.close()
 
 
-def _compare(root, session, events, original, count, legacy_measured_gripper):
+def _compare(root, session, events, original, count, legacy_measured_gripper, probes):
     errors = {"position_m": 0.0, "rotation_deg": 0.0, "gripper_ratio": 0.0}
     report = {
+        "scope": "actions" if count else "observation_and_depth",
         "identity": original["identity"],
         "recorded_success": original["success"],
         "legacy_measured_gripper": legacy_measured_gripper,
@@ -109,6 +134,8 @@ def _compare(root, session, events, original, count, legacy_measured_gripper):
         if report["first_difference"] is None:
             report["first_difference"] = {"after_actions": session.model_actions_used, "reason": reason}
 
+    if probes is not None:
+        report.update(depth_checks=0, max_depth_error_m=0.0)
     for event in events:
         kind, payload = event["type"], event["payload"]
         if kind == "observation":
@@ -117,12 +144,30 @@ def _compare(root, session, events, original, count, legacy_measured_gripper):
                 report["initial_cameras"] = _camera_report(
                     root, payload["cameras"], session.last_observation.frames
                 )
+                if probes is not None and (not report["initial_cameras"] or any(
+                    not row.get("encoded_match") and row.get("pixel_mae") != 0
+                    for row in report["initial_cameras"].values()
+                )):
+                    difference("initial cameras")
             if "touching" in payload["proprio"]:
                 report["contact_checks"] += 1
                 if payload["proprio"]["touching"] != obs["proprio"].get("touching"):
                     report["contact_differences"] += 1
                     difference("contacts")
             expected, actual = payload["proprio"]["arms"], obs["proprio"]["arms"]
+        elif kind == "depth_query" and probes is not None and payload.get("outcome") == "completed":
+            recorded = next(probes)
+            current = session.read_depth(payload["camera"], payload["region"])
+            if current.get("outcome") != "completed":
+                difference("depth unavailable")
+                break
+            report["depth_checks"] += 1
+            for name in ("center_3d", "closest_3d"):
+                error = math.dist(recorded[name], current[name])
+                if not math.isfinite(error) or error > 0.001:
+                    difference(f"depth {name}")
+                report["max_depth_error_m"] = max(report["max_depth_error_m"], error)
+            continue
         elif kind == "act_accepted":
             if not session.active:
                 difference("early termination")

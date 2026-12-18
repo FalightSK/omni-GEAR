@@ -777,7 +777,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_sim.add_argument("--port", type=int, default=8795)
     p_sim.set_defaults(func=cmd_sim_serve)
 
-    p_replay = sub.add_parser("replay", help="check recorded actions offline in the local simulator")
+    p_replay = sub.add_parser("replay", help="check recorded actions or pre-motion depth probes offline")
     p_replay.add_argument("recordings", type=Path, nargs="+")
     p_replay.add_argument("--report", type=Path)
     p_replay.add_argument(

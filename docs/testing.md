@@ -169,6 +169,10 @@ The first proposal must consume depth queries without moving the hand. The compa
 
 `pai summarize` associates each selection with the observations available at that time. An inspection can change the next attempt's evidence without retroactively changing the first. Image correspondence is scoped to the current observation. The test makes no claim about persistent semantic identity across motion.
 
+## Replay before any motion
+
+For a completed episode with depth measurements and zero accepted commands, `pai replay RUN_DIR` checks the initial cameras and repeats every successful uncached depth query through the session. It compares the center and closest points within 1 mm, checks query order and requires an intact transcript. The report marks the scope as `observation_and_depth`. Empty, incomplete or inconsistent records cannot pass. A matching replay reproduces the physical evidence and native outcome. It makes no inference requests and cannot show what another model would select.
+
 ## Step 19D lift confirmation
 
 Run `bash scripts/wsl_sim_depth_test.sh -k 'indexed_transfer and libero_spatial'`. The exposed `libero_spatial/1` task adds three states with little visible background parallax to the original three bowl controls. The scripted fixture selects the source and plate. The simulator scores native placement.

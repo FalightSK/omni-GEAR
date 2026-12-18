@@ -49,6 +49,39 @@ def test_missing_frames_are_unknown(recording):
     assert all(not row["saved"] for row in report["initial_cameras"].values())
 
 
+def test_replay_without_motion_requires_matching_camera_and_depth(session, tmp_path):
+    session.observe()
+    patch = dict(x0=20, y0=20, x1=24, y1=24)
+    reading = session.read_depth("third_person", patch)
+    session.finish("abstain")
+    session.sink.close()
+    root = tmp_path / "out"
+    transcript = root / "transcript.json"
+    reading.update(type="depth_result", cached=False)
+    transcript.write_text(json.dumps([reading, dict(reading, cached=True)]))
+    report = replay_recording(root)
+    assert report["scope"] == "observation_and_depth" and report["depth_checks"] == 1
+    assert report["matched"] and not report["replayed_success"] and report["replayed_actions"] == 0
+    reading["center_3d"][2] += 0.02
+    transcript.write_text(json.dumps([reading]))
+    changed = replay_recording(root)
+    assert changed["first_difference"]["reason"] == "depth center_3d" and not changed["matched"]
+    transcript.write_text(json.dumps([dict(reading, region={})]))
+    with pytest.raises(ValueError, match="disagree"):
+        replay_recording(root)
+    transcript.write_text("[]")
+    with pytest.raises(ValueError, match="missing recorded depth"):
+        replay_recording(root)
+
+
+def test_replay_rejects_an_empty_session(session, tmp_path):
+    session.observe()
+    session.finish("abstain")
+    session.sink.close()
+    with pytest.raises(ValueError, match="empty or incomplete"):
+        replay_recording(tmp_path / "out")
+
+
 def test_quaternion_sign_is_equivalent():
     assert _rotation_deg([1, 0, 0, 0], [-1, 0, 0, 0]) == 0
 

@@ -25,4 +25,6 @@ The task was to move the black bowl at the center of the table onto the plate. T
 
 Scripted choices on the three now-exposed states reproduced a merged candidate or a clipped window in every state. A fourth check changed the contrast to the package on state 0 and reproduced SOL's edge warning. All four checks failed on the frozen policy. The original action replay command rejected these recordings because there were no accepted commands.
 
+The subsequent [sensor replay](evidence/19d/sensors.json) matched all four initial frames per model and all eight depth queries per model. Maximum depth error was 0 mm. Both native failures were preserved. This check made no model calls.
+
 The offline gate before launch passed Ruff, 198 unit and mock tests, 53 LIBERO checks and 6 T701-HT baseline tests. The 28 scripted LIBERO transfers exercised motion with supplied choices. They did not test whether all neighboring objects were individually addressable in an unseen image.
