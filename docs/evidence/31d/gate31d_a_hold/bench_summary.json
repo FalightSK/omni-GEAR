@@ -1,0 +1,334 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_goal/4",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "depth_images": true,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 0.0,
+  "mean_tokens": 5468.0,
+  "mean_vlm_ms": 2580.57,
+  "mean_sim_ms": null,
+  "total_wall_seconds": 8.9,
+  "stop_reasons": {
+    "no_feasible_grasp": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_goal/4",
+      "dir": "outputs/gate31d_a_hold/leg_01",
+      "success": false,
+      "stop_reason": "no_feasible_grasp",
+      "model_actions": 0,
+      "native_steps": 0,
+      "wall_seconds": 8.941,
+      "total_tokens": 5468,
+      "mean_vlm_ms": 2580.57,
+      "mean_sim_ms": null,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 13,
+      "requests": 3,
+      "prompt_sha256": "d3b7814c02461c2c846dd839f755cea1fa301c9cb7eb523d54de462a8ae68098",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 10,
+            "source": "E",
+            "destination": "G",
+            "cue": "Small mottled metal bowl with a bright yellow-green rim; the bottle at B is tall dark green glass with a narrow neck.",
+            "alternative": "B",
+            "support_cue": "The bowl sits directly on the tabletop; no separate plate or box is beneath it.",
+            "contrast": "B is a tall dark green bottle with a narrow neck, unlike the shallow open bowl.",
+            "uncertain": null,
+            "candidates": {
+              "E": {
+                "shape": "low",
+                "height_m": 0.0505,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2188
+              },
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.5266,
+                "window_px": 9
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.0186,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2508
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2389
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2389
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.0191,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2503
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.8354,
+                "window_px": 21
+              }
+            },
+            "visibility": {},
+            "context_letters": [
+              "E",
+              "F",
+              "D"
+            ],
+            "frame": 1,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "E"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "G"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "{\"step\": 10, \"requested\": \"E\", \"context_letters\": [\"E\", \"F\", \"D\"], \"current_candidates\": {\"E\": {\"shape\": \"low\", \"height_m\": 0.0505, \"window_px\": 9, \"ee_z_above_top_m\": 0.2188}, \"B\": {\"shape\": \"occluded\", \"height_m\": 0.5266, \"window_px\": 9}, \"F\": {\"shape\": "
+          },
+          {
+            "turn": 3,
+            "step": 10,
+            "source": "E",
+            "destination": "G",
+            "cue": "The shallow silver-speckled bowl with a yellow-green rim is E; D is the flat dark concentric-ring burner on a white square base.",
+            "alternative": "D",
+            "support_cue": "E rests directly on the wooden tabletop; the red-rimmed plate is below it in the image but separate, not supporting it.",
+            "contrast": "D has a broad flat spiral-patterned top and white square backing, while E is a rounded open bowl with a mottled interior and colored rim.",
+            "uncertain": null,
+            "candidates": {
+              "E": {
+                "shape": "low",
+                "height_m": 0.0505,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2188
+              },
+              "B": {
+                "shape": "occluded",
+                "height_m": 0.5266,
+                "window_px": 9
+              },
+              "F": {
+                "shape": "low",
+                "height_m": 0.0186,
+                "window_px": 17,
+                "ee_z_above_top_m": 0.2508
+              },
+              "D": {
+                "shape": "low",
+                "height_m": 0.0304,
+                "window_px": 19,
+                "ee_z_above_top_m": 0.2389
+              },
+              "C": {
+                "shape": "flat",
+                "height_m": 0.0054,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.2389
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.0191,
+                "window_px": 25,
+                "ee_z_above_top_m": 0.2503
+              },
+              "G": {
+                "shape": "structure",
+                "height_m": 0.2266,
+                "window_px": 31
+              },
+              "A": {
+                "shape": "occluded",
+                "height_m": 0.8354,
+                "window_px": 21
+              }
+            },
+            "visibility": {},
+            "context_letters": [
+              "E",
+              "F",
+              "D"
+            ],
+            "frame": 1,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "E"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "G"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "stage": "no_feasible_grasp"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "2e6dc69fa7a02ab78f20f942aa47a5204c91b5b3d02006ff3d314ae3f6c33d40",
+            "schemas_sha256": "8a78b19aac21fefd963d592141f3ad08713bd5baa6f082fc9593d1bff4b3c783",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19467,
+            "turn": 1,
+            "total_tokens": 752
+          },
+          {
+            "prompt_sha256": "e32de38c8af7b1055e05fc1e1a14b1a34069e7573120f414946a1d838bcb8d2e",
+            "schemas_sha256": "5ba3909181c3d65c3b9f40518071be41a4c389c91831c86c43871d11e62834e1",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 38213,
+            "turn": 2,
+            "total_tokens": 1939
+          },
+          {
+            "prompt_sha256": "e32de38c8af7b1055e05fc1e1a14b1a34069e7573120f414946a1d838bcb8d2e",
+            "schemas_sha256": "d283564fffaaa31a195b074911231a3c26ddc12854d13b8d610e62dd8ee2322d",
+            "tools": [
+              "manipulate",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "All current letters"
+            ],
+            "reserve": 56203,
+            "turn": 3,
+            "total_tokens": 2777
+          }
+        ],
+        "tokens_through_request": 2691,
+        "tokens_after_request": 2777,
+        "actions_before_request": 0,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {},
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 2
+      },
+      "phase_tokens": {
+        "localize": 752,
+        "transfer": 4716
+      }
+    }
+  ],
+  "phase_actions": {},
+  "phase_turns": {
+    "localize": 1,
+    "transfer": 2
+  },
+  "phase_tokens": {
+    "localize": 752,
+    "transfer": 4716
+  },
+  "required_per_task": 3,
+  "streak_passed": false
+}

@@ -1,0 +1,768 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_object/1",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "depth_images": true,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 3,
+  "success_rate": 1.0,
+  "successes": 3,
+  "mean_model_actions": 35.0,
+  "mean_tokens": 7469.3,
+  "mean_vlm_ms": 2186.74,
+  "mean_sim_ms": 443.48,
+  "total_wall_seconds": 79.2,
+  "stop_reasons": {
+    "environment_ended": 3
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_object/1",
+      "dir": "outputs/gate31d_a_cheese/leg_01",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 35,
+      "native_steps": 350,
+      "wall_seconds": 22.182,
+      "total_tokens": 2684,
+      "mean_vlm_ms": 2340.57,
+      "mean_sim_ms": 407.85,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 22,
+      "requests": 2,
+      "prompt_sha256": "c87cf4d661c3257f2a68a51424611e9d2ad9cacecb7823c006a70cc74cafc37a",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 80,
+            "source": "G",
+            "destination": "F",
+            "cue": "Blue-and-white small rectangular carton; its visible oval logo reads “Cream Cheese.”",
+            "alternative": "I",
+            "support_cue": "The carton rests flat on the floor.",
+            "contrast": "I is an orange-red carton with printed nutrition text, not blue-and-white with the oval logo.",
+            "uncertain": null,
+            "candidates": {
+              "G": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.1872
+              },
+              "F": {
+                "shape": "raised ring",
+                "height_m": 0.1425,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.0632
+              },
+              "I": {
+                "shape": "low",
+                "height_m": 0.0177,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.188
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.126
+              },
+              "E": {
+                "shape": "occluded",
+                "height_m": 0.4758,
+                "window_px": 25
+              }
+            },
+            "visibility": {
+              "G": "visible",
+              "I": "visible",
+              "H": "visible"
+            },
+            "context_letters": [],
+            "frame": 3,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "G"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "F"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.0185,
+              "width_m": 0.03858,
+              "jaw_travel_m": 0.079831
+            },
+            "stage": "release attempted"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "1b6e9a41c69a6f8c2353ed5427aa75784564be4d31f9d5e37b2791f7a054fffc",
+            "schemas_sha256": "8a78b19aac21fefd963d592141f3ad08713bd5baa6f082fc9593d1bff4b3c783",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19478,
+            "turn": 1,
+            "total_tokens": 753
+          },
+          {
+            "prompt_sha256": "a8675f11e078c688d21ee776a3780fef11088e8ff633a8a210ee87a5a242e82f",
+            "schemas_sha256": "47bf9416a9028b2938519bb606b56897d7c71d39865a62c71b5d29da669eb036",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Wrist detail",
+              "Front crops"
+            ],
+            "reserve": 55640,
+            "turn": 2,
+            "total_tokens": 1931
+          }
+        ],
+        "tokens_through_request": 2684,
+        "tokens_after_request": 0,
+        "actions_before_request": 7,
+        "actions_from_request": 28,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 14,
+        "close": 2,
+        "transport": 18,
+        "release": 1
+      },
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "localize": 753,
+        "transfer": 1931
+      }
+    },
+    {
+      "leg": 2,
+      "init_state_index": 1,
+      "task": "libero_object/1",
+      "dir": "outputs/gate31d_a_cheese/leg_02",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 35,
+      "native_steps": 350,
+      "wall_seconds": 23.801,
+      "total_tokens": 2657,
+      "mean_vlm_ms": 2486.68,
+      "mean_sim_ms": 439.68,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 22,
+      "requests": 2,
+      "prompt_sha256": "c87cf4d661c3257f2a68a51424611e9d2ad9cacecb7823c006a70cc74cafc37a",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 80,
+            "source": "F",
+            "destination": "E",
+            "cue": "small rectangular blue-and-white package with a blue oval printed label",
+            "alternative": "H",
+            "support_cue": "resting directly on the tiled floor",
+            "contrast": "H is a taller orange carton, not a blue-and-white rectangular package",
+            "uncertain": null,
+            "candidates": {
+              "F": {
+                "shape": "low",
+                "height_m": 0.0185,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.188
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.1424,
+                "window_px": 23,
+                "ee_z_above_top_m": 0.0641
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.0176,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.1889
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.1268
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 0.4883,
+                "window_px": 25
+              }
+            },
+            "visibility": {
+              "F": "visible",
+              "H": "visible",
+              "G": "visible"
+            },
+            "context_letters": [],
+            "frame": 3,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "F"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "E"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.0185,
+              "width_m": 0.03859,
+              "jaw_travel_m": 0.079831
+            },
+            "stage": "release attempted"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "1b6e9a41c69a6f8c2353ed5427aa75784564be4d31f9d5e37b2791f7a054fffc",
+            "schemas_sha256": "8a78b19aac21fefd963d592141f3ad08713bd5baa6f082fc9593d1bff4b3c783",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19478,
+            "turn": 1,
+            "total_tokens": 753
+          },
+          {
+            "prompt_sha256": "a8675f11e078c688d21ee776a3780fef11088e8ff633a8a210ee87a5a242e82f",
+            "schemas_sha256": "d46cbd76d8482f845548951026d0e17df16e2905a7b9210eea4ec72c37339a9d",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Wrist detail",
+              "Front crops"
+            ],
+            "reserve": 55616,
+            "turn": 2,
+            "total_tokens": 1904
+          }
+        ],
+        "tokens_through_request": 2657,
+        "tokens_after_request": 0,
+        "actions_before_request": 7,
+        "actions_from_request": 28,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 14,
+        "close": 2,
+        "transport": 18,
+        "release": 1
+      },
+      "phase_turns": {
+        "localize": 1,
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "localize": 753,
+        "transfer": 1904
+      }
+    },
+    {
+      "leg": 3,
+      "init_state_index": 2,
+      "task": "libero_object/1",
+      "dir": "outputs/gate31d_a_cheese/leg_03",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 35,
+      "native_steps": 350,
+      "wall_seconds": 33.231,
+      "total_tokens": 17067,
+      "mean_vlm_ms": 1732.97,
+      "mean_sim_ms": 482.91,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 22,
+      "requests": 7,
+      "prompt_sha256": "c87cf4d661c3257f2a68a51424611e9d2ad9cacecb7823c006a70cc74cafc37a",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 80,
+            "source": "F",
+            "destination": "E",
+            "cue": "Small blue-and-white rectangular cheese box with an oval blue printed logo; no clearly legible wording.",
+            "alternative": "H",
+            "support_cue": "The box rests directly on the tiled floor.",
+            "contrast": "H is a red-and-orange carton with a landscape-like dark top graphic, not a blue rectangular cheese box.",
+            "uncertain": null,
+            "candidates": {
+              "F": {
+                "shape": "low",
+                "height_m": 0.0184,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.1883
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.142,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.0647
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 7,
+                "ee_z_above_top_m": 0.127
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.0176,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.1891
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 0.4887,
+                "window_px": 25
+              }
+            },
+            "visibility": {
+              "F": "visible",
+              "G": "visible",
+              "H": "visible"
+            },
+            "context_letters": [],
+            "frame": 3,
+            "steps": null,
+            "validated": false,
+            "choice": null,
+            "stage": "Use only the active decision fields. Use take_control to change strategy."
+          },
+          {
+            "turn": 7,
+            "step": 80,
+            "source": "F",
+            "destination": "E",
+            "cue": "small blue-and-white cream cheese package lying flat, just left of the lower orange carton",
+            "alternative": "H",
+            "support_cue": "inside the open woven basket",
+            "contrast": "orange cylindrical can, not the flat blue-and-white package",
+            "uncertain": null,
+            "candidates": {
+              "F": {
+                "shape": "low",
+                "height_m": 0.0184,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.1883
+              },
+              "E": {
+                "shape": "raised ring",
+                "height_m": 0.142,
+                "window_px": 21,
+                "ee_z_above_top_m": 0.0647
+              },
+              "G": {
+                "shape": "low",
+                "height_m": 0.0797,
+                "window_px": 7,
+                "ee_z_above_top_m": 0.127
+              },
+              "H": {
+                "shape": "low",
+                "height_m": 0.0176,
+                "window_px": 9,
+                "ee_z_above_top_m": 0.1891
+              },
+              "D": {
+                "shape": "occluded",
+                "height_m": 0.4887,
+                "window_px": 25
+              }
+            },
+            "visibility": {
+              "F": "visible",
+              "G": "visible",
+              "H": "visible"
+            },
+            "context_letters": [],
+            "frame": 4,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot0",
+                "region": "F"
+              },
+              {
+                "op": "place",
+                "arm": "robot0",
+                "region": "E"
+              }
+            ],
+            "validated": true,
+            "choice": null,
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot0"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot0"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "grasp": {
+              "suggested": "top",
+              "selected": "top",
+              "scores": {
+                "top": 1.0
+              },
+              "height_m": 0.0184,
+              "width_m": 0.03864,
+              "jaw_travel_m": 0.079831
+            },
+            "stage": "release attempted"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "1b6e9a41c69a6f8c2353ed5427aa75784564be4d31f9d5e37b2791f7a054fffc",
+            "schemas_sha256": "8a78b19aac21fefd963d592141f3ad08713bd5baa6f082fc9593d1bff4b3c783",
+            "tools": [
+              "inspect_scene",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview"
+            ],
+            "reserve": 19478,
+            "turn": 1,
+            "total_tokens": 753
+          },
+          {
+            "prompt_sha256": "a8675f11e078c688d21ee776a3780fef11088e8ff633a8a210ee87a5a242e82f",
+            "schemas_sha256": "d46cbd76d8482f845548951026d0e17df16e2905a7b9210eea4ec72c37339a9d",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Wrist detail",
+              "Front crops"
+            ],
+            "reserve": 55614,
+            "turn": 2,
+            "total_tokens": 1937
+          },
+          {
+            "prompt_sha256": "cecb09eaab4654028b9f4400fc7678ead969bfc5e913134afeec042b175a14e9",
+            "schemas_sha256": "d46cbd76d8482f845548951026d0e17df16e2905a7b9210eea4ec72c37339a9d",
+            "tools": [
+              "manipulate",
+              "compare",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Wrist detail",
+              "Front crops"
+            ],
+            "reserve": 56767,
+            "turn": 3,
+            "total_tokens": 2066
+          },
+          {
+            "prompt_sha256": "c87cf4d661c3257f2a68a51424611e9d2ad9cacecb7823c006a70cc74cafc37a",
+            "schemas_sha256": "a75d497575cdfa633eded803b142b2535a7174240e0c26a1ebdb6118b620b870",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Wrist detail",
+              "Front crops"
+            ],
+            "reserve": 62981,
+            "turn": 4,
+            "total_tokens": 3399
+          },
+          {
+            "prompt_sha256": "c87cf4d661c3257f2a68a51424611e9d2ad9cacecb7823c006a70cc74cafc37a",
+            "schemas_sha256": "a75d497575cdfa633eded803b142b2535a7174240e0c26a1ebdb6118b620b870",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates",
+              "Wrist detail",
+              "Front crops"
+            ],
+            "reserve": 62447,
+            "turn": 5,
+            "total_tokens": 3189
+          },
+          {
+            "prompt_sha256": "c87cf4d661c3257f2a68a51424611e9d2ad9cacecb7823c006a70cc74cafc37a",
+            "schemas_sha256": "a75d497575cdfa633eded803b142b2535a7174240e0c26a1ebdb6118b620b870",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 44060,
+            "turn": 6,
+            "total_tokens": 2818
+          },
+          {
+            "prompt_sha256": "c87cf4d661c3257f2a68a51424611e9d2ad9cacecb7823c006a70cc74cafc37a",
+            "schemas_sha256": "a75d497575cdfa633eded803b142b2535a7174240e0c26a1ebdb6118b620b870",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish",
+              "position",
+              "cancel",
+              "inspect_scene",
+              "manipulate"
+            ],
+            "views": [
+              "agentview",
+              "Birdview candidates"
+            ],
+            "reserve": 44129,
+            "turn": 7,
+            "total_tokens": 2905
+          }
+        ],
+        "tokens_through_request": 2690,
+        "tokens_after_request": 14377,
+        "actions_before_request": 7,
+        "actions_from_request": 28,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "motion": 14,
+        "close": 2,
+        "transport": 18,
+        "release": 1
+      },
+      "phase_turns": {
+        "localize": 3,
+        "transfer": 2,
+        "other": 1,
+        "observe": 1
+      },
+      "phase_tokens": {
+        "localize": 6970,
+        "transfer": 4842,
+        "other": 2066,
+        "observe": 3189
+      }
+    }
+  ],
+  "phase_actions": {
+    "motion": 42,
+    "close": 6,
+    "transport": 54,
+    "release": 3
+  },
+  "phase_turns": {
+    "localize": 5,
+    "transfer": 4,
+    "other": 1,
+    "observe": 1
+  },
+  "phase_tokens": {
+    "localize": 8476,
+    "transfer": 8677,
+    "other": 2066,
+    "observe": 3189
+  },
+  "required_per_task": 3,
+  "streak_passed": true
+}

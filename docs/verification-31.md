@@ -68,3 +68,30 @@ The [selection trace](evidence/31c/gate31c_a_cheese/choices.json) shows a reques
 In the [offline regression](evidence/31c/crop-review.json) the old request reserved 72,948 and stopped. Removing only the superseded crop panel lowered the reserve to 56,431 on the same input. The wrist close-up, orientation, full comparison, tool responses and safety margin remain. All three scripted comparisons ended in native success. No extra model calls were made for the diagnosis.
 
 Luna used 38,453 tokens over 24 requests. All 13 strict replays passed. Replaying the [recorded choices](evidence/31c/reproduction.json) reproduced all 430 actions and outcomes, including the early stop. The native predicate ended all three wine trials with the gripper closed.
+
+
+## First complete primary and recovery runs
+
+[Revision 4b18406](evidence/31d/protocol.json) passed the five primary tasks 15/15, then passed all three physical perturbations. The first reserved LIBERO case failed on state 0. This closed the qualifying attempt. We deferred Signal Select to preserve its first test. The 20 episodes here cost 71,683 reported tokens.
+
+| Luna adaptive | Native | Calls | Actions | Tokens | Evidence |
+|---|---:|---:|---:|---:|---|
+| [Bowl](evidence/31d/gate31d_a_bowl/choices.json) | 3/3 | 6 | 65 | 7,877 | All three released on the plate. |
+| [Cream Cheese](evidence/31d/gate31d_a_cheese/choices.json) | 3/3 | 11 | 105 | 22,408 | One recovery after an invalid field. |
+| [Wine](evidence/31d/gate31d_a_wine/audit.json) | 3/3 | 9 | 110 | 16,269 | Native success ended each run with the gripper closed. |
+| [Sorting](evidence/31d/gate31d_a_sort/audit.json) | 3/3 | 3 | 110 | 4,140 | Two open hands and consecutive support readings. |
+| [Box on Box](evidence/31d/gate31d_a_box/audit.json) | 3/3 | 3 | 138 | 3,957 | Both released. The evaluator verified base order and final support. |
+| **Primary total** | **15/15** | **32** | **528** | **54,651** | Three consecutive states per task. |
+| [Shifted pads](evidence/31d/gate31d_a_drift/audit.json) | 3/3 | 6 | 109 | 10,245 | Replanned while holding the cubes. |
+| [Changed stacking target](evidence/31d/target31d_a_box/audit.json) | 1/1 | 1 | 45 | 1,319 | Separate causal control. |
+| [Cabinet holdout](evidence/31d/gate31d_a_hold/bench_summary.json) | 0/1 | 3 | 0 | 5,468 | The grasp check stopped before motion. |
+
+In Cream Cheese state 2, Luna added an unsupported reason field. The driver rejected the request before motion. Luna used the full controls, observed again and issued an explicit pick and place program. The trial passed at 17,067 tokens. Neither this case nor the other two needed the revised comparison sheet. The offline comparison regression remains the direct evidence for that change.
+
+![Luna corrects a 40 mm change to the right target while both grippers hold cubes](evidence/31d/recovery.gif)
+
+The three [revisions of held goals](evidence/31d/gate31d_a_drift/choices.json) followed interruptions at simulation steps 420, 400 and 400. The measured X corrections were +44 mm on the right, -38 mm on the left and +44/-41 mm on both. The evaluator moved each affected pad by 40 mm. All six hands confirmed persistence across fresh support readings. In the [target-only control](evidence/31d/target31d_a_box/choices.json) the order stayed the same as state 0. The destination moved 60 mm and the released base followed it.
+
+The first reserved ID, `libero_goal/4`, asks for placement on a cabinet about 23 cm above the work surface. Luna chose the bowl and cabinet. A partial patch spanned 53 mm while the initial jaw opening measured 41 mm. The hand obscured the bowl in the overhead image. After the failed attempt this case is a development regression. An elevated destination also changes the required transport height. A successful scripted correction cannot earn credit for transfer.
+
+All 20 [recorded decision sequences](evidence/31d/reproduction.json) reproduced the 682 actions and all outcomes. Strict replay passed 19/20. On the [stationary cabinet attempt](evidence/31d/gate31d_a_hold/replay.json) the initial front image differed by a mean of 0.0000051 on the 8-bit scale. All 13 depth checks and the contact check matched.

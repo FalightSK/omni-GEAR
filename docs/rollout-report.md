@@ -13,6 +13,7 @@ Episodes 57–72 used 159,965 tokens. These trials tested separate revisions, so
 | 64–69 | [Replanning](verification-adaptive.md#live-decisions-after-interruption) | 4/6 | — | 21,432 | One successful placement correction with both hands loaded. |
 | 70–72 | [Focused decisions](verification-adaptive.md#one-decision-per-measurement) | 2/3 | — | 12,923 | Bowl and cheese passed. Wine stopped before grasping. |
 | 73–85 | [First frozen candidate](verification-31.md#first-live-freeze) | 12/13 | — | 38,453 | Four primary tasks passed three states each. The comparison reserve stopped Cream Cheese. |
+| 86–105 | [Primary and recovery gate](verification-31.md#first-complete-primary-and-recovery-runs) | 19/20 | — | 71,683 | Primary 15/15, recovery 3/3 and changed target 1/1. Cabinet 0/1. |
 
 ## Earlier assisted evaluations
 

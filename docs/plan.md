@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 72 episodes and 2,184,840 tokens. The [adaptive development checks](verification-adaptive.md) scored 1/5 and then 4/6 including the moving-pad trial. The [Box on Box run](verification-23.md) stopped after state 1. It used two of three authorized episodes and 52,391 of the 225,000 tokens. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 105 episodes and 2,294,976 tokens. The [first complete primary gate](verification-31.md#first-complete-primary-and-recovery-runs) passed 15/15 with 3/3 recovery. The cabinet holdout stopped before motion. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -101,6 +101,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.3** | Check that both hands can verify a release | [offline passed](evidence/31b/support.json) | `eba49b4` stayed offline. 108 LIBERO and 81 T701 checks passed. All three shifted cases had one denied depth read each. After the fix, Ruff clean, 465 unit/mock and 12 targeted T701 checks passed. Six of six hands confirmed persistence with no denials. Three recorded decision sequences reproduced all 119 commands. |
 | **31.4** | Run the first primary gate | [12/13 attempted](verification-31.md#first-live-freeze) | `a204885` passed four tasks 3/3. The comparison reserve stopped Cream Cheese before contact. 38,453 tokens. All 13 strict and all 13 choice replays matched. Neither transfer task opened. |
 | **31.5** | Remove redundant front crops | [offline passed](evidence/31c/crop-review.json) | Ruff clean, 466 unit/mock tests. Reproduced the comparison stop, reduced the reserve by 16,517 and passed 3/3 scripted comparisons. Restart from state 0. |
+| **31.6** | Verify primary consistency, disturbance and instruction controls | [primary passed](verification-31.md#first-complete-primary-and-recovery-runs) | `4b18406` passed 15/15 primary, 3/3 recovery and the added target shift. The first independent holdout stopped 0/1 before grasp. The 20 decision sequences reproduced 682 commands. Strict replay passed 19/20. Retire `libero_goal/4`. Signal Select remains unused. |
 
 ## Persistent goal
 
