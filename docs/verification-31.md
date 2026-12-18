@@ -21,6 +21,8 @@ The five primary tasks use states 0, 1 and 2 on one revision with seed 0. Each t
 
 Box on Box states 0 and 2 use the same geometry and colors. The instruction reverses the base and top. State 4 changes only the target. Keep state 4 outside the primary denominator. Compare these choices with the [fixed stack commands](evidence/24/state-0-actions.json).
 
+The [seven scripted assignments](evidence/31b/controls.json) produced 293 accepted actions. All four reference command hashes match their recorded controls. Fixed commands failed the instruction, target and color changes for the stack. They passed all three ordinary sorting scenes and failed all three shifts. These controls test physical execution and causal sensitivity. They do not measure independent recognition.
+
 The [moving pads](../configs/tasks/regression/shifted_pads.yaml) follow a predetermined physical schedule. Native simulation steps 241 through 320 move the right pad, the left pad or both. The instruction is unchanged. The evaluator has no access to the model's proposed path when it moves a pad. The [fixed sorting commands](evidence/29/nominal-commands.json) were recorded before the disturbance test.
 
 No independently authored, unused T701 benchmark was available locally. The [new cue task](../configs/tasks/t701_signal_select.yaml) uses a rule reserved after the driver was implemented. It tests conditional selection and the ability to leave an object alone. This remains a separate form of evidence from a previously unseen external benchmark.
@@ -37,4 +39,4 @@ Count all reported usage on failures. Compute tokens per attempt and per native 
 
 ## Rehearsal
 
-The [first freeze](evidence/31a/protocol.json) had no paid comparison episodes. An offline test with explicit finish calls exposed an accounting mismatch. The driver can leave the stop reason empty when the recorder reports `finished_by_client`. The checker now verifies that fallback while retaining both raw fields. Rehearsal tokens are synthetic and excluded from the [ledger](evidence/paid-episodes.csv).
+The [first freeze](evidence/31a/protocol.json) had no paid comparison episodes. An offline test with explicit finish calls exposed an accounting mismatch. The driver can leave the stop reason empty when the recorder reports `finished_by_client`. The checker now verifies that fallback while retaining both raw fields. All 18 episodes of the corrected offline rehearsal reconciled. Rehearsal tokens are synthetic and excluded from the [ledger](evidence/paid-episodes.csv). The [new protocol](evidence/31b/protocol.json) and [fingerprints](evidence/31b/files.json) include the updated checker.

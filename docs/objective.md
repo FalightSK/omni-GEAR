@@ -35,7 +35,7 @@ The environment — never the model — is the judge of success.
 - Real-robot hardware control. The control contract is designed to be hardware-portable, but no hardware backend is planned yet.
 - Isaac-based simulators (RoboCasa, UniVTAC, RoboTwin) — they require Linux+GPU stacks beyond the chosen platform.
 - Model fine-tuning, distillation, or training. All few-shot behavior is in-context.
-- Skill primitives / high-level planner abstractions. The core control mode is bounded delta EE servo; layered control can be revisited later (see `docs/decisions.md`).
+- High-level motion commands in the core control protocol. The [optional driver](architecture.md#adaptive-execution) can compose multiple steps under bounded delta end-effector control.
 
 ## Success criteria
 
@@ -44,6 +44,10 @@ The environment — never the model — is the judge of success.
 3. A custom MuJoCo environment can be defined via configuration alone (robot + scene + task) and driven by the model.
 4. The same protocol drives at least two different environments (LIBERO + RoboDojo) with no protocol changes — proving adapter portability.
 5. Unattended batch runs (queue of task × seed) complete without supervision and produce a summary.
+
+## Current evaluation objective
+
+The [adaptive evaluation](verification-31.md) tests whether a model can change object assignments, movement order and interrupted placements using current sensors. The [acceptance criteria](plan.md#acceptance-criteria) separate consistent completion, transfer, recovery, API usage and reproducibility. The current simulator pair is LIBERO and reBot T701-HT.
 
 ## Working mode
 

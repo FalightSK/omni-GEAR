@@ -1,6 +1,6 @@
 # Control Contract
 
-The [Step 19 report](rollout-report.md) uses this contract unchanged. Driver preparation and transfer compose existing MCP calls. Native success may precede release. Use each camera's advertised dimensions for pixel bounds.
+The [rollout report](rollout-report.md) uses this contract unchanged. Assisted transfer and [adaptive programs](architecture.md#adaptive-execution) compose existing MCP calls. The driver may offer inspection, manipulation, cancellation and revised placement. Only bounded `act` commands advance the robot. Native success may precede release. Use each camera's advertised dimensions for pixel bounds.
 
 Status: **v1.5 — frozen 2026-12-06** (v1 frozen at Phase 0; v1.1 depth + briefing per D-019/D-020; v1.2 `read_depth.rel` + strict dispatch per D-021; v1.3 bootstrap grounding + `read_reference` per D-024/D-025; v1.4 adds the `read_depth` self-observation flag per D-026, scene settling per D-027, and the frame-orientation flip per D-028; v1.5 adds `proprio.tilt_deg` per D-029, the optional per-arm `orientation_lock` per D-030, the D-031 servo measurement-frame fix, and the D-034 budget amendment; the reference schema gains the `text_steps+trajectory` modality per D-025's Phase-2 continuation). Any change to the fields below requires a protocol-version bump and a new handshake.
 
@@ -105,7 +105,7 @@ Every completed `read_depth` response gains four additive fields:
 
 Where calibrated, each arm's existing `ee_z_above_floor_m` reading equals the world Z of the pinch center minus the world Z of the base work surface. Positive points up. The reference may be a tabletop or a floor. A shelf, a package or another object resting on it has its own elevation. An unavailable calibration does not imply zero.
 
-The assisted driver preserves this reading with `ee_z_world_m` and `floor_z_world_m` in its compact prompt. For a measured candidate, `ee_z_above_top_m` is the signed difference from the highest measured surface in its overhead window. Negative means the top is above the pinch center. Neither quantity establishes a clear path for a hand or a carried object. These latter fields are derived in the driver and do not change the MCP wire format.
+The assisted and adaptive drivers preserve this reading with `ee_z_world_m` and `floor_z_world_m` in their compact prompts. For a measured candidate, `ee_z_above_top_m` is the signed difference from the highest measured surface in its overhead window. Negative means the top is above the pinch center. Neither quantity establishes a clear path for a hand or a carried object. These latter fields are derived in the driver and do not change the MCP wire format.
 
 ### Recessed rims
 

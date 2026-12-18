@@ -98,7 +98,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.0** | Prepare matching and check camera selection | offline passed | Matched baseline state selection, usage guards and tool schema hashes added. Archive includes command traces and separate evaluator records. Cost checks reject incomplete pairs. [Reserved six unused Goal IDs](evidence/31/reservation.json) by digest before inspection. Ruff clean, 446 unit/mock checks. [Sensor-directed view](evidence/31/surveys.json) passed all seven side-approach checks after three milk regressions. |
 | **31.1** | Add an authored transfer challenge without changing any policy | evaluator checked | [Signal Select](evidence/31/signal-reservation.json) reserved after the policy change. Ruff clean, 458 unit/mock, two protection counterexamples and three scripted stack checks passed. [Scoring rule](decisions.md#d-089---evaluate-selective-handling-without-exposing-the-answer). |
 | **31.2** | Rehearse the frozen comparison | [offline passed](verification-31.md#rehearsal) | Candidate `e077936` stayed offline. The stop-reason fix passed 459 unit/mock checks and both 9-episode rehearsals. State 4 passed the target-only scripted control. |
-| **31.3** | Evaluate the three policies and report costs | awaiting remaining LIBERO regressions | Measure primary consistency, recovery and transfer separately. |
+| **31.3** | Evaluate the three policies and report costs | [frozen protocol](verification-31.md) | `eba49b4` has seven passing scripted assignments, 293 actions and 10 fixed controls. Awaiting remaining LIBERO regressions. |
 
 ## Persistent goal
 

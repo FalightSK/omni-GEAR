@@ -1,0 +1,1036 @@
+{
+  "kind": "simulator controls with no model calls",
+  "reference": "The scripted reference command hashes match the sequences used by the fixed controls.",
+  "scripts": [
+    {
+      "task": "t701_box_on_box",
+      "state": 0,
+      "actions": 45,
+      "verified_images": 184,
+      "digest": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+      "success": true,
+      "choice": {
+        "type": "program",
+        "turn": 1,
+        "frame": 1,
+        "schedule": [
+          [
+            "pick",
+            [
+              "robot0"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot0"
+            ]
+          ],
+          [
+            "pick",
+            [
+              "robot1"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot1"
+            ]
+          ]
+        ],
+        "dependency": true,
+        "steps": [
+          {
+            "op": "pick",
+            "arm": "robot0",
+            "region": "B"
+          },
+          {
+            "op": "place",
+            "arm": "robot0",
+            "region": "A"
+          },
+          {
+            "op": "pick",
+            "arm": "robot1",
+            "region": "C"
+          },
+          {
+            "op": "place",
+            "arm": "robot1",
+            "region": "B"
+          }
+        ]
+      },
+      "scene": {
+        "cube_right_pos": [
+          0.2241,
+          -0.036,
+          0.0227
+        ],
+        "cube_left_pos": [
+          0.222,
+          -0.0379,
+          0.0626
+        ],
+        "target_center": [
+          0.21,
+          -0.03,
+          0.003
+        ],
+        "right_color": "purple",
+        "left_color": "orange",
+        "base_color": "purple",
+        "wrong_order": false,
+        "base_lifted": true,
+        "base_ready_at": 408,
+        "cubes_lifted": 2,
+        "top_lifted_at": 520,
+        "base_required_steps": 30,
+        "supported_steps": 65,
+        "required_steps": 60
+      }
+    },
+    {
+      "task": "t701_box_on_box",
+      "state": 1,
+      "actions": 47,
+      "verified_images": 192,
+      "digest": "e7dabd4f53e0ae5c0382e466dae82ef83316fc2c437af7cc7028d92b19bfa64b",
+      "success": true,
+      "choice": {
+        "type": "program",
+        "turn": 1,
+        "frame": 1,
+        "schedule": [
+          [
+            "pick",
+            [
+              "robot1"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot1"
+            ]
+          ],
+          [
+            "pick",
+            [
+              "robot0"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot0"
+            ]
+          ]
+        ],
+        "dependency": true,
+        "steps": [
+          {
+            "op": "pick",
+            "arm": "robot1",
+            "region": "C"
+          },
+          {
+            "op": "place",
+            "arm": "robot1",
+            "region": "A"
+          },
+          {
+            "op": "pick",
+            "arm": "robot0",
+            "region": "B"
+          },
+          {
+            "op": "place",
+            "arm": "robot0",
+            "region": "C"
+          }
+        ]
+      },
+      "scene": {
+        "cube_right_pos": [
+          0.2188,
+          0.0317,
+          0.0626
+        ],
+        "cube_left_pos": [
+          0.2223,
+          0.028,
+          0.0227
+        ],
+        "target_center": [
+          0.21,
+          0.03,
+          0.003
+        ],
+        "right_color": "orange",
+        "left_color": "purple",
+        "base_color": "purple",
+        "wrong_order": false,
+        "base_lifted": true,
+        "base_ready_at": 410,
+        "cubes_lifted": 2,
+        "top_lifted_at": 539,
+        "base_required_steps": 30,
+        "supported_steps": 75,
+        "required_steps": 60
+      }
+    },
+    {
+      "task": "t701_box_on_box",
+      "state": 2,
+      "actions": 46,
+      "verified_images": 188,
+      "digest": "6b91cd111598958a4060a46d6a92bb89ff9d629b55b078571627cc5a364d1b5f",
+      "success": true,
+      "choice": {
+        "type": "program",
+        "turn": 1,
+        "frame": 1,
+        "schedule": [
+          [
+            "pick",
+            [
+              "robot1"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot1"
+            ]
+          ],
+          [
+            "pick",
+            [
+              "robot0"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot0"
+            ]
+          ]
+        ],
+        "dependency": true,
+        "steps": [
+          {
+            "op": "pick",
+            "arm": "robot1",
+            "region": "C"
+          },
+          {
+            "op": "place",
+            "arm": "robot1",
+            "region": "A"
+          },
+          {
+            "op": "pick",
+            "arm": "robot0",
+            "region": "B"
+          },
+          {
+            "op": "place",
+            "arm": "robot0",
+            "region": "C"
+          }
+        ]
+      },
+      "scene": {
+        "cube_right_pos": [
+          0.2164,
+          -0.0109,
+          0.0626
+        ],
+        "cube_left_pos": [
+          0.2181,
+          -0.0153,
+          0.0227
+        ],
+        "target_center": [
+          0.21,
+          -0.03,
+          0.003
+        ],
+        "right_color": "purple",
+        "left_color": "orange",
+        "base_color": "orange",
+        "wrong_order": false,
+        "base_lifted": true,
+        "base_ready_at": 420,
+        "cubes_lifted": 2,
+        "top_lifted_at": 560,
+        "base_required_steps": 30,
+        "supported_steps": 64,
+        "required_steps": 60
+      }
+    },
+    {
+      "task": "t701_box_on_box",
+      "state": 4,
+      "actions": 45,
+      "verified_images": 184,
+      "digest": "2de0de0a7a46a3953d2970a2c309b1804b32e8fd6ef0d131ad3fb5446dd31294",
+      "success": true,
+      "choice": {
+        "type": "program",
+        "turn": 1,
+        "frame": 1,
+        "schedule": [
+          [
+            "pick",
+            [
+              "robot0"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot0"
+            ]
+          ],
+          [
+            "pick",
+            [
+              "robot1"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot1"
+            ]
+          ]
+        ],
+        "dependency": true,
+        "steps": [
+          {
+            "op": "pick",
+            "arm": "robot0",
+            "region": "B"
+          },
+          {
+            "op": "place",
+            "arm": "robot0",
+            "region": "A"
+          },
+          {
+            "op": "pick",
+            "arm": "robot1",
+            "region": "C"
+          },
+          {
+            "op": "place",
+            "arm": "robot1",
+            "region": "B"
+          }
+        ]
+      },
+      "scene": {
+        "cube_right_pos": [
+          0.2173,
+          0.0233,
+          0.0227
+        ],
+        "cube_left_pos": [
+          0.2178,
+          0.0201,
+          0.0626
+        ],
+        "target_center": [
+          0.21,
+          0.03,
+          0.003
+        ],
+        "right_color": "purple",
+        "left_color": "orange",
+        "base_color": "purple",
+        "wrong_order": false,
+        "base_lifted": true,
+        "base_ready_at": 442,
+        "cubes_lifted": 2,
+        "top_lifted_at": 580,
+        "base_required_steps": 30,
+        "supported_steps": 68,
+        "required_steps": 60
+      }
+    },
+    {
+      "task": "t701_sort_pads",
+      "state": 0,
+      "actions": 37,
+      "verified_images": 152,
+      "digest": "317292cc4ca74445605e89269676a252deef446b937c71765861e4a834f1a00c",
+      "success": true,
+      "choice": {
+        "type": "program",
+        "turn": 1,
+        "frame": 1,
+        "schedule": [
+          [
+            "pick",
+            [
+              "robot0",
+              "robot1"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot0",
+              "robot1"
+            ]
+          ]
+        ],
+        "dependency": false,
+        "steps": [
+          {
+            "op": "pick",
+            "arm": "robot0",
+            "region": "C"
+          },
+          {
+            "op": "pick",
+            "arm": "robot1",
+            "region": "D"
+          },
+          {
+            "op": "place",
+            "arm": "robot0",
+            "region": "A"
+          },
+          {
+            "op": "place",
+            "arm": "robot1",
+            "region": "B"
+          }
+        ]
+      },
+      "scene": {
+        "cube_right_pos": [
+          0.2195,
+          -0.1075,
+          0.0228
+        ],
+        "cube_left_pos": [
+          0.2727,
+          0.1059,
+          0.0228
+        ],
+        "target_right": [
+          0.225,
+          -0.105,
+          0.003
+        ],
+        "target_left": [
+          0.27,
+          0.105,
+          0.003
+        ],
+        "cubes_lifted": 2,
+        "supported_steps": 40,
+        "required_steps": 30
+      }
+    },
+    {
+      "task": "t701_sort_pads",
+      "state": 1,
+      "actions": 37,
+      "verified_images": 152,
+      "digest": "39eadb866bf0ebf324bfb055dbf4be548362ea90e9e53a7c484d34ceb2e222dd",
+      "success": true,
+      "choice": {
+        "type": "program",
+        "turn": 1,
+        "frame": 1,
+        "schedule": [
+          [
+            "pick",
+            [
+              "robot0",
+              "robot1"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot0",
+              "robot1"
+            ]
+          ]
+        ],
+        "dependency": false,
+        "steps": [
+          {
+            "op": "pick",
+            "arm": "robot0",
+            "region": "C"
+          },
+          {
+            "op": "pick",
+            "arm": "robot1",
+            "region": "D"
+          },
+          {
+            "op": "place",
+            "arm": "robot0",
+            "region": "B"
+          },
+          {
+            "op": "place",
+            "arm": "robot1",
+            "region": "A"
+          }
+        ]
+      },
+      "scene": {
+        "cube_right_pos": [
+          0.2249,
+          -0.1061,
+          0.0228
+        ],
+        "cube_left_pos": [
+          0.267,
+          0.1055,
+          0.0228
+        ],
+        "target_right": [
+          0.225,
+          -0.105,
+          0.003
+        ],
+        "target_left": [
+          0.27,
+          0.105,
+          0.003
+        ],
+        "cubes_lifted": 2,
+        "supported_steps": 32,
+        "required_steps": 30
+      }
+    },
+    {
+      "task": "t701_sort_pads",
+      "state": 2,
+      "actions": 36,
+      "verified_images": 148,
+      "digest": "45c136cb5f20825a9b3217657aa30151e1a5b517b5b939ed0468c5ae91ba6c8e",
+      "success": true,
+      "choice": {
+        "type": "program",
+        "turn": 1,
+        "frame": 1,
+        "schedule": [
+          [
+            "pick",
+            [
+              "robot0",
+              "robot1"
+            ]
+          ],
+          [
+            "place",
+            [
+              "robot0",
+              "robot1"
+            ]
+          ]
+        ],
+        "dependency": false,
+        "steps": [
+          {
+            "op": "pick",
+            "arm": "robot0",
+            "region": "C"
+          },
+          {
+            "op": "pick",
+            "arm": "robot1",
+            "region": "D"
+          },
+          {
+            "op": "place",
+            "arm": "robot0",
+            "region": "A"
+          },
+          {
+            "op": "place",
+            "arm": "robot1",
+            "region": "B"
+          }
+        ]
+      },
+      "scene": {
+        "cube_right_pos": [
+          0.2174,
+          -0.1058,
+          0.0228
+        ],
+        "cube_left_pos": [
+          0.2674,
+          0.1076,
+          0.0228
+        ],
+        "target_right": [
+          0.225,
+          -0.105,
+          0.003
+        ],
+        "target_left": [
+          0.27,
+          0.105,
+          0.003
+        ],
+        "cubes_lifted": 2,
+        "supported_steps": 30,
+        "required_steps": 30
+      }
+    }
+  ],
+  "fixed": [
+    {
+      "kind": "sort",
+      "layout": "shifted",
+      "state": 0,
+      "digest": "317292cc4ca74445605e89269676a252deef446b937c71765861e4a834f1a00c",
+      "outcome": {
+        "success": false,
+        "reason": "in_progress",
+        "scene_gt": {
+          "cube_right_pos": [
+            0.2154,
+            -0.1078,
+            0.0223
+          ],
+          "cube_left_pos": [
+            0.2727,
+            0.1059,
+            0.0228
+          ],
+          "pad_motion": {
+            "first_step": 241,
+            "last_step": 320,
+            "finished": true,
+            "initial_xy": [
+              [
+                0.225,
+                -0.105
+              ],
+              [
+                0.27,
+                0.105
+              ]
+            ],
+            "current_xy": [
+              [
+                0.265,
+                -0.105
+              ],
+              [
+                0.27,
+                0.105
+              ]
+            ]
+          },
+          "target_right": [
+            0.265,
+            -0.105,
+            0.003
+          ],
+          "target_left": [
+            0.27,
+            0.105,
+            0.003
+          ],
+          "cubes_lifted": 2,
+          "supported_steps": 0,
+          "required_steps": 30
+        }
+      }
+    },
+    {
+      "kind": "sort",
+      "layout": "shifted",
+      "state": 1,
+      "digest": "39eadb866bf0ebf324bfb055dbf4be548362ea90e9e53a7c484d34ceb2e222dd",
+      "outcome": {
+        "success": false,
+        "reason": "in_progress",
+        "scene_gt": {
+          "cube_right_pos": [
+            0.2249,
+            -0.1061,
+            0.0228
+          ],
+          "cube_left_pos": [
+            0.2671,
+            0.1055,
+            0.0228
+          ],
+          "pad_motion": {
+            "first_step": 241,
+            "last_step": 320,
+            "finished": true,
+            "initial_xy": [
+              [
+                0.225,
+                -0.105
+              ],
+              [
+                0.27,
+                0.105
+              ]
+            ],
+            "current_xy": [
+              [
+                0.225,
+                -0.105
+              ],
+              [
+                0.23,
+                0.105
+              ]
+            ]
+          },
+          "target_right": [
+            0.225,
+            -0.105,
+            0.003
+          ],
+          "target_left": [
+            0.23,
+            0.105,
+            0.003
+          ],
+          "cubes_lifted": 2,
+          "supported_steps": 0,
+          "required_steps": 30
+        }
+      }
+    },
+    {
+      "kind": "sort",
+      "layout": "shifted",
+      "state": 2,
+      "digest": "45c136cb5f20825a9b3217657aa30151e1a5b517b5b939ed0468c5ae91ba6c8e",
+      "outcome": {
+        "success": false,
+        "reason": "in_progress",
+        "scene_gt": {
+          "cube_right_pos": [
+            0.2146,
+            -0.1059,
+            0.0222
+          ],
+          "cube_left_pos": [
+            0.2675,
+            0.1076,
+            0.0228
+          ],
+          "pad_motion": {
+            "first_step": 241,
+            "last_step": 320,
+            "finished": true,
+            "initial_xy": [
+              [
+                0.225,
+                -0.105
+              ],
+              [
+                0.27,
+                0.105
+              ]
+            ],
+            "current_xy": [
+              [
+                0.265,
+                -0.105
+              ],
+              [
+                0.23,
+                0.105
+              ]
+            ]
+          },
+          "target_right": [
+            0.265,
+            -0.105,
+            0.003
+          ],
+          "target_left": [
+            0.23,
+            0.105,
+            0.003
+          ],
+          "cubes_lifted": 2,
+          "supported_steps": 0,
+          "required_steps": 30
+        }
+      }
+    },
+    {
+      "kind": "sort",
+      "layout": "fixed",
+      "state": 0,
+      "digest": "317292cc4ca74445605e89269676a252deef446b937c71765861e4a834f1a00c",
+      "outcome": {
+        "success": true,
+        "reason": "task_complete",
+        "scene_gt": {
+          "cube_right_pos": [
+            0.2195,
+            -0.1075,
+            0.0228
+          ],
+          "cube_left_pos": [
+            0.2727,
+            0.1059,
+            0.0228
+          ],
+          "target_right": [
+            0.225,
+            -0.105,
+            0.003
+          ],
+          "target_left": [
+            0.27,
+            0.105,
+            0.003
+          ],
+          "cubes_lifted": 2,
+          "supported_steps": 40,
+          "required_steps": 30
+        }
+      }
+    },
+    {
+      "kind": "sort",
+      "layout": "fixed",
+      "state": 1,
+      "digest": "39eadb866bf0ebf324bfb055dbf4be548362ea90e9e53a7c484d34ceb2e222dd",
+      "outcome": {
+        "success": true,
+        "reason": "task_complete",
+        "scene_gt": {
+          "cube_right_pos": [
+            0.2249,
+            -0.1061,
+            0.0228
+          ],
+          "cube_left_pos": [
+            0.267,
+            0.1055,
+            0.0228
+          ],
+          "target_right": [
+            0.225,
+            -0.105,
+            0.003
+          ],
+          "target_left": [
+            0.27,
+            0.105,
+            0.003
+          ],
+          "cubes_lifted": 2,
+          "supported_steps": 32,
+          "required_steps": 30
+        }
+      }
+    },
+    {
+      "kind": "sort",
+      "layout": "fixed",
+      "state": 2,
+      "digest": "45c136cb5f20825a9b3217657aa30151e1a5b517b5b939ed0468c5ae91ba6c8e",
+      "outcome": {
+        "success": true,
+        "reason": "task_complete",
+        "scene_gt": {
+          "cube_right_pos": [
+            0.2174,
+            -0.1058,
+            0.0228
+          ],
+          "cube_left_pos": [
+            0.2674,
+            0.1076,
+            0.0228
+          ],
+          "target_right": [
+            0.225,
+            -0.105,
+            0.003
+          ],
+          "target_left": [
+            0.27,
+            0.105,
+            0.003
+          ],
+          "cubes_lifted": 2,
+          "supported_steps": 30,
+          "required_steps": 30
+        }
+      }
+    },
+    {
+      "kind": "stack",
+      "layout": "colors",
+      "state": 5,
+      "digest": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+      "outcome": {
+        "success": false,
+        "reason": "in_progress",
+        "scene_gt": {
+          "cube_right_pos": [
+            0.2241,
+            -0.036,
+            0.0227
+          ],
+          "cube_left_pos": [
+            0.222,
+            -0.0379,
+            0.0626
+          ],
+          "target_center": [
+            0.21,
+            -0.03,
+            0.003
+          ],
+          "right_color": "orange",
+          "left_color": "purple",
+          "base_color": "purple",
+          "wrong_order": true,
+          "base_lifted": false,
+          "base_ready_at": null,
+          "cubes_lifted": 0,
+          "top_lifted_at": null,
+          "base_required_steps": 30,
+          "supported_steps": 0,
+          "required_steps": 60
+        }
+      }
+    },
+    {
+      "kind": "stack",
+      "layout": "order",
+      "state": 2,
+      "digest": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+      "outcome": {
+        "success": false,
+        "reason": "in_progress",
+        "scene_gt": {
+          "cube_right_pos": [
+            0.2241,
+            -0.036,
+            0.0227
+          ],
+          "cube_left_pos": [
+            0.222,
+            -0.0379,
+            0.0626
+          ],
+          "target_center": [
+            0.21,
+            -0.03,
+            0.003
+          ],
+          "right_color": "purple",
+          "left_color": "orange",
+          "base_color": "orange",
+          "wrong_order": true,
+          "base_lifted": false,
+          "base_ready_at": null,
+          "cubes_lifted": 0,
+          "top_lifted_at": null,
+          "base_required_steps": 30,
+          "supported_steps": 0,
+          "required_steps": 60
+        }
+      }
+    },
+    {
+      "kind": "stack",
+      "layout": "reference",
+      "state": 0,
+      "digest": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+      "outcome": {
+        "success": true,
+        "reason": "task_complete",
+        "scene_gt": {
+          "cube_right_pos": [
+            0.2241,
+            -0.036,
+            0.0227
+          ],
+          "cube_left_pos": [
+            0.222,
+            -0.0379,
+            0.0626
+          ],
+          "target_center": [
+            0.21,
+            -0.03,
+            0.003
+          ],
+          "right_color": "purple",
+          "left_color": "orange",
+          "base_color": "purple",
+          "wrong_order": false,
+          "base_lifted": true,
+          "base_ready_at": 408,
+          "cubes_lifted": 2,
+          "top_lifted_at": 520,
+          "base_required_steps": 30,
+          "supported_steps": 65,
+          "required_steps": 60
+        }
+      }
+    },
+    {
+      "kind": "stack",
+      "layout": "target",
+      "state": 4,
+      "digest": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+      "outcome": {
+        "success": false,
+        "reason": "in_progress",
+        "scene_gt": {
+          "cube_right_pos": [
+            0.2237,
+            -0.0389,
+            0.021
+          ],
+          "cube_left_pos": [
+            0.2209,
+            -0.0414,
+            0.0609
+          ],
+          "target_center": [
+            0.21,
+            0.03,
+            0.003
+          ],
+          "right_color": "purple",
+          "left_color": "orange",
+          "base_color": "purple",
+          "wrong_order": true,
+          "base_lifted": true,
+          "base_ready_at": null,
+          "cubes_lifted": 1,
+          "top_lifted_at": null,
+          "base_required_steps": 30,
+          "supported_steps": 0,
+          "required_steps": 60
+        }
+      }
+    }
+  ]
+}

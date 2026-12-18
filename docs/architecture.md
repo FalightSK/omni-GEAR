@@ -4,6 +4,20 @@
 
 The opt-in `--policy adaptive` driver accepts either bounded `act` commands or goals tied to a live observation. A position goal names an arm, a world displacement in meters, an optional current image region and a maximum number of actions. The driver checks remaining budget, measured height and motion progress before continuing. Cancellation invalidates the current observation. The next plan requires a fresh view. See [the policy](../src/driver/adaptive.py) and [execution plan](plan.md#persistent-goal).
 
+The robot receives bounded deltas for every accepted action. The additional choices live inside the driver. They do not change the MCP contract.
+
+| Component | Responsibility |
+|---|---|
+| [Dialogue](../src/driver/dialogue.py) | Show current options, let the model select roles and order, and expose direct control on request. A one-hand instruction leaves the other arm idle. |
+| [Program](../src/driver/program.py) and [skills](../src/driver/skills.py) | Check which hand holds each item. Using a moved object as a support requires releasing and remeasuring it before the next placement. Two picks before either release allow simultaneous motion. |
+| [Planning](../src/driver/planning.py) | Check pose, arm clearance, motion bounds and visible obstacles. For short relative moves, compare direct motion, a lift and local detours. During a transfer, measure the corridor and adjust carry height or stop. |
+| [Monitor](../src/driver/monitor.py) | Keep dated evidence about grip, motion, visibility, release and support. Contradicted grip or a moving support can interrupt transport. |
+| [Receipts](../src/driver/receipts.py) and [comparison](../src/driver/comparison.py) | Reconcile recorded model calls, accepted movements and evaluator-only results. These modules do not feed identities or scoring data to the model. |
+
+For a side grasp the driver can use two initial depth patches to choose where to move the empty hand. After that movement, the model must select the object and receiving surface on a new frame. For two loaded hands, a displaced destination requires a new model assignment. The driver rechecks grip, reach and separation, then resumes placement without closing again. An uncertain observation is recorded as such.
+
+The program editor currently supports one pick and place per participating arm in a proposal. The model can instead request direct bounded actions. The selection menu is finite, the visual index can miss objects and path checks cover only observed geometry. These are simulator capabilities. They do not certify safe motion on hardware. See the [comparison protocol](verification-31.md).
+
 ## Assisted execution
 
 The model infers the requested object's identity from the instruction and camera views. The driver uses measured depth to check the proposed location, select a feasible grasp and monitor motion. A successful lift supports carrying an object. It cannot identify the object. The simulator alone evaluates the native task goal. See [D-069](decisions.md#d-069---observe-the-scene-without-supplying-the-answer).
