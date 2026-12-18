@@ -4,9 +4,15 @@ A clean-room, model-agnostic harness for **zero-shot and few-shot closed-loop ro
 
 The model selects objects from camera observations. The driver checks depth and executes bounded end-effector actions through MCP. The simulator supplies the success verdict. The project currently supports mock, LIBERO and dual-arm reBot T701 MuJoCo environments.
 
+| Bowl to plate | Cream cheese to basket | Wine to rack |
+|---|---|---|
+| ![Bowl placement](docs/evidence/luna/bowl.gif) | ![Cream cheese placement](docs/evidence/luna/cream-cheese.gif) | ![Wine rack contact](docs/evidence/luna/wine.gif) |
+
+These three native successes come from different revisions. The wine episode ended before release.
+
 ## Verification status | 18 December 2026
 
-**[Read the rollout report with six videos and all 22 results](docs/rollout-report.md)**
+**[Read the rollout report with six GIFs and all 22 results](docs/rollout-report.md)**
 
 | Evaluation | Result |
 |---|---|

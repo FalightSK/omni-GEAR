@@ -1,6 +1,6 @@
 # Active Execution Plan — GPT-GEAR Reset, Zero-Shot Core, and Real-Time Simulation
 
-**Current checkpoint** [Step 19 report and videos](rollout-report.md). The dated entries below preserve the sequence of evaluations. Holdouts /4, /2 and /3 in the object suite have all been exposed.
+**Current checkpoint** [Step 19 report and GIFs](rollout-report.md). The dated entries below preserve the sequence of evaluations. Holdouts /4, /2 and /3 in the object suite have all been exposed.
 
 Status: **Approved plan (2026-12-13)** — supersedes the `guided_close` / `guided_release` trajectory (D-040..D-045).  
 This file is the **active progress tracker**; `docs/roadmap.md` is kept as a frozen historical archive.

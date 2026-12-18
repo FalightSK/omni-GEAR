@@ -2,7 +2,7 @@
 
 ## Current verification checkpoint
 
-[Step 19 report and videos](rollout-report.md) records 167 unit/mock tests and 43 LIBERO checks passing across targeted runs. The 18 scripted placements test execution under supplied selections. Only native model-driven runs count toward the four-task gate. Maintain the dated evidence bundle when adding new reports.
+[Step 19 report and GIFs](rollout-report.md) records 167 unit/mock tests and 43 LIBERO checks passing across targeted runs. The 18 scripted placements test execution under supplied selections. Only native model-driven runs count toward the four-task gate. Maintain the dated evidence bundle when adding new reports.
 
 Run deterministic tiers in conda. Paid evaluations use the built-in driver through MCP and require the authorization described in [AGENTS.md](../AGENTS.md).
 

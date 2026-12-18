@@ -18,17 +18,17 @@ The bowl task requires placement. Lifting alone earns no credit. The rack predic
 
 ## Selected recordings
 
-Click a final frame to open its original MP4. The first three examples show the three distinct scenes. The paired dressing runs show why execution alone is insufficient. The final failure motivated the camera change.
+Each GIF plays at the recorded frame rate and holds the final frame for one second before looping. The first three examples show the three distinct scenes. The paired dressing runs show why execution alone is insufficient. The final failure motivated the camera change.
 
 | Tabletop · 04, state 0 | Grocery floor · 09, state 0 | Kitchen · 08, state 1 |
 |---|---|---|
-| [![Bowl final frame](evidence/luna/bowl.png)](evidence/luna/bowl.mp4) | [![Cream cheese final frame](evidence/luna/cream-cheese.png)](evidence/luna/cream-cheese.mp4) | [![Wine final frame](evidence/luna/wine.png)](evidence/luna/wine.mp4) |
-| [Bowl passed](evidence/luna/bowl.mp4) · 25 actions | [Cream cheese passed](evidence/luna/cream-cheese.mp4) · 34 actions | [Wine passed](evidence/luna/wine.mp4) · 36 actions |
+| ![Bowl rollout](evidence/luna/bowl.gif) | ![Cream cheese rollout](evidence/luna/cream-cheese.gif) | ![Wine rollout](evidence/luna/wine.gif) |
+| **Bowl passed** · 25 actions | **Cream cheese passed** · 34 actions | **Wine passed** · 36 actions |
 
 | Dressing · 10, state 0 | Dressing · 10, state 1 | BBQ sauce · 11, state 0 |
 |---|---|---|
-| [![Dressing success](evidence/luna/dressing-pass.png)](evidence/luna/dressing-pass.mp4) | [![Dressing failure](evidence/luna/dressing-fail.png)](evidence/luna/dressing-fail.mp4) | [![BBQ failure](evidence/luna/bbq-fail.png)](evidence/luna/bbq-fail.mp4) |
-| [Passed](evidence/luna/dressing-pass.mp4) · correct bottle | [Failed](evidence/luna/dressing-fail.mp4) · ketchup selected | [Failed](evidence/luna/bbq-fail.mp4) · ketchup selected |
+| ![Dressing success](evidence/luna/dressing-pass.gif) | ![Dressing failure](evidence/luna/dressing-fail.gif) | ![BBQ failure](evidence/luna/bbq-fail.gif) |
+| **Passed** · correct bottle | **Failed** · ketchup selected | **Failed** · ketchup selected |
 
 ## Generalization
 
