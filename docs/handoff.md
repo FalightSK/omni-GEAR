@@ -4,9 +4,11 @@ Start with the [Step 19A plan](plan.md#step-19a-unseen-task-failure-analysis), [
 
 ## Resume point
 
+[Step 19A verification](verification-19a.md) failed on tomato sauce to basket. Luna and the single SOL diagnostic each scored 0/1 before grasping. The sample tasks were skipped under the stop rule. Retire `libero_object/5`. Use the report for offline follow-up.
+
 - Sample streaks passed on separate revisions. The native wine predicate can terminate before release.
 - Holdouts `libero_object/4`, `libero_object/2` and `libero_object/3` are now exposed. Exclude them from fresh holdout selection.
 - Step 19A reconciled five historical selections, added same-step depth checks, bounded inspection and recovery, and implemented [conditional SOL verification](testing.md#conditional-sol-verification).
 - SOL passed one exposed BBQ state with a 512-pixel front view. The original Luna runs used 256. The effects of model and camera remain unresolved.
-- Approved ceiling of 36 episodes including 23 prior. The frozen campaign allows 12 Luna episodes and one conditional SOL check with at most 1,050,000 additional tokens.
+- 25 of 36 episodes used. A new complete campaign needs at least 13 episodes and fresh approval.
 - After a clean 12/12, create a new simulated T701 task. Existing T701 pick-and-place checks are baseline evidence only.

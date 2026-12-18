@@ -12,12 +12,14 @@ These three native successes come from different revisions. The wine episode end
 
 ## Verification status | 18 December 2026
 
+[Step 19A verification](docs/verification-19a.md) failed on tomato sauce to basket. Luna and the single SOL diagnostic each scored 0/1 before grasping. The sample tasks were skipped under the stop rule.
+
 **[Read the rollout report with six GIFs and all 22 results](docs/rollout-report.md)**
 
 | Evaluation | Result |
 |---|---|
 | GPT-6 Luna sample tasks | Bowl, cream cheese and wine each reached 3/3 on different revisions |
-| First exposure to new tasks | 1/4 episodes passed across three tasks |
+| Step 19 first exposure to new tasks | 1/4 episodes passed across three tasks |
 | Step 19 offline evaluation | 167 unit/mock tests and 43 LIBERO checks passed |
 | Repository cleanup | Ruff clean, 169 unit/mock tests, 3 T701 baseline tests and 1 LIBERO interface test passed |
 | Remaining work | One frozen revision must pass all four streaks before a new T701 task |

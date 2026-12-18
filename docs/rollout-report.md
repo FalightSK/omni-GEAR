@@ -1,5 +1,7 @@
 # omni-GEAR | LIBERO rollout report
 
+[Step 19A verification](verification-19a.md) failed on tomato sauce to basket. Luna and the single SOL diagnostic each scored 0/1 before grasping. The sample tasks were skipped under the stop rule.
+
 **18 December 2026 · Step 19 · Verification incomplete**
 
 GPT-6 Luna completed three consecutive episodes on each of the three sample tasks, on **three different policy revisions**. Across three fresh tasks, only **one of four** autonomous attempts succeeded. No single revision has passed the required 12 episodes. The new reBot T701 task is pending.
