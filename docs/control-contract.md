@@ -101,6 +101,12 @@ Every completed `read_depth` response gains four additive fields:
 - **LIBERO** converts the flange's xyzw sensor into the downward-facing wxyz tool frame before composing world deltas. A negative Y rotation pitches the tool toward positive X. D-072 corrects the adapter and preserves the [rotation contract](testing.md#libero-orientation-calibration).
 - **Gripper feedback** measures the separation of both slides. A command with an explicit gripper goal may end early when both the wrist and jaws arrive. Reaching the native step limit against a grasped object can leave the command partial. An omitted gripper command preserves the last demand.
 
+### Operating height
+
+Where calibrated, each arm's existing `ee_z_above_floor_m` reading equals the world Z of the pinch center minus the world Z of the base work surface. Positive points up. The reference may be a tabletop or a floor. A shelf, a package or another object resting on it has its own elevation. An unavailable calibration does not imply zero.
+
+The assisted driver preserves this reading with `ee_z_world_m` and `floor_z_world_m` in its compact prompt. For a measured candidate, `ee_z_above_top_m` is the signed difference from the highest measured surface in its overhead window. Negative means the top is above the pinch center. Neither quantity establishes a clear path for a hand or a carried object. These latter fields are derived in the driver and do not change the MCP wire format.
+
 ## Frozen v1.3 additions (D-024 bootstrap grounding, D-025 references)
 
 ### `read_reference` tool (only when a reference is configured)

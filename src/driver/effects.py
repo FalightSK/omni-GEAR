@@ -172,6 +172,19 @@ class EffectCheck:
         self.state = state
         return state
 
+    def can_resample_lift(self, ratio, sample):
+        """A settling grasp can request a new wrist patch, never lateral travel."""
+        if (self.state != "awaiting_observation" or not self.wrist_reference
+                or not self.held or not self.last or not isinstance(ratio, (float, int))):
+            return False
+        origin, aperture, _ = self.wrist_reference
+        surface_point = _wrist_surface(sample)
+        return bool(surface_point and math.dist(surface_point, self.last) <= 0.10
+                    and sample.get("camera") == f"{self.arm}_eye_in_hand"
+                    and 0 < ratio < 0.965 and 0.05 < ratio - aperture <= 0.15
+                    and 0.02 <= self.last[2] - origin[2] <= 0.045
+                    and math.dist(self.last[:2], origin[:2]) <= 0.015)
+
     def check_lift_depth(self, before, after, ratio, *, recheck=None):
         """A partial rise can justify another vertical check, never a carry."""
         if recheck is not None:

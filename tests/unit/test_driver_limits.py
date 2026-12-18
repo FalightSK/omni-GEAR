@@ -322,6 +322,27 @@ def test_small_motion_budget_preserves_depth_and_direct_tools():
     assert driver._selection_context(ctx, "inspect a patch", history, tools) == (history, tools)
 
 
+def test_compact_requests_use_current_pinch_height_with_a_nonzero_work_surface():
+    ctx = driver._DriverContext(None, [], lambda _: None, tool_names=("transfer", "prepare_transfer"))
+    ctx.visual_regions = {"Q": {}}
+    history = [{"role": "system", "content": "base"}, {"role": "user", "content": []}]
+    for step, world, offset in [(1, 1.174, 0.274), (2, 0.9, 0.0), (3, 0.899, -0.001)]:
+        arm = {"ee_pos": [0, 0, world], "ee_z_above_floor_m": offset}
+        ctx.grounding.snapshot({"step": step, "proprio": {"arms": {"robot0": arm}}}, {"agentview": "front"})
+        ctx.turns = step - 1
+        ctx.grasp_plan = "top" if ctx.turns else ""
+        ctx.surveyed = step > 1
+        brief, _ = driver._selection_context(ctx, "move item", history, [])
+        profile = driver.request_profile(brief, [], 0)
+        assert profile["height_reference"] == {"robot0": {
+            "floor_z_world_m": 0.9, "ee_z_world_m": world, "ee_z_above_floor_m": offset,
+        }}
+        assert "ee_z_above_floor_m" in str(brief[-1]) and "ee_z_above_floor_m" not in str(history)
+    ctx.grounding.snapshot({"step": 4}, {"agentview": "front"})
+    brief, _ = driver._selection_context(ctx, "move item", history, [])
+    assert "ee_z_above_floor_m" not in str(brief)
+
+
 def test_selection_sends_only_evidence_for_the_current_decision():
     import hashlib
 

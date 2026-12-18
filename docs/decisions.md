@@ -445,3 +445,9 @@ Impact. This supersedes the earlier rotation sign workaround. Negative world Y p
 Decision. Keep the depth windows of newly separated silhouettes on their own sides of the image boundary. Check the original aim before accepting a wider source rim or a level inner support. Check the full projected path before shortening low transfers. If an already supported rim grasp becomes uncertain, allow one vertical depth test.
 Why. A taller neighbor can bias the landing point even after visual separation. A change in jaw width can mean settling or a slip.
 Impact. Arm occlusion takes precedence over centering advice. A failed or partial recheck cannot resume transport. Sensor evidence authorizes motion only. The model still selects identities and only the native evaluator can declare success.
+
+## D-074 - Measure height from the operating surface
+
+Decision. Preserve the current pinch center's height above the calibrated base work surface in compact model requests. Use the same reference for motion and guarding. Report local elevation separately.
+Why. A floor scene's object initialization offset was 35 mm below the measured floor. The shortened prompt also discarded the height reading. A raised support can make a short object appear tall.
+Impact. LIBERO reads fixed workcell calibration without movable-object poses. Depth on bare ground independently checks the reference. Absent calibration stays unknown. Signed top differences describe vertical separation only. The MCP action and observation schema is unchanged.

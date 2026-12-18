@@ -220,6 +220,11 @@ def test_assisted_wrist_pick_place(tmp_path, monkeypatch, state):
     async def chat(client, url, model, key, messages, tools, **kwargs):
         assert "coordinated_transfer" in {tool["function"]["name"] for tool in tools}
         assert "scene_gt" not in json.dumps(messages)
+        obs = next(p["text"] for m in messages if isinstance(m.get("content"), list)
+                   for p in m["content"] if p.get("text", "").startswith("observation: "))
+        arms = json.loads(obs.removeprefix("observation: "))["proprio"]["arms"]
+        for name in ("robot0", "robot1"):
+            assert arms[name]["ee_z_above_floor_m"] == pytest.approx(arms[name]["ee_pos"][2], abs=0.0001)
         assert llm_agent._prompt_reserve(messages, tools, model) + 4096 <= 75000
         transcript = json.loads((out / "transcript.json").read_text())
         view = next(e for e in transcript if e["type"] == "paired_view")

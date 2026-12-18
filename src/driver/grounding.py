@@ -21,6 +21,50 @@ def xyz(value):
     return list(value)
 
 
+def local_rim(sample, floor_z):
+    """Does a measured hollow surface sit above the base plane at this aim?"""
+    ring = sample.get("raised_ring") or {}
+    p, high = xyz(sample.get("center_3d")), xyz(sample.get("closest_3d"))
+    xy, r = ring.get("center_xy"), ring.get("radius_m")
+    base, top = sample.get("full_min_z"), ring.get("top_z")
+    if (floor_z is None or not p or not high or not xy or len(xy) != 2 or not r or r <= 0
+            or sample.get("center_on_robot") or sample.get("closest_on_robot")
+            or base is None or top is None):
+        return False
+    return (base - floor_z >= 0.06 and 0.025 <= top - base < 0.10
+            and top - p[2] >= 0.020 and abs(top - high[2]) < 0.005
+            and math.dist(p[:2], xy) < 0.9 * r)
+
+
+def inset_patches(box):
+    """Two distinct smaller depth windows, without shifting the user's aim."""
+    width = min(box[axis + "1"] - box[axis + "0"] for axis in "xy")
+    if not 16 <= width <= 31:
+        return []
+    x, y = ((box[a+"0"] + box[a+"1"]) // 2 for a in "xy")
+    return [dict(x0=x-r, x1=x+r, y0=y-r, y1=y+r) for r in (3*width//8, 3*width//10)]
+
+
+def matching_rims(original, outer, inner, floor_z):
+    """The same raised rim must bound the original aim at both scales."""
+    p, high = xyz(original.get("center_3d")), xyz(original.get("closest_3d"))
+    if (not p or not high or original.get("center_on_robot") or original.get("closest_on_robot")
+            or not isinstance(original.get("step"), int)):
+        return False
+    for sample in (outer, inner):
+        if (sample.get("step") != original["step"] or not local_rim(sample, floor_z)
+                or sample.get("camera") != "birdview"):
+            return False
+        ring = sample["raised_ring"]
+        if (math.dist(p[:2], ring["center_xy"]) >= 0.9 * ring["radius_m"]
+                or abs(ring["top_z"] - high[2]) > 0.005):
+            return False
+    a, b = outer["raised_ring"], inner["raised_ring"]
+    r = min(a["radius_m"], b["radius_m"])
+    return (math.dist(a["center_xy"], b["center_xy"]) <= 0.25 * r
+            and abs(a["radius_m"] - b["radius_m"]) <= 0.2 * r)
+
+
 def crop_image(encoded, region):
     """Show the measured region plus a small context margin at the native resolution."""
     if not encoded:
@@ -95,6 +139,7 @@ def surface(payload):
 class Grounding:
     limits: dict = field(default_factory=dict)
     positions: dict = field(default_factory=dict)
+    heights: dict = field(default_factory=dict)
     tracks: dict = field(default_factory=dict)
     cache: dict = field(default_factory=dict)
     images: dict = field(default_factory=dict)
@@ -107,11 +152,23 @@ class Grounding:
             self.generation += 1
         self.step = obs.get("step")
         self.images = images or {}
+        arms = obs.get("proprio", {}).get("arms", {})
         self.positions = {
             arm: pos
-            for arm, data in obs.get("proprio", {}).get("arms", {}).items()
+            for arm, data in arms.items()
             if (pos := xyz(data.get("ee_pos"))) is not None
         }
+        # Use only the current arm feedback. A missing calibration is unknown,
+        # including after transitions between workspaces with different origins.
+        self.heights = {}
+        for arm, pos in self.positions.items():
+            height = arms[arm].get("ee_z_above_floor_m")
+            if type(height) in (int, float) and math.isfinite(height):
+                self.heights[arm] = {
+                    "ee_z_world_m": round(pos[2], 4),
+                    "floor_z_world_m": round(pos[2] - height, 4),
+                    "ee_z_above_floor_m": round(height, 4),
+                }
 
     def measure(self, label, camera, payload):
         evidence = surface(payload)

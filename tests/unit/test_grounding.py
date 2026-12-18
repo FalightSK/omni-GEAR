@@ -298,6 +298,53 @@ def test_context_centers_use_only_live_unobstructed_measurements():
     assert not driver._context_centers(ctx)
 
 
+def test_operating_floor_feedback_is_per_arm_and_never_imputed():
+    ground = Grounding()
+    arms = {"left": dict(ee_pos=[0, 0, 0.12], ee_z_above_floor_m=0.155),
+            "right": dict(ee_pos=[0, 0, 0.2], ee_z_above_floor_m=0.235),
+            "missing": dict(ee_pos=[0, 0, 0.2]),
+            "invalid": dict(ee_pos=[0, 0, 0.1], ee_z_above_floor_m=float("inf"))}
+    ground.snapshot({"step": 7, "proprio": {"arms": arms}}, {})
+    assert set(ground.heights) == {"left", "right"}
+    assert ground.heights["left"]["floor_z_world_m"] == ground.heights["right"]["floor_z_world_m"] == -0.035
+    assert ground.heights["right"]["ee_z_above_floor_m"] == 0.235
+    ground.snapshot({"step": 8}, {}, moved=True)
+    assert not ground.heights
+
+
+def test_local_rim_requires_a_depression_near_the_requested_aim_on_a_raised_base():
+    from driver.grounding import local_rim
+
+    ring = dict(center_xy=[0, 0], radius_m=0.05, top_z=0.24)
+    sample = dict(center_3d=[0.01, 0.02, 0.20], closest_3d=[0.05, 0, 0.24], full_min_z=0.19,
+                  raised_ring=ring)
+    for change in (dict(full_min_z=0.0), dict(full_min_z=0.05), dict(center_on_robot=True),
+                   dict(center_3d=[0.05, 0, 0.20]), dict(center_3d=[0, 0, 0.24]),
+                   dict(raised_ring=None), dict(closest_3d=[0, 0, 0.28])):
+        assert not local_rim({**sample, **change}, 0)
+    assert local_rim(sample, 0)
+    assert not local_rim(sample, None)
+
+
+def test_stack_recheck_keeps_aim_and_rejects_unrelated_depth_windows():
+    from driver.grounding import inset_patches, matching_rims
+
+    ring = dict(center_xy=[0, 0], radius_m=0.05, top_z=0.24)
+    sample = dict(step=43, camera="birdview", center_3d=[0.01, 0.02, 0.20],
+                  closest_3d=[0.05, 0, 0.24], full_min_z=0.19, raised_ring=ring)
+    full = dict(sample, full_min_z=0, raised_ring=None)
+    assert matching_rims(full, sample, sample, 0)
+    for change in (dict(camera="side"), dict(step=42), dict(center_on_robot=True),
+                   dict(raised_ring=dict(ring, radius_m=0.03)),
+                   dict(raised_ring=dict(ring, center_xy=[0.02, 0.02]))):
+        assert not matching_rims(full, sample, {**sample, **change}, 0)
+    assert not matching_rims(dict(full, center_3d=[0, 0.08, 0.2]), sample, sample, 0)
+    boxes = inset_patches(dict(x0=10, x1=40, y0=20, y1=50))
+    assert boxes[0] != boxes[1]
+    assert all(b["x0"]+b["x1"] == 50 and b["y0"]+b["y1"] == 70 for b in boxes)
+    assert not inset_patches(dict(x0=10, x1=18, y0=20, y1=28))
+
+
 def test_front_sheet_projects_centers_and_skips_behind_camera():
     import base64
     import io

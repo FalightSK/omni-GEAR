@@ -507,10 +507,23 @@ def test_libero_multitask_zero_shot_readiness(tmp_path):
             )
             obs = s.observe()
             assert "robot0_eye_in_hand_depth" in obs["cameras"]
+            # Bare work surface across the three fixed scenes, independent of
+            # the backend's proprioceptive height reference.
+            if task in expected:
+                plane = s.read_depth("birdview", {"x0": 120, "y0": 200, "x1": 130, "y1": 210})
+                assert plane["outcome"] == "completed" and not plane.get("center_on_robot")
+                z_plane = plane["center_3d"][2]
+                hand = obs["proprio"]["arms"]["robot0"]
+                assert abs(hand["ee_pos"][2] - hand["ee_z_above_floor_m"] - z_plane) < 0.002, (
+                    task, hand["ee_pos"][2], hand["ee_z_above_floor_m"], z_plane
+                )
             depth = s.read_depth("birdview", {"x0": 40, "y0": 40, "x1": 60, "y1": 60})
             assert depth["outcome"] == "completed" and "rel" in depth
             fb = s.act({"arms": {"robot0": {"delta_pos": [0.02, 0.0, -0.02]}}})
             assert fb["outcome"] in ("completed", "partial")
+            if task in expected:
+                moved = fb["observation"]["proprio"]["arms"]["robot0"]
+                assert abs(moved["ee_pos"][2] - moved["ee_z_above_floor_m"] - z_plane) < 0.002
             assert fb["sim_ms"] >= 0.0
             s.finish("multitask_zero_shot_ok")
             sink.close()
@@ -851,6 +864,66 @@ async def test_off_center_depth_window_suggests_wall_contact(tmp_path, use_index
 
 
 @pytest.mark.parametrize("state", [0, 1, 2])
+async def test_local_height_of_raised_object(tmp_path, state):
+    """Script a different physical goal using the two available support heights.
+
+    The test instruction is to move the *upper* bowl. The native task asks for
+    the lower bowl, so the controller must never report native success here.
+    """
+    from driver import llm_agent as driver
+
+    args = _server_args(tmp_path / "height") + ["--depth-images", "--max-model-actions", "40"]
+    args[args.index("--task") + 1] = "libero_spatial/3"
+    args[args.index("--init-state-index") + 1] = str(state)
+    async with stdio_client(server_parameters(args)) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            events = []
+            ctx = driver._DriverContext(session, [], events.append)
+            ctx.assisted = True
+            await driver._handle_observe(ctx, "initial", {})
+            initial = json_text(await session.call_tool("status", {}))
+            ctx.recovery.update(initial["budgets"])
+            await driver._prepare_transfer(ctx, "plan", {"grasp": "top"})
+
+            def nearest(x, y):
+                def distance(k):
+                    b = ctx.visual_regions[k]
+                    return abs(b["x0"]+b["x1"]-2*x) + abs(b["y0"]+b["y1"]-2*y)
+                return min(ctx.visual_regions, key=distance)
+
+            upper = nearest(83, 165)
+            proposal = dict(source=upper, destination=nearest(156, 168), alternative=nearest(131, 169),
+                            cue="upper bowl", contrast="lower bowl")
+            assert not await driver._handle_transfer(ctx, "inspect", proposal)
+            assert ctx.inspected_rim and ctx.inspected_rim[:2] == (ctx.grounding.step, upper), (
+                ctx.context_pixels, ctx.measured_candidates, ctx.messages[-2]["content"]
+            )
+            patch = ctx.inspected_rim[-1]
+            await driver._handle_read_depth(ctx, "depth", {
+                "camera": "birdview", "region": patch, "intent": "transport",
+            })
+            sample = json.loads(ctx.messages[-1]["content"])
+            shape = sample["geom_hint"]
+            assert shape["height_span_m"] < 0.10 and shape.get("contact_xyz"), sample
+            assert shape["contact_xyz"][2] > ctx.current_floor_z + 0.15
+            assert not ctx.actions
+            ctx.turns += 1
+            proposal["support_cue"] = "large dark cabinet with handles below the bowl"
+            await driver._handle_transfer(ctx, "confirm", proposal)
+            status = json_text(await session.call_tool("status", {}))
+            assert not status["backend"]["success"]
+            trace = [e for e in events if e["type"] in {
+                "approach_stop", "route", "grasp_choice", "wrist_depth_lift", "transfer_result",
+            }]
+            assert ctx.recovery.stop_reason == "placement_unverified", (
+                json.dumps(trace), ctx.current_gripper_ratio, ctx.actions, ctx.current_ee_pos
+            )
+            assert ctx.current_gripper_ratio < 0.15 and ctx.actions <= 40
+            assert any(e.get("type") == "act_result" and e["phase"] == "release" for e in events)
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
 @pytest.mark.parametrize("task", [
     "libero_object/1", "libero_object/4", "libero_object/2", "libero_object/3",
     "libero_90/27", "libero_spatial/0", "libero_spatial/1", "libero_spatial/2", "libero_object/5",
@@ -920,7 +993,11 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 messages, schemas = driver._selection_context(
                     ctx, instruction, driver._assisted_history(ctx.messages, ctx, 1), tools
                 )
-                images = driver.request_profile(messages, schemas, 0)["views"]
+                profile = driver.request_profile(messages, schemas, 0)
+                images = profile["views"]
+                z = profile["height_reference"]["robot0"]
+                assert abs(z["ee_z_world_m"] - ctx.current_ee_pos[2]) < 0.0001
+                assert abs(z["ee_z_above_floor_m"] + ctx.current_floor_z - ctx.current_ee_pos[2]) < 0.0001
                 if ctx.turns == 0:
                     assert images == ["agentview"]
                 elif ctx.turns == 1 or ctx.recovery.events["occlusion_survey"]:
@@ -1013,6 +1090,14 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                 assert request["source"] in ctx.context_pixels, (
                     request, [e for e in events if e["type"] == "front_context"]
                 )
+                # Initial joint jitter can put the pinch point just above or
+                # just below the upper rim. Compare the sign to the live sample.
+                for tag in (request["source"], request["alternative"]):
+                    reading = next(e for e in events if e["type"] == "depth_result"
+                                   and e["camera"] == "birdview" and e["region"] == ctx.visual_regions[tag])
+                    delta = ctx.current_ee_pos[2] - reading["closest_3d"][2]
+                    reported = ctx.measured_candidates[tag]["ee_z_above_top_m"]
+                    assert reported == pytest.approx(delta, abs=0.00011)
                 assert not ctx.visibility and ctx.recovery.depth_left >= 11
                 if retry:
                     attempt = {

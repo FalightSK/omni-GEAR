@@ -1,6 +1,6 @@
 # omni-GEAR handoff | 18 December 2026
 
-Start with the [progress tracker](plan.md#progress-tracker), [verification report](verification-19e.md) and [test protocol](testing.md#step-19e-preregistration). Contract v1.5 remains in force. The [original 22-episode ledger](evidence/luna/episodes.csv) covers Luna only. Full local transcripts and replay inputs stay under ignored `outputs/`.
+Start with the [progress tracker](plan.md#progress-tracker), [verification report](verification-19e.md) and [test protocol](testing.md#step-19f-preregistration). Contract v1.5 remains in force. The [original 22-episode ledger](evidence/luna/episodes.csv) covers Luna only. Full local transcripts and replay inputs stay under ignored `outputs/`.
 
 ## Resume point
 

@@ -231,6 +231,27 @@ export PYTHONPATH=src MUJOCO_GL=egl LIBERO_CONFIG_PATH=~/.libero MESA_D3D12_DEFA
   --max-model-actions 40 --max-wall-seconds 180 --depth-images --out-root outputs/gate19e_01
 ```
 
+### Step 19F preregistration
+
+Commit `58daf36` reserved the index `libero_spatial/4` before viewing its instruction, scene or results. The [protocol](evidence/19f/protocol.json) has SHA-256 `933773be7c88a4c10f78f9765b206bccae125537d24a6ebc3c8f0dbdb59ace4f` with LF endings. Check the [source and prompt hashes](evidence/19f/fingerprints.json) before running. The holdout is a new task in a familiar suite. Run it first, stop at the first Luna failure, then use SOL once on the failed state or on the first holdout state after a clean 12/12.
+
+Use the environment exports above with a fresh output directory. Paid runs require approval.
+
+```bash
+~/miniconda3/envs/libero/bin/python -m cli.main bench --env libero \
+  --tasks libero_spatial/4,libero_spatial/0,libero_object/1,libero_90/27 \
+  --require-streak --verify-sol --legs 3 --model gpt-6-luna --policy assisted --seed 0 --init-state-index 0 \
+  --max-model-actions 40 --max-wall-seconds 180 --depth-images --out-root outputs/gate19f_01
+```
+
+On the exposed cookie-box task a scripted alternative transfers the upper bowl. Require a visible support cue, two agreeing depth measurements, a release and an unsatisfied native goal. The three alternate instructions exercise motion without contributing to the benchmark. One preliminary assertion assumed the hand was always below the highest surface. A reading of +0.7 mm in state 1 showed why the test must check the actual signed difference.
+
+## Operating surface calibration
+
+`test_libero_multitask_zero_shot_readiness` checks the tabletop, floor and kitchen configurations. Compare the world Z of the pinch center minus `ee_z_above_floor_m` to an independent depth reading on a bare patch before and after motion. Tolerance is 2 mm. The initial floor test failed at a world Z of 0.270843 m. Feedback reported 0.3058 m of height but depth measured the surface at −0.000001 m. The fixed floor plane replaces the object placement offset. All three scenes then passed.
+
+The assisted transfer tests verify the height in the actual preparation, selection and refreshed prompts, with the same token cap. T701-HT tests read both arms from the model-facing observation and compare heights with the calibrated tabletop. Missing readings are omitted and current zero or negative values are preserved.
+
 ## Two-arm sensor baseline
 
 Run this from the repository root in WSL2 with the installed T701-HT assets.

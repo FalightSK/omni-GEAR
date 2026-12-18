@@ -7,11 +7,17 @@ import json
 def request_profile(messages, schemas, reserve):
     """Describe the actual shortened request without copying prompt text or image data."""
     views = []
+    height_reference = {}
     for message in messages:
         parts = message.get("content")
         if not isinstance(parts, list):
             continue
         for i, part in enumerate(parts):
+            if part.get("type") == "text" and part.get("text", "").startswith("Current pinch center "):
+                try:
+                    height_reference = json.loads(part["text"].partition("\n")[2])
+                except ValueError:
+                    pass
             if part.get("type") != "image_url":
                 continue
             label = parts[i-1].get("text", "") if i else ""
@@ -26,6 +32,7 @@ def request_profile(messages, schemas, reserve):
         "prompt_sha256": hashlib.sha256(messages[0]["content"].encode()).hexdigest(),
         "tools": [t["function"]["name"] for t in schemas],
         "views": views, "reserve": reserve,
+        **({"height_reference": height_reference} if height_reference else {}),
     }
 
 
@@ -63,6 +70,7 @@ def selection_audit(events, success, cameras=(), review=None):
                     "turn": e["turn"], "step": step,
                     "source": args.get("source"), "destination": args.get("destination"),
                     "cue": args.get("cue"), "alternative": args.get("alternative"),
+                    "support_cue": args.get("support_cue"),
                     "contrast": args.get("contrast"), "uncertain": args.get("uncertain"),
                     "candidates": prepared.get("current_candidates", {}),
                     "visibility": prepared.get("visibility", {}),

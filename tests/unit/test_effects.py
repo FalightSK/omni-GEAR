@@ -188,6 +188,11 @@ def test_low_texture_background_requires_metric_evidence_of_lift():
         assert not check.check_lift_depth(before, contrary, 0.52)
         assert not check.carry_supported
     check = wrist_lift(wrist_frame(10))
+    assert check.can_resample_lift(0.61, after)
+    for ratio, surface in ((0.50, after), (0.69, after), (0.61, dict(after, center_on_robot=True)),
+                           (0.61, dict(after, camera="left_eye_in_hand")), (0.61, reading(0.18, 3))):
+        assert not check.can_resample_lift(ratio, surface)
+    assert not check.carry_supported
     assert not check.check_lift_depth(before, after, 0.8)
     assert not check.check_lift_depth(before, after, 0.39)
     assert not check.check_lift_depth(before, reading(0.28, 3), 0.61)

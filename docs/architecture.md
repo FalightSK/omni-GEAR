@@ -6,6 +6,8 @@ The model infers the requested object's identity from the instruction and camera
 
 For one arm, preparation uses a front view. Selection uses an overhead map paired with labeled crops. The driver can add a wrist close-up, check front projections against depth or clear an obstructed view once. Moving the camera expires the previous letters. A narrow neck between silhouettes can split a region into two candidates. Their depth windows stay on opposite sides of the boundary. A change in window size must preserve the original aim.
 
+The driver carries the [operating height](control-contract.md#operating-height) into compact requests with the live images. On a raised support it can compare two centered windows and show magnified context below the source. Depth agreement identifies a shape. The model must still verify the requested support from the image. A blocked selection gets a bounded review. Repeating an unsupported choice stops the episode.
+
 The driver verifies lift through wrist appearance or paired depth readings. A settling rim grasp can consume one additional vertical action to check motion. The check counts against both the servo call and the episode. A lost grip stops transport. Shorter carries of low objects require coverage of the projected path. Missing or obstructed samples retain the usual clearance. These are simulation checks and do not certify collision avoidance on hardware.
 
 The LIBERO adapter converts the wrist orientation into the contract's tool frame and normalizes finger separation using the robot's own joint limits. Its [calibration test](testing.md#libero-orientation-calibration) compares commanded world rotations with the physical wrist camera. Reaching the requested wrist pose alone does not end an explicit close command.

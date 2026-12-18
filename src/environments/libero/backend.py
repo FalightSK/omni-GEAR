@@ -118,6 +118,37 @@ def _quat_from_axis_angle(rotvec: np.ndarray) -> np.ndarray:
     return np.concatenate([[np.cos(half)], np.sin(half) * axis])
 
 
+def _work_surface_z(workspace) -> float | None:
+    """Calibrate Z from fixed workcell geometry, independent of movable objects."""
+    arena = getattr(getattr(workspace, "model", None), "mujoco_arena", None)
+    floor = getattr(arena, "floor_body", None)
+    if floor is not None:
+        # The placement initializer can be below the physical support plane.
+        # A horizontal plane has zero thickness. Its position is body-relative.
+        plane = floor.find("./geom[@type='plane']")
+        if plane is None:
+            return None
+        height = 0.0
+        for frame in (floor, plane):
+            if any(frame.get(k) is not None for k in ("quat", "euler", "axisangle", "xyaxes", "zaxis")):
+                return None  # A tilted surface needs a spatial calibration.
+            try:
+                _, _, z = map(float, frame.get("pos", "0 0 0").split())
+            except ValueError:
+                return None
+            height += z
+        return height if math.isfinite(height) else None
+    if getattr(workspace, "floor_offset", None) is not None:
+        return None
+    # Table arenas provide their calibrated surface in world coordinates.
+    for source, key in ((arena, "table_top_abs"), (workspace, "table_offset"),
+                        (arena, "table_offset"), (workspace, "workspace_offset")):
+        value = getattr(source, key, None)
+        if value is not None and len(value) >= 3 and math.isfinite(float(value[2])):
+            return float(value[2])
+    return None
+
+
 def _gripper_ratio(qpos: np.ndarray, max_open: float) -> float:
     """Normalize the separation of the two opposed finger slides.
 
@@ -241,6 +272,7 @@ class LiberoBackend:
                 f"init_state_index {init_state_index} out of range ({len(init_states)} available)"
             )
         self._env.set_init_state(init_states[init_state_index])
+        self._surface_z = _work_surface_z(getattr(self._env, "env", None))
 
         # v1.4 (D-027): SETTLE the scene. LIBERO init states place objects at
         # non-resting poses (verified: the bowl hangs ~7 cm above the table and
@@ -456,11 +488,7 @@ class LiberoBackend:
             }
 
     def _floor_z(self) -> float | None:
-        inner = getattr(self._env, "env", None)
-        offset = getattr(inner, "table_offset", None) or getattr(inner, "workspace_offset", None)
-        if offset is not None and len(offset) >= 3:
-            return float(offset[2])
-        return None
+        return self._surface_z
 
     def _proprio(self) -> dict[str, Any]:
         obs = self._pose_obs()

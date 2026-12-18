@@ -206,6 +206,23 @@ async def test_stationary_transfer_rejections_allow_one_correction_per_frame():
     assert recovery.reject_transfer(48)
 
 
+def test_stack_inspection_needs_new_visual_evidence():
+    args = dict(cue="raised rim", contrast="lower rim")
+    for support in (None, "", 4, "uNSure", "Unknown.", "Raised   rim.", "lower rim"):
+        assert not driver._support_evidence(dict(args, support_cue=support))
+    assert driver._support_evidence(dict(args, support_cue="top surface with knobs below"))
+
+
+@pytest.mark.parametrize("floor", [0, -0.03, 0.9])
+def test_angled_lift_uses_a_single_operating_plane(floor):
+    ctx = context()
+    ctx.current_floor_z = floor
+    ctx.saved_targets = [{"id": "target", "world_xyz": [0, 0, floor + 0.14]}]
+    assert driver._carry_z(ctx, floor + 0.092, floor + 0.14, 0.15, angled=True) == pytest.approx(floor+0.34)
+    assert driver._carry_z(ctx, floor + 0.092, floor + 0.14, 0.15, angled=False) == pytest.approx(floor+0.29)
+    assert driver._carry_z(ctx, floor + 0.29, floor + 0.14, 0.15, angled=True) == pytest.approx(floor+0.44)
+
+
 async def test_failed_source_explains_which_role_is_unsafe_and_never_picks_an_alternative(monkeypatch):
     ctx = context()
     ctx.grasp_plan, ctx.visual_regions = "top", {"X": {}, "Y": {}}
@@ -259,6 +276,18 @@ def test_longer_top_carry_requires_stable_centered_support():
     assert driver._top_carry_step(ctx, {}) == 0.035
     ctx.effect.lift_ratio = ctx.current_gripper_ratio = 0.9
     assert driver._top_carry_step(ctx, {}) == 0.035
+    assert driver._top_carry_step(ctx, {"concave_rim": True}, descent=0.32) == 0.045
+    assert driver._top_carry_step(ctx, {"concave_rim": True}, descent=0.32, lateral=0.04) == 0.035
+    assert driver._top_carry_step(ctx, {"concave_rim": True}, lateral=0.48) == 0.04
+    assert driver._top_carry_step(ctx, {"concave_rim": True}, descent=0.15) == 0.035
+    ctx.current_gripper_ratio = 0.94
+    assert driver._top_carry_step(ctx, {"concave_rim": True}, descent=0.32) == 0.035
+    ctx.action_history = [dict(gripper=1, gripper_ratio=r, outcome="partial") for r in (0.938, 0.941, 0.94)]
+    assert driver._top_carry_step(ctx, {"concave_rim": True}, lateral=0.48) == 0.04
+    ctx.action_history[0]["gripper_ratio"] = 0.91
+    assert driver._top_carry_step(ctx, {"concave_rim": True}, lateral=0.48) == 0.035
+    ctx.action_history[0]["gripper_ratio"], ctx.effect.lift_ratio = 0.94, 0.84
+    assert driver._top_carry_step(ctx, {"concave_rim": True}, lateral=0.48) == 0.035
 
 
 def test_grasp_scoring_uses_width_clearance_and_jaw_travel():

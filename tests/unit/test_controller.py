@@ -115,6 +115,31 @@ def test_unknown_field_rejected(bundle):
     assert "unknown field" in exc.value.reason
 
 
+def test_operating_z_uses_fixed_support_not_object_initialization_offset():
+    from types import SimpleNamespace
+    from xml.etree import ElementTree
+
+    import numpy as np
+
+    from environments.libero.backend import _work_surface_z
+
+    arena = SimpleNamespace()
+    env = SimpleNamespace(model=SimpleNamespace(mujoco_arena=arena), workspace_offset=(0, 0, -0.035))
+    arena.table_top_abs = np.array([0, 0, 0.91])
+    assert _work_surface_z(env) == 0.91
+    del arena.table_top_abs
+    env.floor_offset = env.workspace_offset
+    assert _work_surface_z(env) is None
+    arena.floor_body = ElementTree.fromstring(
+        '<body pos="0 0 0.09"><geom type="plane" pos="0 0 -0.01"/></body>'
+    )
+    assert _work_surface_z(env) == pytest.approx(0.08)
+    arena.floor_body.set("pos", "0 0 0.01")
+    assert _work_surface_z(env) == 0
+    arena.floor_body.set("euler", "1 0 0")
+    assert _work_surface_z(env) is None
+
+
 def test_explicit_gripper_goal_must_converge_even_when_wrist_is_stationary():
     from environments.libero.backend import _gripper_reached
 
