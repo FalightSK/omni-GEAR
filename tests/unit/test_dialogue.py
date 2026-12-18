@@ -91,3 +91,24 @@ def test_only_requested_relations_and_revised_approaches_can_change_the_plan(ctx
     ctx.adaptive.slope = "C"
     with pytest.raises(Interrupted, match="incline"):
         expand(ctx, {**choice, "grasp": "side", "inclined": True})
+
+
+@pytest.mark.parametrize("support", ["surface", "container", "incline"])
+def test_lateral_survey_is_independent_of_support_prior(ctx, support):
+    from driver.program import inspection
+
+    ctx.holding_likely = False
+    ctx.grasp_plan = ""
+    ctx.actions = 0
+    ctx.grounding.limits.pop("y")
+    ctx.adaptive.menu.clear()
+    setup = inspection(ctx, {"frame": 2, "grasp": "side", "support": support})
+    assert setup["grasp"] == "side" and not setup["inclined"] and not ctx.requires_container
+    ctx.grasp_plan = "side"
+    args = {"frame": 2, "source": "A", "destination": "B"}
+    with pytest.raises(Interrupted, match="Confirm"):
+        expand(ctx, args)
+    updated = expand(ctx, {**args, "support": support})
+    assert updated["inclined"] == (support == "incline")
+    assert ctx.requires_container == (support == "container")
+    assert "support" not in updated

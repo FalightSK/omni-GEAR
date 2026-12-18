@@ -68,3 +68,6 @@ episode,step,model,task,init_state_index,native_success,release_actions,model_ac
 67,30,gpt-6-luna,t701_sort_pads,0,true,1,37,740,environment_ended,6.914,1443.5,4.83,1347,2161362,30/dev30_sort/bench_summary.json,1
 68,30,gpt-6-luna,libero_90/27,0,true,0,37,369,environment_ended,30.487,2239.57,567.19,5265,2166627,30/dev30_wine/bench_summary.json,1
 69,30,gpt-6-luna,libero_object/1,0,false,0,7,70,unresolved_selection,11.704,2259.64,446.72,5290,2171917,30/dev30_cheese/bench_summary.json,1
+70,30d,gpt-6-luna,libero_spatial/0,0,true,1,21,209,environment_ended,40.991,8535.17,1043.84,2633,2174550,30d/dev30d_bowl/bench_summary.json,1
+71,30d,gpt-6-luna,libero_object/1,0,true,1,28,280,environment_ended,20.611,1867.32,444.4,5137,2179687,30d/dev30d_cheese/bench_summary.json,1
+72,30d,gpt-6-luna,libero_90/27,0,false,0,3,30,unresolved_selection,10.276,2457.54,583.74,5153,2184840,30d/dev30d_wine/bench_summary.json,1

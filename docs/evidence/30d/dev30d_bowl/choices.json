@@ -1,0 +1,46 @@
+{
+  "revision": "c2cd0910ec86d908fdcee59e0c41be4961a788e6",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 0,
+      "actions_sha256": "9e13b1cdd775cbdb93852b57eea32be719bbc59cf998caf583dae4935714159e",
+      "verified_images": 88,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"grasp\":\"top\",\"support\":\"surface\",\"between\":true,\"detail\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 729,
+            "completion_tokens": 34,
+            "total_tokens": 763
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"E between A and H\",\"destination\":\"H\",\"alternative\":\"D\",\"cue\":\"The black Akita bowl is the dark textured bowl at E, between the white ramekin A and the plate H.\",\"contrast\":\"D is another dark textured bowl to the upper right, beyond the plate rather than between A and H.\",\"support_cue\":\"The bowl rests directly on the tabletop.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1774,
+            "completion_tokens": 96,
+            "total_tokens": 1870
+          }
+        }
+      ]
+    }
+  ]
+}

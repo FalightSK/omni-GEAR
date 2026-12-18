@@ -139,6 +139,9 @@ def inspection(ctx, args):
     if ctx.holding_likely or ctx.actions or ctx.grasp_plan:
         raise Interrupted("Initial inspection already complete. Use observe or a direct action.")
     ctx.requires_between = args.get("between", False)
-    ctx.requires_container = args["support"] == "container"
-    return {"grasp": args["grasp"], "inclined": args["support"] == "incline",
+    # A lateral approach needs a clear overhead view of the top and the side.
+    # The receiving shape is identified after this survey, before contact.
+    lateral = args["grasp"] == "side"
+    ctx.requires_container = not lateral and args["support"] == "container"
+    return {"grasp": args["grasp"], "inclined": not lateral and args["support"] == "incline",
             "inspect_thin": args.get("detail", False)}

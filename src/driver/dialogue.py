@@ -63,7 +63,11 @@ def expand(ctx, args):
         allowed = {"frame", "source", "destination", "cue", "alternative", "contrast", "support_cue"}
         if state.alternatives:
             allowed.add("grasp")
-        if state.slope:
+        if ctx.grasp_plan == "side":
+            allowed.add("support")
+            if fields.get("support") not in ("surface", "container", "incline"):
+                raise Interrupted("Confirm the receiving surface from the lateral survey.")
+        elif state.slope:
             allowed.add("inclined")
             if fields["destination"] != state.slope and fields.get("inclined"):
                 raise Interrupted("An incline decision applies only to the measured destination")
@@ -74,10 +78,14 @@ def expand(ctx, args):
             if not isinstance(relation, str) or relation not in state.relations:
                 raise Interrupted("Please check source relation. Choose a listed middle and endpoints.")
             fields["source"], fields["between"] = state.relations[relation]
-        if state.alternatives and (not isinstance(fields["source"], str)
-                                   or fields.get("grasp") not in state.alternatives.get(fields["source"], ())
-                                   ):
-            raise Interrupted("Choose an available grasp for the measured source")
+        if state.alternatives:
+            key = fields["source"]
+            if not isinstance(key, str) or fields.get("grasp") not in state.alternatives.get(key, ()):
+                raise Interrupted("Choose an available grasp for the measured source")
+        if ctx.grasp_plan == "side":
+            support = fields.pop("support")
+            fields["inclined"] = support == "incline"
+            ctx.requires_container = support == "container"
         arm, = ctx.grounding.limits
         fields["steps"] = [step("pick", arm, fields.pop("source")),
                            step("place", arm, fields.pop("destination"))]
@@ -201,9 +209,20 @@ def decision(ctx, instruction, messages, schemas):
                 prompt += (" The source must lie between the two named landmarks. "
                            "Find the landmark letters in the images. Select the complete spatial relation "
                            "whose endpoints are these landmarks. The first letter is the object to pick.")
-            if ctx.requires_container:
+            if ctx.grasp_plan == "side":
+                fields["support"] = {"type": "string", "enum": ["surface", "container", "incline"]}
+                required.append("support")
+                measured = {k: v["shape"] for k, v in ctx.measured_candidates.items()
+                            if v["shape"] not in ("occluded", "flat")}
+                prompt += (f" The lateral survey measured these shapes: {measured}. "
+                           "Use the measured heights to identify an upright source. Choose the support "
+                           "again using this survey. A sloped resting surface is incline. A container "
+                           "must surround the item with a raised rim. Otherwise select surface.")
+                if state.slope:
+                    prompt += f" The destination at {state.slope} has a measured slope."
+            elif ctx.requires_container:
                 prompt += " Choose a container with a raised rim as the destination."
-            if state.slope:
+            if state.slope and ctx.grasp_plan != "side":
                 fields["inclined"] = {"type": "boolean", "description": "Confirm the sloped support"}
                 prompt += f" Confirm inclined=true only if the measured slope at {state.slope} is the goal."
             if ctx.context_pixels:

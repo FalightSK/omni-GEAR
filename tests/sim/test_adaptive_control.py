@@ -129,7 +129,9 @@ def test_libero_plan(tmp_path, monkeypatch, task, state):
                                                  "container" if "object" in task else "surface"),
                                      "between": bool(move.get("between"))}
         assert i == 1
-        return "manipulate", {"frame": _frame(messages), **_selection(move)}
+        support = {"support": "incline" if move.get("inclined") else "surface"} if (
+            old["grasp"] == "side") else {}
+        return "manipulate", {"frame": _frame(messages), **_selection(move), **support}
 
     run, events, native = run_offline(monkeypatch, tmp_path / "plan", "libero", task, state, script, turns=2)
     assert run["native_success"] and native["success"], events[-2:]
@@ -215,3 +217,25 @@ def test_libero_reconsider_impossible_relation(tmp_path, monkeypatch):
     assert run["native_success"]
     assert [e["actions"] for e in events if e["type"] == "adaptive_event"][:2] == [0, 0]
     assert all(e["turn"] == 3 for e in events if e["type"] == "act_result")
+
+
+def test_libero_support_correction_after_lateral_survey(tmp_path, monkeypatch):
+    """Reproduce the first erroneous support hypothesis and revise it from live geometry."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence/30d/dev30d_wine"
+    decision = json.loads((root / "choices.json").read_bytes())["records"][0]["turns"][0]
+    prior = json.loads(decision["tool_calls"][0]["arguments"])
+    assert prior["grasp"] == "side" and prior["support"] == "container"
+
+    def script(i, messages, tools):
+        if not i:
+            return "inspect_scene", prior
+        assert i == 1
+        assert "'G': 'tall'" in messages[0]["content"] and "'H': 'inclined surface'" in messages[0]["content"]
+        return "manipulate", {"frame": _frame(messages), "source": "G", "destination": "H",
+                              "support": "incline"}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "slope", "libero",
+                                      "libero_90/27", 0, script, turns=2)
+    assert native["success"] and run["native_success"], events[-2:]

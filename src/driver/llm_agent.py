@@ -3634,6 +3634,9 @@ async def _execute_program(ctx, call_id, args):
         if ctx.grasp_plan not in ("top", "side"):
             raise adaptive.Interrupted("Use inspect_scene first to measure potential contacts")
         link, = plan.links
+        if ctx.grasp_plan == "side" and ctx.requires_container and not ctx.visibility:
+            # A late rim choice still requires front correspondence before a grasp.
+            await _verify_front(ctx, ctx.candidate_centers, priority=link.source)
         return await _execute_contact(ctx, call_id, {
             **args, "source": link.source, "destination": link.support,
         })

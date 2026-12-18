@@ -46,7 +46,7 @@ The [fixed commands](evidence/29/nominal-commands.json) passed the original thre
 
 With scripted model replies and the real simulator, the [three loaded-hand revisions](evidence/30/scripted-recovery.json) passed in 37, 35 and 37 actions. Each used all 24 depth reads. In the first development run the stand-in incorrectly reused old labels on the third scene. The crossed proposal stopped at action 20. The revised test uses the actual labels in the second image. The two-arm controller received no timing, layout or identity fields.
 
-The [LIBERO exercise](evidence/30/scripted-reselection.json) replayed the unsuccessful bowl choice at the selection stage. Zero actions preceded the corrected pair. Both sets use supplied decisions. A new live run is required to evaluate Luna?s decisions.
+The [LIBERO exercise](evidence/30/scripted-reselection.json) replayed the unsuccessful bowl choice at the selection stage. Zero actions preceded the corrected pair. Both sets use supplied decisions. A new live run is required to evaluate Luna's decisions.
 
 
 ## Live decisions after interruption
@@ -65,3 +65,16 @@ Revision `b8d2046`, Luna, same state-zero limits. **4/6** at 21,432 tokens. All 
 ![Luna revises both placement targets when a pad shifts](evidence/30/moving-pad.gif)
 
 The clip is sampled at five actions per second. The moving pad appears in the overhead panel. This is a single development episode.
+
+
+## One decision per measurement
+
+Revision `c2cd091` exposed explicit spatial relations only when requested. A chosen grasp could change only after a measurement ruled it out. Repeating the three known LIBERO cases at state 0 produced **2/3** for 12,923 tokens. [All eight replies](evidence/30d/reproduction.json) reproduced all 52 accepted actions and the same stop reasons. Strict command replays passed 3/3.
+
+| Task and receipt | Calls | Actions | Tokens | Outcome |
+|---|---:|---:|---:|---|
+| [Bowl Pickup](evidence/30d/dev30d_bowl/bench_summary.json) | 2 | 21 | 2,633 | Chose E between A and H and placed it on H. Native success. |
+| [Cream Cheese to Basket](evidence/30d/dev30d_cheese/bench_summary.json) | 3 | 28 | 5,137 | Requested another comparison. Native success after placing F on E. |
+| [Wine to Rack](evidence/30d/dev30d_wine/bench_summary.json) | 3 | 3 | 5,153 | Chose a container survey. A tall candidate had conflicting depth. Both proposed sources failed front correspondence. Stopped before contact. |
+
+The initial support guess had determined how an empty hand moved to reveal the source. It also restricted destination verification to containers. The revised side approach first clears the overhead view laterally. The model then identifies the receiving surface using the measured shapes. A late container choice still requires front correspondence and a measured rim. The failure remains in the ledger.
