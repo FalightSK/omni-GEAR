@@ -15,6 +15,31 @@ class Recovery:
     failures: list = field(default_factory=list)
     events: Counter = field(default_factory=Counter)
 
+    last_probe_step: int | None = None
+    unchanged_queries: set = field(default_factory=set)
+    refresh_used: bool = False
+    stop_reason: str | None = None
+    transfer_cost: int = 0
+
+    def fits(self, grasp, container):
+        # Lower end of observed successful transfers, after the survey.
+        minimum = (25 if container else 32) if grasp == "side" else (31 if container else 25)
+        return self.remaining is None or self.remaining >= max(minimum, self.transfer_cost)
+
+    def duplicate(self, step, name, args):
+        if step != self.last_probe_step:
+            self.unchanged_queries.clear()
+            self.last_probe_step = step
+        if name not in ("observe", "read_depth", "status"):
+            return False
+        region = args.get("region") or {}
+        key = (name, str(args.get("camera")), str(args.get("candidate")),
+               tuple(sorted((k, str(v)) for k, v in region.items())) if isinstance(region, dict) else ())
+        if key in self.unchanged_queries:
+            return True
+        self.unchanged_queries.add(key)
+        return False
+
     def update(self, budgets):
         for key, name in (("model_actions", "remaining"), ("depth_queries", "depth_left")):
             item = budgets.get(key) or {}

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from cli.envfile import load_env_file
+from driver.evaluation import selection_audit
 from environments.registry import load_episode
 from recording.artifacts import RESULT_SCHEMA_VERSION, RecordingSink, write_json_atomic
 from recording.events import EventEmitter
@@ -190,6 +191,7 @@ def _drive_leg(args: argparse.Namespace, out_dir: Path) -> dict:
                 api_key=api_key,
                 task_instruction=args.instruction or None,
                 policy=args.policy,
+                episode_tokens=getattr(args, "episode_tokens", None),
                 transcript_path=str(out_dir / "transcript.json"),
             )
         )
@@ -301,6 +303,19 @@ def cmd_bench(args: argparse.Namespace) -> int:
         or len(set(task_list)) != len(task_list)
     ):
         raise SystemExit("--require-streak needs unique local tasks, positive legs and no references")
+    if args.verify_sol:
+        if (
+            not args.require_streak or args.env != "libero" or args.model != "gpt-6-luna"
+            or args.legs != 3 or len(task_list) != 4 or tuple(task_list[1:]) != LIBERO_THREE_SCENES
+            or args.instruction or args.seed != 0 or args.init_state_index != 0
+            or args.policy != "assisted" or not args.depth_images
+            or args.max_model_actions != 40 or args.max_wall_seconds != 180
+            or int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000")) != 75000
+            or int(os.environ.get("PAI_LLM_IMAGE_WINDOW", "1")) != 1
+            or os.environ.get("PAI_LLM_PROVIDER_PREFIX")
+        ):
+            raise SystemExit("--verify-sol requires the frozen four-task Luna protocol in docs/testing.md")
+        args.episode_tokens = 75000
     out_root.mkdir(parents=True)
 
     legs = []
@@ -334,14 +349,14 @@ def cmd_bench(args: argparse.Namespace) -> int:
             acts = budgets.get("model_actions", {}).get("used")
             native = budgets.get("native_steps", {}).get("used")
             wall = budgets.get("wall_seconds", {}).get("elapsed")
+            identity = result.get("identity") or {}
+            identity_ok = (
+                identity.get("task") == task_name
+                and identity.get("init_state_index") == args_for_leg.init_state_index
+                and identity.get("seed") == args.seed
+            )
             if args.require_streak:
-                identity = result.get("identity") or {}
-                success = (
-                    result.get("success") is True
-                    and identity.get("task") == task_name
-                    and identity.get("init_state_index") == args_for_leg.init_state_index
-                    and identity.get("seed") == args.seed
-                )
+                success = result.get("success") is True and identity_ok
             else:
                 success = bool(result.get("success", summary.get("success", False)))
             legs.append(
@@ -362,6 +377,10 @@ def cmd_bench(args: argparse.Namespace) -> int:
                     "total_tokens": metrics.get("total_tokens", summary.get("total_tokens")),
                     "mean_vlm_ms": metrics.get("mean_vlm_ms", summary.get("mean_vlm_ms")),
                     "mean_sim_ms": telemetry.get("mean_sim_ms"),
+                    "identity_ok": identity_ok,
+                    "model_used": metrics.get("model"),
+                    "prompt_sha256": metrics.get("system_prompt_sha256"),
+                    "selection": metrics.get("selection"),
                     "phase_actions": metrics.get("phase_actions"),
                     "phase_turns": metrics.get("phase_turns"),
                     "phase_tokens": metrics.get("phase_tokens"),
@@ -387,7 +406,8 @@ def cmd_bench(args: argparse.Namespace) -> int:
             "model": args.model or os.environ.get("PAI_LLM_MODEL"),
             "max_model_actions": args.max_model_actions,
             "max_wall_seconds": args.max_wall_seconds,
-            "episode_tokens": int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000")),
+            "episode_tokens": getattr(args, "episode_tokens", None)
+            or int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000")),
             "seed": args.seed,
             "init_state_index": args.init_state_index,
         },
@@ -397,8 +417,38 @@ def cmd_bench(args: argparse.Namespace) -> int:
         aggregate["streak_passed"] = aggregate["successes"] == len(task_list) * args.legs
     write_json_atomic(out_root / "bench_summary.json", aggregate)
 
+    if args.verify_sol:
+        aggregate["sol_check"] = _verify_sol(args, aggregate, out_root)
+        write_json_atomic(out_root / "bench_summary.json", aggregate)
     print(json.dumps({k: v for k, v in aggregate.items() if k != "legs_detail"}, indent=2))
     return 0 if aggregate.get("streak_passed", True) else 1
+
+
+def _verify_sol(args, aggregate, root):
+    """One separate check. Never feed SOL outcomes back into Luna's native streak."""
+    legs = aggregate["legs_detail"]
+    for leg in legs:
+        reason = leg.get("stop_reason") or ""
+        if (not leg["identity_ok"] or leg["model_used"] != "gpt-6-luna"
+                or not leg["total_tokens"] or leg["total_tokens"] > 75000
+                or reason.startswith(("chat_http_", "episode_failed", "token_usage_unavailable"))):
+            return {"skipped": "unverified Luna run or infrastructure failure"}
+    passed = aggregate["streak_passed"]
+    target = legs[0] if passed else legs[-1]
+    check = argparse.Namespace(**vars(args))
+    check.tasks = None
+    check.task = target["task"]
+    check.init_state_index = target["init_state_index"]
+    check.model, check.episode_tokens, check.legs = "gpt-6.1-sol", 150000, 1
+    check.out_root = str(root / "sol")
+    check.verify_sol = False
+    cmd_bench(check)
+    report = json.loads((root / "sol" / "bench_summary.json").read_text(encoding="utf-8"))
+    return {
+        "trigger": "luna_12_of_12" if passed else "luna_failure",
+        "report": "sol/bench_summary.json",
+        "leg": report["legs_detail"][0],
+    }
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -551,6 +601,19 @@ def cmd_summarize(args: argparse.Namespace) -> int:
         with decisions.open("r", encoding="utf-8") as f:
             n_events = sum(1 for line in f if line.strip())
 
+    transcript = out_dir / "transcript.json"
+    audit = None
+    if transcript.exists():
+        review = None
+        if getattr(args, "review", None):
+            reviews = json.loads(Path(args.review).read_text(encoding="utf-8"))
+            review = reviews[f"{out_dir.parent.name}/{out_dir.name}"]
+        handshake = out_dir / "handshake.json"
+        meta = json.loads(handshake.read_text(encoding="utf-8")) if handshake.exists() else {}
+        audit = selection_audit(
+            json.loads(transcript.read_text(encoding="utf-8")), result.get("success"),
+            meta.get("observation_profile", {}).get("cameras", []), review,
+        )
     obs_dir = out_dir / "observations"
     n_obs = len(list(obs_dir.iterdir())) if obs_dir.is_dir() else 0
 
@@ -564,6 +627,7 @@ def cmd_summarize(args: argparse.Namespace) -> int:
             "counts": result.get("counts"),
             "events": n_events,
             "observations_saved": n_obs,
+            "selection": audit,
             "artifacts": result.get("artifacts"),
         },
         indent=2,
@@ -651,6 +715,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench.add_argument("--out-root", required=True, help="parent dir; legs land in leg_01..leg_N")
     p_bench.add_argument("--require-streak", action="store_true",
                          help="Advance initial states and stop on the first unconfirmed native success")
+    p_bench.add_argument("--verify-sol", action="store_true",
+                         help="Run one separate SOL episode after Luna passes 12/12 or fails a state")
     p_bench.add_argument("--legs", type=int, default=3)
     p_bench.add_argument("--seed", type=int, default=0)
     p_bench.add_argument("--init-state-index", type=int, default=0)
@@ -722,6 +788,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_sum = sub.add_parser("summarize", help="print an episode summary")
     p_sum.add_argument("out_dir")
+    p_sum.add_argument("--review", help="Offline reviewed pairs keyed by campaign/leg")
     p_sum.set_defaults(func=cmd_summarize)
 
     p_doc = sub.add_parser("doctor", help="preflight check for an environment/task")

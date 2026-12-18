@@ -140,3 +140,59 @@ def test_streak_requires_native_results_in_order(monkeypatch, tmp_path):
         report = json.loads((root / "bench_summary.json").read_text())
         assert report["streak_passed"] == (not fail)
         assert report["required_per_task"] == 3
+
+
+def test_review_is_offline_and_costs_split_at_selection():
+    from driver.evaluation import selection_audit
+
+    events = [
+        {"type": "act_result", "phase": "motion"},
+        {"type": "assistant", "turn": 1, "usage": {"total_tokens": 5}, "tool_calls": [
+            {"name": "transfer", "arguments": json.dumps({"source": "C", "destination": "A"})}
+        ]},
+        {"type": "act_result", "phase": "release"},
+        {"type": "assistant", "turn": 2, "usage": {"total_tokens": 7}},
+    ]
+    assert selection_audit(events, False)["selection_review"] == "unknown"
+    audit = selection_audit(events, False, review={"pair": ["C", "A"], "assessment": "wrong_source"})
+    assert audit["selection_review"] == "wrong_source"
+    assert audit["tokens_through_request"] == 5 and audit["tokens_after_request"] == 7
+    assert audit["actions_before_request"] == audit["actions_from_request"] == audit["release_actions"] == 1
+
+
+@pytest.mark.parametrize("failure", [None, 5, 12, 1])
+def test_conditional_sol_is_separate_and_only_once(tmp_path, monkeypatch, failure):
+    seen = []
+
+    def run(args, out):
+        seen.append((args.model, args.task, args.init_state_index, args.episode_tokens))
+        out.mkdir()
+        identity = {"task": args.task, "init_state_index": args.init_state_index, "seed": args.seed}
+        native = {"success": len(seen) != failure, "identity": identity}
+        (out / "result.json").write_text(json.dumps(native))
+        tokens = 0 if failure == 1 else 4000
+        (out / "driver_metrics.json").write_text(json.dumps({"total_tokens": tokens, "model": args.model}))
+        return native
+
+    monkeypatch.setattr(main, "_drive_leg", run)
+    monkeypatch.setenv("PAI_LLM_EPISODE_TOKENS", "75000")
+    monkeypatch.setenv("PAI_LLM_IMAGE_WINDOW", "1")
+    monkeypatch.delenv("PAI_LLM_PROVIDER_PREFIX", raising=False)
+    root = tmp_path / "gate"
+    args = main.build_parser().parse_args([
+        "bench", "--out-root", str(root), "--env", "libero", "--depth-images", "--model", "gpt-6-luna",
+        "--tasks", ",".join(["holdout", *main.LIBERO_THREE_SCENES]), "--require-streak", "--verify-sol",
+        "--max-model-actions", "40", "--max-wall-seconds", "180",
+    ])
+    assert main.cmd_bench(args) == int(failure is not None)
+    report = json.loads((root / "bench_summary.json").read_text())
+    assert report["streak_passed"] is (failure is None)
+    assert len(report["legs_detail"]) == (failure or 12)
+    if failure == 1:
+        assert len(seen) == 1 and "skipped" in report["sol_check"]
+        return
+    assert len(seen) == (failure or 12) + 1
+    assert all(r[0] == "gpt-6-luna" and r[3] == 75000 for r in seen[:-1])
+    target = seen[-2] if failure else seen[0]
+    assert seen[-1] == ("gpt-6.1-sol", target[1], target[2], 150000)
+    assert report["sol_check"]["leg"]["success"]

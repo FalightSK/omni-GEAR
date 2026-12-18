@@ -281,6 +281,8 @@ async def test_preparation_stops_shape_mismatch_before_actuation():
 def test_preview_requires_similar_thickness_and_unique_fresh_region():
     points = {"A": ([1, 0, 0], .02), "B": ([0, 0, 0], .04)}
     assert driver._thin_preview(points, [0, 0, 0]) is None
+    same_width = {k: {"window_px": 9, "shape": "low"} for k in "AB"}
+    assert driver._thin_preview({"A": points["A"]}, [0, 0, 0], same_width) == "A"
     points["C"] = ([.2, 0, 0], .021)
     assert driver._thin_preview(points, [0, 0, 0]) == "C"
     box = dict(x0=1, x1=9, y0=0, y1=8)

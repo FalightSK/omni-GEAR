@@ -6,7 +6,7 @@ Start with the [Step 19A plan](plan.md#step-19a-unseen-task-failure-analysis), [
 
 - Sample streaks passed on separate revisions. The native wine predicate can terminate before release.
 - Holdouts `libero_object/4`, `libero_object/2` and `libero_object/3` are now exposed. Exclude them from fresh holdout selection.
-- Next, audit the four Luna first-exposure cases and the SOL baseline offline. Keep the motion policy fixed. See Step 19A for the proposed gates and optional paired comparison.
+- Step 19A reconciled five historical selections, added same-step depth checks, bounded inspection and recovery, and implemented [conditional SOL verification](testing.md#conditional-sol-verification).
 - SOL passed one exposed BBQ state with a 512-pixel front view. The original Luna runs used 256. The effects of model and camera remain unresolved.
-- One of 24 paid episodes remains. Preserve it until a complete campaign is approved. Check the image reserve before setting the token ceiling. The 75,000-token guard blocked SOL before inference.
+- Approved ceiling of 36 episodes including 23 prior. The frozen campaign allows 12 Luna episodes and one conditional SOL check with at most 1,050,000 additional tokens.
 - After a clean 12/12, create a new simulated T701 task. Existing T701 pick-and-place checks are baseline evidence only.

@@ -1,6 +1,6 @@
 # Active Execution Plan — GPT-GEAR Reset, Zero-Shot Core, and Real-Time Simulation
 
-**Next action** Run the [Step 19A offline audit](#step-19a-unseen-task-failure-analysis) before changing selection or motion. [Luna report](rollout-report.md) and [SOL baseline](#sol-baseline-before-step-19a-implementation) cover different camera profiles. One paid episode remains. No live campaign is scheduled.
+**Next action** Verify [Step 19A](#step-19a-unseen-task-failure-analysis) on the frozen assisted policy. [Luna report](rollout-report.md) and [SOL baseline](#sol-baseline-before-step-19a-implementation) cover different camera profiles. The authorized campaign is Luna first, then one conditional SOL check. Reserve `libero_object/5` before inspection. It has no archived result, reference or test fixture in the checked inventory. This is within-suite transfer, not a new scene family.
 
 Status: **Approved plan (2026-12-13)** — supersedes the `guided_close` / `guided_release` trajectory (D-040..D-045).  
 This file is the **active progress tracker**; `docs/roadmap.md` is kept as a frozen historical archive.
@@ -32,7 +32,7 @@ This file is the **active progress tracker**; `docs/roadmap.md` is kept as a fro
 | **Step 18** | Luna online smoke | ran, task incomplete | Bowl state 0 (local `outputs/step18_luna/driver_metrics.json`), 17 accepted, 0 rejected actions, 205,477 tokens, 74.589 s, token guard. Offline replay (local `outputs/step18_replay.json`) matched all 17 actions and native failure |
 | **Step 18 follow-up** | [Automatic lift evidence](testing.md#lift-evidence-regression) | offline verified | Ruff clean, 151 unit/e2e, 23 LIBERO and 3 T701 passed. Lift and lateral motion reproduced without new depth or model calls after grasp. Placement remains untested with the change. |
 | **Step 19** | Cost control and consecutive native success | verification | [Attempt 04](evidence/luna/campaign-04.json) achieved 3/3 bowl, 0/1 floor. [Attempt 08](evidence/luna/campaign-08.json) achieved 3/3 wine, 0/1 floor. [Attempt 09](evidence/luna/campaign-09.json) achieved 3/3 cream cheese, 0/1 ketchup. [Attempt 10](evidence/luna/campaign-10.json) achieved 1/2 salad dressing. [Attempt 11](evidence/luna/campaign-11.json) achieved 0/1 BBQ sauce. 22/24 paid episodes used, 1,759,439 reported tokens. Ruff clean, 167 unit/mock and 43 LIBERO sim passed across targeted runs. Up to 24 total. |
-| **Step 19A** | [Unseen-task failure analysis and improvement plan](#step-19a-unseen-task-failure-analysis) | planned | SOL baseline complete on one exposed case. Start with selection evidence and budget checks. Implementation pending. |
+| **Step 19A** | [Unseen-task failure analysis and improvement plan](#step-19a-unseen-task-failure-analysis) | implemented | 19A.1 reconciled five historical selections. 19A.2 validated source coverage on nine exposed states. 19A.3 added cue and rival checks plus one inspection. 19A.4 bounded retries and checked native status. 19A.5 added conditional SOL verification. See [testing](testing.md). |
 | **Step 20** | New reBot T701 task | pending | Begin after all four LIBERO tasks pass three consecutive states each. |
 
 ## Scope & Design Direction
@@ -162,7 +162,7 @@ One assisted GPT-6 Luna smoke used the Step 11 settings on the tabletop bowl tas
 | Can the robot execute a correct selection? | 18/18 scripted placements, including 9/9 on exposed holdouts | Preserve these cases as motion regressions. |
 | Can the model identify the target? | Luna passed 1/4 first-exposure episodes. SOL passed one exposed BBQ state. | Audit which candidates and views actually reached the model. |
 | Did the camera or model cause the improvement? | Camera resolution, model, API and reasoning settings changed together. | Leave attribution open. Use matched inputs for a future comparison. |
-| Should we spend the last episode now? | One attempt cannot establish a streak. | Reserve it for verification. No paid calls during the offline phases. |
+| When should SOL run? | One check can diagnose a failure or verify one passing state. | Trigger once on the first Luna failure or after 12/12. |
 
 #### Evidence from first exposures
 
@@ -205,17 +205,9 @@ Complete one row at a time. Record the outcome and any regression in the tracker
 
 Before any paid call, test the actual first and second request shapes offline with the [prompt reserve calculation](../src/driver/llm_agent.py). Include tools, text, images and completion headroom. Log the estimated reserve separately from billed usage. Five fallback images alone reserve 81,920 tokens for SOL. Do not weaken the guard to make a request fit.
 
-**Default route.** Skip a paid model comparison. Keep Luna and the 512-pixel front view for the next frozen evaluation if the offline gates pass. If model selection becomes a decision, use the optional route below before freezing.
+Luna runs first with 75,000 tokens per episode. Run SOL once with 150,000 tokens on the first failed Luna state, or on holdout state 0 after a clean streak. Infrastructure failures interrupt the campaign. SOL cannot rescue a Luna streak. Both use 512 front and 256 overhead and wrist images. The one diagnostic tests whether SOL can complete that state under its own budget.
 
-**Optional matched comparison.** With separate approval, run both models on the same three exposed BBQ states, once per model per state. Freeze the harness, seed, camera sizes (512 front, 256 overhead and wrist), prompt, tools, image window and identical feasible caps. Record the API and reasoning setting per model. Compare source and destination choices before motion, native success, release, tokens and latency by state. Six runs compare deployed configurations only. They do not isolate camera effects or establish general superiority. Use native successes as the primary comparison. Review wrong-object closures and cost before proposing a switch. A tie leaves Luna as default. Do not include these development runs in acceptance.
-
-| Route from 23 paid episodes used | Additional runs if all pass | Required total episode ceiling | Maximum additional budget at stated caps |
-|---|---:|---:|---:|
-| Luna verification only | 12 | 35 | 900,000 tokens at 75,000 each, subject to preflight |
-| Matched comparison then Luna verification | 6 + 12 | 41 | 1,800,000 tokens at 150,000 for comparison and 75,000 for verification |
-| Matched comparison then SOL verification | 6 + 12 | 41 | 2,700,000 tokens at 150,000 each |
-
-These are planning ceilings, not approvals. The existing authorization is 24 episodes and 6,000,000 tokens. One episode remains. Reported rollout usage is 4,236,241 tokens below the token ceiling. Obtain explicit approval for the selected campaign before launch. Recalculate if the required reserve changes.
+The approved ceiling is 36 paid episodes in total, including 23 prior episodes. This campaign may spend at most 1,050,000 additional tokens. See the [verification command](testing.md#conditional-sol-verification).
 
 #### Frozen acceptance protocol
 

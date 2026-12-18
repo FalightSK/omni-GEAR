@@ -813,14 +813,36 @@ async def test_indexed_transfer(tmp_path, state, task):
             ctx.requires_container = task.startswith("libero_object/")
             ctx.requires_between = task == "libero_spatial/0"
             await driver._handle_observe(ctx, "initial", {})
-            ctx.recovery.update(json_text(await session.call_tool("status", {}))["budgets"])
+            initial = json_text(await session.call_tool("status", {}))
+            ctx.recovery.update(initial["budgets"])
+            tools = driver._tool_schemas(await session.list_tools())
+            ctx.tool_names = tuple(t["function"]["name"] for t in tools)
+            ctx.messages[0] = {"role": "system", "content": "test"}
+            instruction = initial["backend"].get("language_instruction") or task
+
+            def check_budget():
+                messages, schemas = driver._selection_context(
+                    ctx, instruction, driver._assisted_history(ctx.messages, ctx, 1), tools
+                )
+                for model, cap in [("gpt-6-luna", 75000), ("gpt-6.1-sol", 150000)]:
+                    reserve = driver._prompt_reserve(messages, schemas, model)
+                    assert reserve + 4096 * (ctx.turns + 1) <= cap, (model, ctx.turns, reserve)
+
+            check_budget()
+            ctx.turns = 1
+            ctx.messages.append({"role": "assistant", "tool_calls": [{
+                "id": "plan", "type": "function", "function": {
+                    "name": "prepare_transfer", "arguments": '{"grasp":"side","inclined":false}'
+                }
+            }]})
             side = task in ("libero_90/27", "libero_object/4", "libero_object/2", "libero_object/3")
             await driver._prepare_transfer(
                 ctx, "plan", {"grasp": "side" if side else "top", "inclined": task == "libero_90/27"}
             )
+            check_budget()
             assert sum(m.get("tool_call_id") == "plan" for m in ctx.messages) == 1
             if side and ctx.requires_container:
-                assert ctx.messages[-1]["content"][-2]["text"].startswith("Front crops")
+                assert ctx.messages[-1]["content"][-2]["text"].startswith("Front crops"), ctx.visibility
             if side:
                 assert any(m["shape"] == "tall" for m in ctx.measured_candidates.values()), (
                     ctx.measured_candidates
@@ -849,9 +871,15 @@ async def test_indexed_transfer(tmp_path, state, task):
                     "destination": nearest(*dst),
                     "inclined": task == "libero_90/27",
                 }
+            if side and ctx.requires_container:
+                assert ctx.visibility.get(request["source"]) == "visible", (request, ctx.visibility)
+                assert ctx.measured_candidates[request["destination"]]["shape"] == "raised ring"
             if task == "libero_object/1":
                 plan = next(m["content"] for m in ctx.messages if m.get("tool_call_id") == "plan")
                 assert f'"preview": "{request["source"]}"' in plan, plan
+            rivals = driver._competitors(ctx, request["source"], request["destination"])
+            if rivals:
+                request.update(cue="fixture target", alternative=rivals[0], contrast="fixture distractor")
             await driver._handle_transfer(ctx, "move", request)
             status = json_text(await session.call_tool("status", {}))
             report = next(m["content"] for m in reversed(ctx.messages) if m["role"] == "tool")

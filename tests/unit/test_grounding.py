@@ -158,3 +158,22 @@ def test_front_sheet_projects_centers_and_skips_behind_camera():
     assert sheet.getpixel((60, 60)) == (0, 0, 255)
     assert sheet.getpixel((190, 60)) == (255, 0, 0)
     assert front_sheet(frame, None, centers) is None
+
+
+def test_front_visibility_requires_unique_current_consistent_surface():
+    from driver.grounding import front_visibility
+
+    center = [0, 0, 1]
+    sample = {"center_3d": [0, 0, 0.97], "step": 5}
+    boxes = {"A": (128, 128), "B": (80, 100)}
+
+    def check(mapping, **update):
+        return front_visibility("A", mapping, (256, 256), center, sample | update, 5)
+
+    assert check(boxes) == check(dict(reversed(boxes.items()))) == "visible"
+    assert check({}) == "outside"
+    assert check(boxes | {"A": (2, 128)}) == "clipped"
+    assert check(boxes | {"B": (130, 126)}) == "overlap"
+    assert check(boxes, center_on_robot=True) == "occluded"
+    assert check(boxes, step=4) == "unverified"
+    assert check(boxes, center_3d=[0, 0, .87]) == "depth_conflict"

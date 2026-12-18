@@ -1,0 +1,7 @@
+{
+  "streak_luna_09/libero_object_4_leg_01": {"pair":["D","J"],"assessment":"wrong_source_and_destination"},
+  "streak_luna_10/leg_01": {"pair":["H","G"],"assessment":"correct"},
+  "streak_luna_10/leg_02": {"pair":["E","F"],"assessment":"wrong_source"},
+  "streak_luna_11/leg_01": {"pair":["D","F"],"assessment":"wrong_source"},
+  "baseline_sol_04/leg_01": {"pair":["G","F"],"assessment":"correct"}
+}

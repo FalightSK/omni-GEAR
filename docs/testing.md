@@ -6,7 +6,7 @@
 
 Run deterministic tiers in conda. Paid evaluations use the built-in driver through MCP and require the authorization described in [AGENTS.md](../AGENTS.md).
 
-The cleanup checkpoint added two unit tests for asset resolution and local MCP server selection. The current fast gate passed 169 tests. The targeted WSL2 rerun covered three T701 baseline tests and the LIBERO interface. See [checkout verification](environment-setup.md#verify-a-checkout-in-wsl2).
+The cleanup checkpoint added two unit tests for asset resolution and local MCP server selection. The fast gate passed 169 tests at that checkpoint. Step 19A passed 180. The targeted WSL2 rerun covered three T701 baseline tests and the LIBERO interface. See [checkout verification](environment-setup.md#verify-a-checkout-in-wsl2).
 
 ## Test tiers
 
@@ -132,3 +132,23 @@ The wrist check uses RGB from `<arm>_eye_in_hand`. It expects a view of the gras
 Use `pai bench --require-streak --legs 3 --tasks ...` with approved budgets and a fresh output root. The driver advances the initial state per task. A missing, unsuccessful or mismatched native result stops the campaign with a nonzero exit code. Inspect `streak_passed`, `legs_detail` and per-leg metrics. A successful contact can terminate LIBERO before release. Exclude replays, scripted runs and earlier revisions from the streak.
 
 The eighteen development cases in `tests/sim/test_libero_via_mcp.py -k indexed_transfer` use scripted visual choices. They measure execution from specified selections with the real MCP server. These fixtures never supply training examples or target locations to a live model. The assisted selection prompt uses only the instruction, current images and current tool feedback. Attempt 09 exposed `libero_object/4`, now a regression fixture. Attempt 10 exposed `libero_object/2`, also a regression fixture. Attempt 11 exposed `libero_object/3`. All three exposed tasks are now development fixtures. Choose an unused task for future live verification.
+
+## Conditional SOL verification
+
+Offline review uses `pai summarize RUN_DIR --review docs/evidence/selection-review.json`. Reviewed identities are for scoring only. Inspect the first transfer request, native outcome, release count and usage before and after selection. Request reserves are estimates and must stay separate from reported usage.
+
+After G1, G2 and explicit campaign approval, use a fresh output directory and a preregistered unused task as HOLDOUT. In the LIBERO environment run
+
+```bash
+PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1 pai bench --env libero --tasks HOLDOUT,libero_spatial/0,libero_object/1,libero_90/27 --require-streak --verify-sol --legs 3 --model gpt-6-luna --policy assisted --seed 0 --init-state-index 0 --max-model-actions 40 --max-wall-seconds 180 --depth-images --out-root NEW_DIRECTORY
+```
+
+Luna stops at the first failure. Check `bench_summary.json` for its streak and `sol_check` for a single separate diagnostic on the failed state or the first holdout state after 12 passes. SOL uses Responses with low reasoning and 150,000 tokens. Inspect `sol/bench_summary.json` independently. Never rerun the command to recover an interrupted comparison without checking spend and authorization.
+
+### Step 19A preregistration
+
+Use `libero_object/5` first. The frozen launch below fixes the WSL rendering environment and task order. The Git revision fixes prompt assembly. The driver records each rendered system prompt digest and bench configuration with the result. Luna uses Chat Completions with reasoning disabled. Do not reuse this directory.
+
+```bash
+export MUJOCO_GL=egl LIBERO_CONFIG_PATH=~/.libero MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12 PAI_LLM_EPISODE_TOKENS=75000 PAI_LLM_IMAGE_WINDOW=1; ~/miniconda3/envs/libero/bin/python -m cli.main bench --env libero --tasks libero_object/5,libero_spatial/0,libero_object/1,libero_90/27 --require-streak --verify-sol --legs 3 --model gpt-6-luna --policy assisted --seed 0 --init-state-index 0 --max-model-actions 40 --max-wall-seconds 180 --depth-images --out-root outputs/gate19a_01
+```

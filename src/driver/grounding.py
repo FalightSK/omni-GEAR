@@ -313,13 +313,11 @@ def between_candidates(regions):
     return matches
 
 
-def front_sheet(encoded, pose, centers):
-    """Project measured object centers into a calibrated, same-step front view."""
+def front_projections(size, pose, centers):
+    """Project same-step centers, retaining only positive camera depth."""
     if not pose or not all(k in pose for k in ("pos", "quat_wxyz", "fovy_deg")):
-        return None
-    with Image.open(io.BytesIO(base64.b64decode(encoded))) as raw:
-        rgb = raw.convert("RGB")
-    w, h = rgb.size
+        return {}
+    w, h = size
     axes = quat_to_rotmat(pose["quat_wxyz"])
     focal = 0.5 * h / math.tan(math.radians(pose["fovy_deg"]) / 2)
     boxes = {}
@@ -331,6 +329,36 @@ def front_sheet(encoded, pose, centers):
         v = round((h-1)/2 + y*focal/z)
         if 0 <= u < w and 0 <= v < h:
             boxes[tag] = (u, v)
+    return boxes
+
+
+def front_visibility(tag, boxes, size, expected, sample, step):
+    """Reject missing, clipped, overlapping or depth-inconsistent front views."""
+    if tag not in boxes:
+        return "outside"
+    w, h = size
+    u, v = boxes[tag]
+    if min(u, w-1-u) < w//16 or min(v, h-1-v) < h//12:
+        return "clipped"
+    if any(key != tag and abs(x-u) < w/24 and abs(y-v) < h/18 for key, (x, y) in boxes.items()):
+        return "overlap"
+    measured = xyz(sample.get("center_3d"))
+    if step is None or sample.get("step") != step or measured is None:
+        return "unverified"
+    if sample.get("center_on_robot") or sample.get("closest_on_robot"):
+        return "occluded"
+    # The center ray returns the visible surface, offset from the grasp axis.
+    if math.dist(expected, measured) > 0.05:
+        return "depth_conflict"
+    return "visible"
+
+
+def front_sheet(encoded, pose, centers):
+    """Build front crops for the supplied candidate centers."""
+    with Image.open(io.BytesIO(base64.b64decode(encoded))) as raw:
+        rgb = raw.convert("RGB")
+    w, h = rgb.size
+    boxes = front_projections(rgb.size, pose, centers)
     if len(boxes) < 2:
         return None
     sheet = Image.new("RGB", (128*min(4, len(boxes)), 180*((len(boxes)+3)//4)), "#181818")

@@ -40,7 +40,16 @@ from mcp.client.stdio import stdio_client
 from PIL import Image, ImageDraw
 
 from driver.effects import EffectCheck
-from driver.grounding import Grounding, between_candidates, crop_image, front_sheet, visual_index
+from driver.evaluation import selection_audit
+from driver.grounding import (
+    Grounding,
+    between_candidates,
+    crop_image,
+    front_projections,
+    front_sheet,
+    front_visibility,
+    visual_index,
+)
 from driver.recovery import Recovery
 from driver.replay import json_text, server_parameters
 from session.reference import format_reference_text
@@ -318,6 +327,10 @@ def _tool_schemas(tool_list: Any, *, macros: bool = True, grounding: bool = True
                             "type": "object",
                             "properties": {
                                 "source": {"type": "string"},
+                                "cue": {"type": "string", "description": "Visible distinguishing evidence"},
+                                "alternative": {"type": "string", "description": "Closest competing letter"},
+                                "contrast": {"type": "string", "description": "Alternative cue"},
+                                "uncertain": {"type": "boolean", "description": "Inspect before grasp"},
                                 "destination": {"type": "string"},
                                 "inclined": {
                                     "type": "boolean",
@@ -769,6 +782,8 @@ class _DriverContext:
     grasp_plan: str = ""
     inclined: bool = False
     measured_candidates: dict = field(default_factory=dict)
+    visibility: dict = field(default_factory=dict)
+    front_pixels: dict = field(default_factory=dict)
 
     def clear_hold(self) -> None:
         self.holding_likely = False
@@ -1071,6 +1086,19 @@ def _indexed_observation(ctx, meta, images):
     return blocks
 
 
+def _remember_proprio(ctx: _DriverContext, payload: dict[str, Any]) -> None:
+    obs_robot0 = ((payload.get("proprio") or {}).get("arms") or {}).get("robot0") or {}
+    obs_ee = obs_robot0.get("ee_pos")
+    if isinstance(obs_ee, list) and len(obs_ee) == 3:
+        ctx.current_ee_pos = [float(v) for v in obs_ee]
+        if obs_robot0.get("ee_z_above_floor_m") is not None:
+            ctx.current_floor_z = round(float(obs_ee[2]) - float(obs_robot0["ee_z_above_floor_m"]), 4)
+    if obs_robot0.get("tilt_deg") is not None:
+        ctx.current_tilt_deg = float(obs_robot0["tilt_deg"])
+    if obs_robot0.get("gripper_ratio") is not None:
+        ctx.current_gripper_ratio = float(obs_robot0["gripper_ratio"])
+
+
 async def _handle_observe(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
     ctx.consecutive_depth_calls = 0
     result = await ctx.session.call_tool("observe", {})
@@ -1083,16 +1111,7 @@ async def _handle_observe(ctx: _DriverContext, call_id: str, args: dict[str, Any
         # the images themselves arrive labeled right below this text
         "cameras": list((payload.get("cameras") or {}).keys()),
     }
-    obs_robot0 = ((payload.get("proprio") or {}).get("arms") or {}).get("robot0") or {}
-    obs_ee = obs_robot0.get("ee_pos")
-    if isinstance(obs_ee, list) and len(obs_ee) == 3:
-        ctx.current_ee_pos = [float(v) for v in obs_ee]
-        if obs_robot0.get("ee_z_above_floor_m") is not None:
-            ctx.current_floor_z = round(float(obs_ee[2]) - float(obs_robot0["ee_z_above_floor_m"]), 4)
-    if obs_robot0.get("tilt_deg") is not None:
-        ctx.current_tilt_deg = float(obs_robot0["tilt_deg"])
-    if obs_robot0.get("gripper_ratio") is not None:
-        ctx.current_gripper_ratio = float(obs_robot0["gripper_ratio"])
+    _remember_proprio(ctx, payload)
     if notes := ctx.state_notes():
         meta["driver_memory"] = notes
     images_b64 = observe_images_b64(result, meta)
@@ -1213,6 +1232,8 @@ async def _step_mcp_act(
     if feedback["outcome"] != "rejected":
         ctx.visual_regions.clear()
         ctx.measured_candidates.clear()
+        ctx.visibility.clear()
+        ctx.front_pixels.clear()
         ctx.effect.motion(args.get("arms") or {}, ctx.grounding.positions, feedback)
         obs = ctx.last_act_observation
         ctx.grounding.snapshot(obs, obs.get("cameras_b64"), moved=True)
@@ -1824,6 +1845,11 @@ async def _handle_status(ctx: _DriverContext, call_id: str, args: dict[str, Any]
 
 
 async def _handle_finish(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+    if ctx.assisted and ctx.grasp_plan in ("top", "side"):
+        if await _handle_status(ctx, call_id, {}):
+            return True
+        ctx.messages.pop()
+        args = {"reason": "native_goal_unconfirmed"}
     fin = json_text(await ctx.session.call_tool("finish", {"reason": args.get("reason")}))
     ctx.log({"type": "finish", "turn": ctx.turns, "reason": args.get("reason")})
     ctx.messages.append(
@@ -2397,10 +2423,16 @@ def _container_destination(instruction):
     return bool(re.search(r"\b(?:put|place|drop|set)\b[^.,;]*?\b(?:in|into)\b", instruction, re.I))
 
 
-def _thin_preview(points, ee):
+def _thin_preview(points, ee, candidates=None):
     """Inspect the closest ambiguous pair from behind, keeping the grasp site visible."""
     if not ee:
         return None
+    if len(points) == 1 and candidates:
+        tag = next(iter(points))
+        width = candidates[tag]["window_px"]
+        if any(k != tag and item["shape"] == "low" and abs(item["window_px"] - width) <= 2
+               for k, item in candidates.items()):
+            return tag
     similar = [k for k, (_, h) in points.items()
                if any(j != k and abs(h - other) <= h * 0.2 for j, (_, other) in points.items())]
     return min(similar, key=lambda k: sum((a-b)**2 for a,b in zip(ee, points[k][0], strict=True)),
@@ -2477,7 +2509,7 @@ async def _prepare_transfer(ctx, call_id, args):
     detail = []
     if (plan == "top" and not ctx.holding_likely and not ctx.requires_between
             and "robot0_eye_in_hand" in ctx.grounding.images
-            and (chosen := _thin_preview(thin, ctx.current_ee_pos))):
+            and (chosen := _thin_preview(thin, ctx.current_ee_pos, ctx.measured_candidates))):
         boxes = dict(ctx.visual_regions)
         measured = dict(ctx.measured_candidates)
         (x, y, z), _ = thin[chosen]
@@ -2516,7 +2548,22 @@ async def _prepare_transfer(ctx, call_id, args):
         await _handle_read_depth(probe, "calibrate", {"camera": "agentview", "region": region})
         key = ("agentview", json.dumps(region, sort_keys=True))
         pose = ctx.grounding.cache.get(key, {}).get("camera_pose")
-        sheet = front_sheet(front, pose, centers)
+        boxes = front_projections(img.size, pose, centers)
+        ctx.front_pixels = boxes
+        for tag, (x, y) in boxes.items():
+            if (ctx.recovery.depth_left or 0) <= 4:
+                break
+            patch = dict(x0=max(0, x-2), y0=max(0, y-2), x1=min(img.width-1, x+2), y1=min(img.height-1, y+2))
+            await _handle_read_depth(probe, "verify", {"camera": "agentview", "region": patch})
+            key = ("agentview", json.dumps(patch, sort_keys=True))
+            sample = ctx.grounding.cache.get(key, {})
+            ctx.visibility[tag] = front_visibility(
+                tag, boxes, img.size, centers[tag], sample, ctx.grounding.step
+            )
+        for tag in centers:
+            ctx.visibility.setdefault(tag, "unverified")
+        visible = {k: point for k, point in centers.items() if ctx.visibility[k] == "visible"}
+        sheet = front_sheet(front, pose, visible)
         if sheet:
             detail.append({"role": "user", "content": [
                 {"type": "text", "text": "Front crops by current letter. Read labels first. Check shape "
@@ -2524,13 +2571,14 @@ async def _prepare_transfer(ctx, call_id, args):
                 {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{sheet}"}},
             ]})
     evidence = {
+        "visibility": dict(ctx.visibility),
         "preview": preview,
         "grasp": plan,
         "inclined": ctx.inclined,
         "current_candidates": dict(ctx.measured_candidates),
-        "next": "Match appearance and measured shape. Use transfer with refreshed letters.",
+        "next": "Select from fresh letters. For competing candidates include cue, alternative and contrast.",
     }
-    ctx.log({"type": "prepared", "turn": ctx.turns, **evidence})
+    ctx.log({"type": "prepared", "turn": ctx.turns, "step": ctx.grounding.step, **evidence})
     ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(evidence)})
     if plan == "side" and ctx.messages[-2]["role"] == "user":
         refreshed = ctx.messages.pop(-2)
@@ -2545,12 +2593,77 @@ def _release_incomplete(ratio, outcome):
     return outcome == "completed" and isinstance(ratio, (int, float)) and ratio > 0.15
 
 
+def _competitors(ctx, source, dest):
+    if ctx.requires_between or not ctx.grasp_plan:
+        return []
+    shape = "tall" if ctx.grasp_plan == "side" else "low"
+    return [tag for tag, item in ctx.measured_candidates.items()
+            if tag not in (source, dest) and item["shape"] == shape]
+
+
+def _identity_issue(ctx, source, dest, args):
+    if ctx.visibility and ctx.visibility.get(source) != "visible":
+        return "Source is not verified in the front view."
+    if ctx.requires_container:
+        rings = [tag for tag, item in ctx.measured_candidates.items() if item["shape"] == "raised ring"]
+        if rings and dest not in rings:
+            return "Check destination against measured rims: " + ", ".join(rings)
+    if args.get("uncertain") is True:
+        return "Selection unresolved."
+    rivals = _competitors(ctx, source, dest)
+    if not rivals:
+        return None
+    alt = str(args.get("alternative", "")).strip().upper()
+    cue, contrast = (args.get(key) for key in ("cue", "contrast"))
+    evidence = {
+        " ".join(value.casefold().split()).strip(" .!?")
+        for value in (cue, contrast) if isinstance(value, str)
+    }
+    if (alt not in rivals or len(evidence) != 2
+            or any(len(v) < 3 or v in {"unknown", "uncertain", "unsure", "none", "n/a", "not sure"}
+                   for v in evidence)):
+        return f"Give a visible cue and contrast it with one of {rivals}."
+    return None
+
+
+def _inspect_pair(ctx, call_id, source, args, issue):
+    """Offer one larger same-step comparison without moving the hand."""
+    recovery = ctx.recovery
+    if recovery.refresh_used or not recovery.fits(ctx.grasp_plan, ctx.requires_container):
+        recovery.stop_reason = "unresolved_selection"
+        return True
+    recovery.refresh_used = True
+    recovery.events["inspect_pair"] += 1
+    blocks = []
+    alt = str(args.get("alternative", "")).upper()
+    rivals = _competitors(ctx, source, str(args.get("destination", "")).upper())
+    for tag in [source, alt if alt in rivals else next(iter(rivals), None)]:
+        if tag not in ctx.visual_regions:
+            continue
+        camera = "birdview"
+        box = ctx.visual_regions[tag]
+        if ctx.visibility.get(tag) == "visible":
+            camera = "agentview"
+            x, y = ctx.front_pixels[tag]
+            box = dict(x0=x-16, x1=x+15, y0=y-21, y1=y+20)
+        image = crop_image(ctx.grounding.images.get(camera), box)
+        if image:
+            blocks.extend([{"type": "text", "text": f"{camera} detail for {tag}"},
+                           {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image}"}}])
+    ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": issue +
+                         " Compare the details once. If still unclear use finish."})
+    if blocks:
+        ctx.messages.append({"role": "user", "content": blocks})
+    return False
+
+
 async def _handle_transfer(ctx, call_id, args):
     """Compose existing assisted tools. A failed precondition returns control immediately."""
     source, dest = (str(args.get(k, "")).upper() for k in ("source", "destination"))
     start = ctx.actions
 
     def finish(reason, done=False):
+        ctx.recovery.transfer_cost = max(ctx.recovery.transfer_cost, ctx.actions - start)
         report = {
             "stage": reason,
             "accepted_actions": ctx.actions - start,
@@ -2593,6 +2706,14 @@ async def _handle_transfer(ctx, call_id, args):
             or sorted(str(x).upper() for x in refs) != relations[source]
         ):
             return finish(f"check source relation. Middle letter and bracketing pair: {relations}")
+    if ctx.grasp_plan in ("side", "top"):
+        if not ctx.recovery.fits(ctx.grasp_plan, ctx.requires_container):
+            ctx.recovery.stop_reason = "insufficient_transfer_budget"
+            return finish(ctx.recovery.stop_reason, True)
+        issue = _identity_issue(ctx, source, dest, args)
+        if issue:
+            ctx.log({"type": "selection_deferred", "turn": ctx.turns, "reason": issue})
+            return _inspect_pair(ctx, call_id, source, args, issue)
     if ctx.recovery.depth_left is not None and ctx.recovery.depth_left < 2:
         return finish("insufficient depth budget")
 
@@ -2725,7 +2846,18 @@ async def _handle_transfer(ctx, call_id, args):
     done, release = await invoke(_handle_act, opening)
     if not done and _release_incomplete(ctx.current_gripper_ratio, release.get("outcome")):
         done, release = await invoke(_handle_act, opening)
-    return finish("release refused" if release.get("outcome") == "rejected" else "check placement", done)
+    if release.get("outcome") == "rejected":
+        return finish("release refused", done)
+    status = json_text(await ctx.session.call_tool("status", {}))
+    success = any((status.get(key) or {}).get("success") is True for key in ("backend", "result"))
+    ctx.log({"type": "placement_check", "turn": ctx.turns, "success": success})
+    if success:
+        return finish("native success", True)
+    ctx.recovery.transfer_cost = max(ctx.recovery.transfer_cost, ctx.actions - start)
+    if not ctx.recovery.fits(ctx.grasp_plan, ctx.requires_container):
+        ctx.recovery.stop_reason = "placement_unverified"
+        return finish("native goal unconfirmed", True)
+    return finish("native goal unconfirmed", done or not status.get("active", True))
 
 
 async def _handle_get_briefing(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
@@ -2812,7 +2944,13 @@ def _selection_context(ctx, instruction, messages, schemas):
         )
         schemas = [t for t in schemas if t["function"]["name"] in ("prepare_transfer", "read_depth")]
     elif ctx.grasp_plan:
-        prompt += " Preparation complete. Prefer measured shape over apparent crop size. Call transfer now."
+        prompt += (
+            " Use transfer for a clear match. If several candidates fit, give cue (visible marking, "
+            "shape or spatial relation), alternative (one competing letter) and contrast (its different "
+            "visible feature). Match the printed name when readable. Never guess from height alone. "
+            "If unsure set uncertain=true for one inspection, then finish if unresolved."
+        )
+        schemas = [t for t in schemas if t["function"]["name"] in ("transfer", "finish")]
     elif ctx.surveyed:
         prompt += " Survey complete. Select from the refreshed sheet now."
     else:
@@ -2915,9 +3053,12 @@ async def run_llm_episode(
     transcript_path: str | None = None,
     max_image_obs: int | None = None,
     policy: str = "assisted",
+    episode_tokens: int | None = None,
 ) -> dict[str, Any]:
     """Drive one episode: MCP server subprocess + OpenAI-compatible chat loop."""
-    token_limit = int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000"))
+    token_limit = (
+        int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000")) if episode_tokens is None else episode_tokens
+    )
     per_call = int(os.environ.get("PAI_LLM_MAX_TOKENS", "4096"))
     if min(token_limit, per_call) <= 0:
         raise ValueError("Episode and completion token limits must be positive")
@@ -3021,11 +3162,7 @@ async def run_llm_episode(
             # tool_call, so only the user message is appended.
             obs_result = await ctx.session.call_tool("observe", {})
             obs_payload = _public_feedback(json_text(obs_result))
-            boot_ee = (
-                ((obs_payload.get("proprio") or {}).get("arms") or {}).get("robot0") or {}
-            ).get("ee_pos")
-            if isinstance(boot_ee, list) and len(boot_ee) == 3:
-                ctx.current_ee_pos = [float(v) for v in boot_ee]
+            _remember_proprio(ctx, obs_payload)
             obs_meta = {
                 "step": obs_payload["step"],
                 "frame": obs_payload["frame"],
@@ -3082,6 +3219,8 @@ async def run_llm_episode(
                     )
                     pruned, request_tools = _selection_context(ctx, instruction, pruned, tool_schemas)
                     reserve = _prompt_reserve(pruned, request_tools, model)
+                    _log({"type": "request_budget", "turn": turns + 1, "step": ctx.grounding.step,
+                          "reserve": reserve, "remaining": token_limit - total_tokens_total})
                     available = token_limit - total_tokens_total - reserve
                     if available <= 0:
                         driver_stop = "token_budget_exhausted"
@@ -3171,6 +3310,15 @@ async def run_llm_episode(
                             args = {}
                         call_id = call.get("id", name)
 
+                        if ctx.assisted and not direct and ctx.grasp_plan in ("top", "side"):
+                            if ctx.recovery.duplicate(ctx.grounding.step, name, args):
+                                driver_stop = "unchanged_observation"
+                                stop = True
+                                break
+                            if ctx.recovery.refresh_used and name not in ("transfer", "finish", "status"):
+                                driver_stop = "unresolved_selection"
+                                stop = True
+                                break
                         handler = TOOL_HANDLERS.get(name)
                         if handler is None and name in tool_names:
                             handler = DRIVER_MACRO_HANDLERS.get(name)
@@ -3190,6 +3338,7 @@ async def run_llm_episode(
                             continue
                         try:
                             if await handler(ctx, call_id, args):
+                                driver_stop = ctx.recovery.stop_reason
                                 stop = True
                                 break
                         except RuntimeError as exc:
@@ -3249,6 +3398,10 @@ async def run_llm_episode(
                 "recovery_events": dict(ctx.recovery.events),
                 "final_effect": ctx.effect.summary(),
                 "native_success": bool(result.get("success", False)),
+                "selection": selection_audit(
+                    transcript, result.get("success"),
+                    status["handshake"].get("observation_profile", {}).get("cameras", []),
+                ),
                 "mean_vlm_ms": mean_vlm_ms,
             }
             if transcript_path is not None:
