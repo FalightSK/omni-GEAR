@@ -46,6 +46,8 @@ Every change climbs this ladder; never spend LLM tokens to debug what determinis
 
 ## Hard constraints
 
+- **Observation-only reasoning (D-069).** Improve what the model can observe without supplying the correct answer. Separate geometric correspondence, semantic identity and physical outcome. Treat missing evidence as uncertainty. Inspect within budget or abstain. Keep ground-truth identities, poses, fixture choices and hidden success predicates out of planning.
+
 - **Python must use conda** — not system Python, not venv. Tool environment is `pai` (Python 3.12):
   ```powershell
   conda create -n pai python=3.12 -y

@@ -814,7 +814,12 @@ async def test_indexed_transfer_clipped_rim(tmp_path):
     await _indexed_transfer(tmp_path, 0, "libero_object/5", False, clip_rim=True)
 
 
-async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False):
+async def test_indexed_transfer_reconsider(tmp_path):
+    """Reproduce the unmeasured proposal and then script an independent choice."""
+    await _indexed_transfer(tmp_path, 0, "libero_object/5", True, reconsider=True)
+
+
+async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reconsider=False):
     from driver import llm_agent as driver
 
     args = _server_args(tmp_path / "floor") + ["--depth-images", "--max-model-actions", "40"]
@@ -893,6 +898,25 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False):
             if task == "libero_object/1":
                 plan = next(m["content"] for m in ctx.messages if m.get("tool_call_id") == "plan")
                 assert f'"preview": "{request["source"]}"' in plan, plan
+            if reconsider:
+                candidate = nearest(107, 159)
+                assert candidate not in ctx.measured_candidates
+                attempt = dict(source=candidate, destination=request["destination"],
+                               alternative=nearest(134, 137), cue="brown packet", contrast="orange label")
+                ctx.turns = 2
+                ctx.messages.append({"role": "assistant", "tool_calls": [{
+                    "id": "retry", "type": "function", "function": {
+                        "name": "transfer", "arguments": json.dumps(attempt)
+                    }
+                }]})
+                actions, depth = ctx.actions, ctx.recovery.depth_left
+                assert not await driver._handle_transfer(ctx, "retry", attempt)
+                assert ctx.actions == actions and 4 <= ctx.recovery.depth_left < depth
+                assert candidate in ctx.measured_candidates
+                assert candidate in ctx.visibility, ctx.measured_candidates
+                assert ctx.visibility[request["source"]] == "visible"
+                assert ctx.messages[-1]["content"][0]["text"].startswith("All current letters")
+                check_budget()
             rivals = driver._competitors(ctx, request["source"], request["destination"])
             if rivals:
                 request.update(cue="fixture target", alternative=rivals[0], contrast="fixture distractor")

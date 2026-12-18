@@ -13,7 +13,7 @@ def selection_audit(events, success, cameras=(), review=None):
         kind = e.get("type")
         if kind == "observe_result":
             step = e["meta"].get("step")
-        elif kind == "prepared":
+        elif kind in ("prepared", "inspection"):
             prepared = e
             step = e.get("step", step)
         elif kind == "assistant":

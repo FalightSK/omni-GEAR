@@ -415,3 +415,9 @@ Impact. Invalidate visual evidence after motion, preserve bounded delta control 
 Decision. Survey container tasks before selection, treat the initial grasp as advice and rank approaches for the same source using live geometry, estimated jaw travel, access and remaining actions.
 Why. A short upright object was rejected when taller distractors existed. An automatic wrist trip for a different object could exhaust the action budget.
 Impact. The wrist label view is optional. A missing rim permits one concentric probe. LIBERO exposes optional joint travel and foreground extents as diagnostics. The MCP commands and bounded servo remain unchanged.
+
+## D-069 - Observe the scene without supplying the answer
+
+Decision. The harness improves what the model can observe. The model infers identity from the instruction and sensor evidence. Geometry verifies correspondence and physical feasibility only.
+Why. An unmeasured object might be the requested target. A successful grasp alone cannot establish identity.
+Impact. Inspect uncertain objects within budget, keep competing views available and abstain if ambiguity remains. Keep simulator identities, true poses, reviewed labels and hidden predicates out of planning. Native termination and scoring remain evaluator responsibilities.

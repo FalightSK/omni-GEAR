@@ -198,3 +198,18 @@ def test_conditional_sol_is_separate_and_only_once(tmp_path, monkeypatch, failur
     target = seen[-2] if failure else seen[0]
     assert seen[-1] == ("gpt-6.1-sol", target[1], target[2], 150000)
     assert report["sol_check"]["leg"]["success"]
+
+
+def test_inspection_evidence_applies_only_to_subsequent_selection():
+    from driver.evaluation import selection_audit
+
+    calls = [{"name": "transfer", "arguments": json.dumps({"source": "Z", "destination": "B"})}]
+    events = [
+        {"type": "prepared", "step": 8, "visibility": {"Q": "visible"}},
+        {"type": "assistant", "turn": 1, "tool_calls": calls},
+        {"type": "inspection", "step": 8, "visibility": {"Q": "visible", "Z": "visible"}},
+        {"type": "assistant", "turn": 2, "tool_calls": calls},
+    ]
+    first, second = selection_audit(events, False)["attempts"]
+    assert "Z" not in first["visibility"]
+    assert second["visibility"]["Z"] == "visible"

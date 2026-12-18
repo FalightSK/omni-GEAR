@@ -371,3 +371,28 @@ def front_sheet(encoded, pose, centers):
     buf = io.BytesIO()
     sheet.save(buf, format="PNG")
     return base64.b64encode(buf.getvalue()).decode()
+
+
+def comparison_sheet(images, regions, front_pixels, visibility):
+    """Pair the full live index with only depth-consistent front projections."""
+    if not regions or not images.get("birdview"):
+        return None
+    overhead = Image.open(io.BytesIO(base64.b64decode(images["birdview"]))).convert("RGB")
+    front = (Image.open(io.BytesIO(base64.b64decode(images["agentview"]))).convert("RGB")
+             if images.get("agentview") else None)
+    cols = min(3, len(regions))
+    sheet = Image.new("RGB", (cols * 192, 136 * math.ceil(len(regions) / cols)), "#181818")
+    draw = ImageDraw.Draw(sheet)
+    for index, (tag, box) in enumerate(regions.items()):
+        x, y = (index % cols) * 192, (index // cols) * 136
+        patch = overhead.crop((box["x0"], box["y0"], box["x1"]+1, box["y1"]+1))
+        sheet.paste(patch.resize((84, 84)), (x+2, y+16))
+        if front and visibility.get(tag) == "visible" and tag in front_pixels:
+            u, v = front_pixels[tag]
+            dx, dy = front.width//16, front.height//12
+            patch = front.crop((u-dx, v-dy, u+dx, v+dy))
+            sheet.paste(patch.resize((94, 116)), (x+90, y))
+        draw.text((x+4, y+116), tag, fill="white")
+    buf = io.BytesIO()
+    sheet.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode()

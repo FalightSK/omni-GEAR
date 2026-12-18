@@ -177,3 +177,27 @@ def test_front_visibility_requires_unique_current_consistent_surface():
     assert check(boxes, center_on_robot=True) == "occluded"
     assert check(boxes, step=4) == "unverified"
     assert check(boxes, center_3d=[0, 0, .87]) == "depth_conflict"
+
+
+def test_comparison_retains_all_candidates_and_hides_conflicting_views():
+    import base64
+    import io
+
+    from PIL import Image
+
+    from driver.grounding import comparison_sheet
+
+    def image(color):
+        stream = io.BytesIO()
+        Image.new("RGB", (128, 128), color).save(stream, format="PNG")
+        return base64.b64encode(stream.getvalue()).decode()
+
+    frames = {"agentview": image("blue"), "birdview": image("red")}
+    regions = {k: dict(x0=30, x1=40, y0=30, y1=40) for k in "ZQAJ"}
+    pixels = {k: (64, 64) for k in regions}
+    sheet = comparison_sheet(frames, regions, pixels, {"Z": "overlap", "A": "visible"})
+    with Image.open(io.BytesIO(base64.b64decode(sheet))) as result:
+        assert result.size == (576, 272)
+        assert result.getpixel((10, 160)) == (255, 0, 0)
+        assert result.getpixel((120, 60)) == (24, 24, 24)
+        assert result.getpixel((504, 60)) == (0, 0, 255)

@@ -44,6 +44,7 @@ from driver.evaluation import selection_audit
 from driver.grounding import (
     Grounding,
     between_candidates,
+    comparison_sheet,
     crop_image,
     front_projections,
     front_sheet,
@@ -771,7 +772,7 @@ class _DriverContext:
     current_floor_z: float | None = None
     current_gripper_ratio: float | None = None
     jaw_travel: float | None = None
-    candidate_xy: dict = field(default_factory=dict)
+    candidate_centers: dict = field(default_factory=dict)
     last_close: dict[str, Any] | None = None
     holding_likely: bool = False
     last_act_observation: dict[str, Any] = field(default_factory=dict)
@@ -1125,6 +1126,11 @@ async def _handle_observe(ctx: _DriverContext, call_id: str, args: dict[str, Any
     if not images_b64 and payload.get("cameras_b64"):
         # fallback: some MCP servers inline the b64 in the meta text payload
         images_b64 = dict(payload["cameras_b64"])
+    if ctx.grounding.step != meta["step"]:
+        ctx.candidate_centers.clear()
+        ctx.measured_candidates.clear()
+        ctx.visibility.clear()
+        ctx.front_pixels.clear()
     ctx.grounding.snapshot(meta, images_b64)
     ctx.log({
         "type": "observe_result",
@@ -1239,7 +1245,7 @@ async def _step_mcp_act(
     if feedback["outcome"] != "rejected":
         ctx.visual_regions.clear()
         ctx.measured_candidates.clear()
-        ctx.candidate_xy.clear()
+        ctx.candidate_centers.clear()
         ctx.visibility.clear()
         ctx.front_pixels.clear()
         ctx.effect.motion(args.get("arms") or {}, ctx.grounding.positions, feedback)
@@ -2455,6 +2461,78 @@ def _match_region(box, regions):
     return matches[0] if len(matches) == 1 else None
 
 
+def _evidence_probe(ctx):
+    """Share the observation cache and budget without selecting a manipulation target."""
+    probe = _DriverContext(ctx.session, [], ctx.log, current_ee_pos=ctx.current_ee_pos)
+    probe.turns, probe.current_floor_z = ctx.turns, ctx.current_floor_z
+    probe.grounding, probe.recovery = ctx.grounding, ctx.recovery
+    return probe
+
+
+async def _measure_candidate(ctx, tag, centers, thin):
+    region = ctx.visual_regions[tag]
+    probe = _evidence_probe(ctx)
+    await _handle_read_depth(probe, "probe", {"camera": "birdview", "region": region})
+    data = json.loads(probe.messages[-1]["content"])
+    hint = data.get("geom_hint", {})
+    height = hint.get("height_span_m", 0)
+    if data.get("outcome") != "completed" or data.get("center_on_robot") or data.get("closest_on_robot"):
+        kind = "occluded"
+    elif hint.get("slanted_drop_m"):
+        kind = "inclined surface"
+    elif data.get("raised_ring"):
+        kind = "raised ring"
+    elif height < 0.012:
+        kind = "flat"
+    elif height < 0.10:
+        kind = "low"
+    elif height < 0.25 and "mid_z" in hint:
+        kind = "tall"
+    else:
+        kind = "structure"
+    if kind in ("low", "tall") and data.get("center_3d"):
+        point = data["center_3d"]
+        centers[tag] = [*data.get("fg_center_xy", point[:2]), hint.get("mid_z", point[2]-height/2)]
+    if kind == "low" and height <= 0.045 and data.get("fg_center_xy") and "pinch_z" in hint:
+        thin[tag] = ([*data["fg_center_xy"], hint["pinch_z"]], height)
+    ctx.measured_candidates[tag] = {
+        "shape": kind, "height_m": height,
+        "window_px": region["x1"]-region["x0"]+1,
+    }
+
+
+async def _verify_front(ctx, centers, *, priority=None):
+    front = ctx.grounding.images.get("agentview")
+    if (front and centers
+            and (ctx.recovery.depth_left or 0) > 4):
+        probe = _evidence_probe(ctx)
+        with Image.open(io.BytesIO(base64.b64decode(front))) as img:
+            u, v = img.width//2, img.height//2
+        region = dict(x0=u-2, y0=v-2, x1=u+2, y1=v+2)
+        await _handle_read_depth(probe, "calibrate", {"camera": "agentview", "region": region})
+        key = ("agentview", json.dumps(region, sort_keys=True))
+        pose = ctx.grounding.cache.get(key, {}).get("camera_pose")
+        boxes = front_projections(img.size, pose, centers)
+        ctx.front_pixels = boxes
+        ctx.visibility = dict.fromkeys(centers, "unverified")
+        for tag in sorted(boxes, key=lambda key: key != priority):
+            x, y = boxes[tag]
+            if (ctx.recovery.depth_left or 0) <= 4:
+                break
+            patch = dict(x0=max(0, x-2), y0=max(0, y-2), x1=min(img.width-1, x+2), y1=min(img.height-1, y+2))
+            await _handle_read_depth(probe, "verify", {"camera": "agentview", "region": patch})
+            key = ("agentview", json.dumps(patch, sort_keys=True))
+            sample = ctx.grounding.cache.get(key, {})
+            ctx.visibility[tag] = front_visibility(
+                tag, boxes, img.size, centers[tag], sample, ctx.grounding.step
+            )
+        if priority is not None:
+            return None
+        visible = {k: point for k, point in centers.items() if ctx.visibility[k] == "visible"}
+        return front_sheet(front, pose, visible)
+    return None
+
+
 async def _prepare_transfer(ctx, call_id, args):
     """Separate visual shape choice from localization, then measure visible candidates."""
     plan = args.get("grasp")
@@ -2481,7 +2559,7 @@ async def _prepare_transfer(ctx, call_id, args):
         regions = sorted(regions, key=lambda pair: (
             (pair[1]["x0"]+pair[1]["x1"]-w)**2 + (pair[1]["y0"]+pair[1]["y1"]-h)**2
         ))
-    for tag, region in regions:
+    for tag, _ in regions:
         if ctx.recovery.depth_left is None or ctx.recovery.depth_left <= 4:
             break
         if len(ctx.measured_candidates) >= 8:
@@ -2490,37 +2568,7 @@ async def _prepare_transfer(ctx, call_id, args):
                     or (centers and any(c["shape"] == "raised ring"
                                         for c in ctx.measured_candidates.values()))):
                 break
-        probe = _DriverContext(ctx.session, [], ctx.log, current_ee_pos=ctx.current_ee_pos)
-        probe.turns, probe.current_floor_z = ctx.turns, ctx.current_floor_z
-        probe.grounding, probe.recovery = ctx.grounding, ctx.recovery
-        await _handle_read_depth(probe, "probe", {"camera": "birdview", "region": region})
-        data = json.loads(probe.messages[-1]["content"])
-        hint = data.get("geom_hint", {})
-        height = hint.get("height_span_m", 0)
-        if data.get("outcome") != "completed" or data.get("center_on_robot") or data.get("closest_on_robot"):
-            kind = "occluded"
-        elif hint.get("slanted_drop_m"):
-            kind = "inclined surface"
-        elif data.get("raised_ring"):
-            kind = "raised ring"
-        elif height < 0.012:
-            kind = "flat"
-        elif height < 0.10:
-            kind = "low"
-        elif height < 0.25 and "mid_z" in hint:
-            kind = "tall"
-        else:
-            kind = "structure"
-        if kind in ("low", "tall") and data.get("center_3d"):
-            point = data["center_3d"]
-            centers[tag] = [*data.get("fg_center_xy", point[:2]), hint.get("mid_z", point[2]-height/2)]
-        if kind == "low" and height <= 0.045 and data.get("fg_center_xy") and "pinch_z" in hint:
-            thin[tag] = ([*data["fg_center_xy"], hint["pinch_z"]], height)
-        ctx.measured_candidates[tag] = {
-            "shape": kind, "height_m": height,
-            "window_px": region["x1"]-region["x0"]+1,
-        }
-    ctx.candidate_xy = {k: pos[:2] for k, pos in centers.items()}
+        await _measure_candidate(ctx, tag, centers, thin)
     preview = None
     wrist_refreshed = False
     detail = []
@@ -2546,7 +2594,6 @@ async def _prepare_transfer(ctx, call_id, args):
         ctx.measured_candidates = {new: measured[k] for k, new in matches.items()}
         centers = {new: centers[k] for k, new in matches.items() if k in centers}
         # Recheck projections on the new frame. The wrist can obscure labels.
-        probe.current_ee_pos = ctx.current_ee_pos
         preview = _match_region(boxes[chosen], ctx.visual_regions)
         wrist = ctx.grounding.images.get("robot0_eye_in_hand")
         if preview and wrist and abs(ctx.current_ee_pos[1]-y) < 0.015:
@@ -2560,31 +2607,9 @@ async def _prepare_transfer(ctx, call_id, args):
                 {"type": "text", "text": f"Wrist detail aimed at {preview}. Read the label first."},
                 {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}},
             ])
-    front = ctx.grounding.images.get("agentview")
-    if (ctx.requires_container and front and centers
-            and (ctx.recovery.depth_left or 0) > 4):
-        with Image.open(io.BytesIO(base64.b64decode(front))) as img:
-            u, v = img.width//2, img.height//2
-        region = dict(x0=u-2, y0=v-2, x1=u+2, y1=v+2)
-        await _handle_read_depth(probe, "calibrate", {"camera": "agentview", "region": region})
-        key = ("agentview", json.dumps(region, sort_keys=True))
-        pose = ctx.grounding.cache.get(key, {}).get("camera_pose")
-        boxes = front_projections(img.size, pose, centers)
-        ctx.front_pixels = boxes
-        for tag, (x, y) in boxes.items():
-            if (ctx.recovery.depth_left or 0) <= 4:
-                break
-            patch = dict(x0=max(0, x-2), y0=max(0, y-2), x1=min(img.width-1, x+2), y1=min(img.height-1, y+2))
-            await _handle_read_depth(probe, "verify", {"camera": "agentview", "region": patch})
-            key = ("agentview", json.dumps(patch, sort_keys=True))
-            sample = ctx.grounding.cache.get(key, {})
-            ctx.visibility[tag] = front_visibility(
-                tag, boxes, img.size, centers[tag], sample, ctx.grounding.step
-            )
-        for tag in centers:
-            ctx.visibility.setdefault(tag, "unverified")
-        visible = {k: point for k, point in centers.items() if ctx.visibility[k] == "visible"}
-        sheet = front_sheet(front, pose, visible)
+    ctx.candidate_centers = centers
+    if ctx.requires_container:
+        sheet = await _verify_front(ctx, centers)
         if sheet:
             if not detail:
                 detail.append({"role": "user", "content": []})
@@ -2595,6 +2620,7 @@ async def _prepare_transfer(ctx, call_id, args):
             ])
     evidence = {
         "visibility": dict(ctx.visibility),
+        "unmeasured": sorted(ctx.visual_regions.keys() - ctx.measured_candidates.keys()),
         "preview": preview,
         "grasp": plan,
         "inclined": ctx.inclined,
@@ -2625,7 +2651,8 @@ def _competitors(ctx, source, dest):
 
 
 def _identity_issue(ctx, source, dest, args):
-    if ctx.visibility and ctx.visibility.get(source) != "visible":
+    check_front = bool(ctx.visibility) or (ctx.requires_container and "agentview" in ctx.grounding.images)
+    if check_front and ctx.visibility.get(source) != "visible":
         return "Source is not verified in the front view."
     if ctx.requires_container:
         rings = [tag for tag, item in ctx.measured_candidates.items() if item["shape"] == "raised ring"]
@@ -2649,34 +2676,39 @@ def _identity_issue(ctx, source, dest, args):
     return None
 
 
-def _inspect_pair(ctx, call_id, source, args, issue):
-    """Offer one larger same-step comparison without moving the hand."""
+async def _inspect_selection(ctx, call_id, source, issue):
+    """Collect missing evidence once. Do not limit reconsideration to the model's shortlist."""
     recovery = ctx.recovery
     if recovery.refresh_used or not any(recovery.fits(g, ctx.requires_container) for g in ("top", "side")):
         recovery.stop_reason = "unresolved_selection"
         return True
     recovery.refresh_used = True
-    recovery.events["inspect_pair"] += 1
-    blocks = []
-    alt = str(args.get("alternative", "")).upper()
-    rivals = _competitors(ctx, source, str(args.get("destination", "")).upper())
-    for tag in [source, alt if alt in rivals else next(iter(rivals), None)]:
-        if tag not in ctx.visual_regions:
-            continue
-        camera = "birdview"
-        box = ctx.visual_regions[tag]
-        if ctx.visibility.get(tag) == "visible":
-            camera = "agentview"
-            x, y = ctx.front_pixels[tag]
-            box = dict(x0=x-16, x1=x+15, y0=y-21, y1=y+20)
-        image = crop_image(ctx.grounding.images.get(camera), box)
-        if image:
-            blocks.extend([{"type": "text", "text": f"{camera} detail for {tag}"},
-                           {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image}"}}])
-    ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": issue +
-                         " Compare the details once. If still unclear use finish."})
-    if blocks:
-        ctx.messages.append({"role": "user", "content": blocks})
+    recovery.events["inspect_selection"] += 1
+    centers = ctx.candidate_centers
+    if source not in ctx.measured_candidates and (recovery.depth_left or 0) >= 7:
+        await _measure_candidate(ctx, source, centers, {})
+        if source in centers:
+            # Check the new projection against all existing ones, including overlaps.
+            await _verify_front(ctx, centers, priority=source)
+    evidence = {
+        "step": ctx.grounding.step, "requested": source,
+        "current_candidates": dict(ctx.measured_candidates), "visibility": dict(ctx.visibility),
+        "unmeasured": sorted(ctx.visual_regions.keys() - ctx.measured_candidates.keys()),
+    }
+    ctx.log({"type": "inspection", "turn": ctx.turns, **evidence})
+    evidence["previous_issue"] = issue
+    evidence["next"] = (
+        "Reconsider all letters against the instruction. Visibility checks correspondence only. "
+        "Use a supported match or finish if uncertain."
+    )
+    ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(evidence)})
+    sheet = comparison_sheet(ctx.grounding.images, ctx.visual_regions, ctx.front_pixels, ctx.visibility)
+    if sheet:
+        ctx.messages.append({"role": "user", "content": [
+            {"type": "text", "text": "All current letters. Left: overhead. Right: matching front view "
+             "when available. A blank means missing evidence."},
+            {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{sheet}"}},
+        ]})
     return False
 
 
@@ -2757,7 +2789,7 @@ async def _handle_transfer(ctx, call_id, args):
         issue = _identity_issue(ctx, source, dest, args)
         if issue:
             ctx.log({"type": "selection_deferred", "turn": ctx.turns, "reason": issue})
-            return _inspect_pair(ctx, call_id, source, args, issue)
+            return await _inspect_selection(ctx, call_id, source, issue)
     if ctx.recovery.depth_left is not None and ctx.recovery.depth_left < 2:
         return finish("insufficient depth budget")
 
@@ -2812,10 +2844,10 @@ async def _handle_transfer(ctx, call_id, args):
             return finish("No measured container rim at destination.", True)
     hint = obj.get("geom_hint", {})
     neighbors = []
-    if source in ctx.candidate_xy:
-        sx, sy = ctx.candidate_xy[source]
+    if source in ctx.candidate_centers:
+        sx, sy, _ = ctx.candidate_centers[source]
         neighbors = [(px - sx, py - sy, ctx.measured_candidates[k]["height_m"])
-                     for k, (px, py) in ctx.candidate_xy.items() if k != source]
+                     for k, (px, py, _) in ctx.candidate_centers.items() if k != source]
     scores = grasp_scores(hint, ctx.jaw_travel, neighbors)
     feasible = [g for g in scores if ctx.recovery.fits(g, ctx.requires_container)]
     if not feasible:
@@ -3016,7 +3048,8 @@ def _selection_context(ctx, instruction, messages, schemas):
             " Use transfer for a clear match. If several candidates fit, give cue (visible marking, "
             "shape or spatial relation), alternative (one competing letter) and contrast (its different "
             "visible feature). Match the printed name when readable. Never guess from height alone. "
-            "If unsure set uncertain=true for one inspection, then finish if unresolved."
+            "Visibility confirms camera alignment only. For an unmeasured or uncertain source set "
+            "uncertain=true for one inspection, then finish if unresolved."
         )
         schemas = [t for t in schemas if t["function"]["name"] in ("transfer", "finish")]
     elif ctx.surveyed:

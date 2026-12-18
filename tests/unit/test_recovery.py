@@ -177,3 +177,19 @@ async def test_missing_rim_gets_one_concentric_check_then_stops(monkeypatch):
     assert await driver._handle_transfer(ctx, "attempt", {"source": "A", "destination": "B"})
     assert len(calls) == 3 and calls[-1]["region"] == dict(x0=9, x1=39, y0=10, y1=40)
     assert ctx.recovery.stop_reason == "unverified_container" and not ctx.actions
+
+
+async def test_unmeasured_selection_preserves_depth_reserve_and_abstains():
+    ctx = context()
+    ctx.grasp_plan = "top"
+    ctx.requires_container = True
+    ctx.visual_regions = {"Q": {}, "X": {}}
+    ctx.visibility = {"V": "visible"}
+    ctx.recovery.depth_left = 4
+    request = dict(source="Q", destination="X")
+    assert not await driver._handle_transfer(ctx, "inspect", request)
+    evidence = json.loads(ctx.messages[-1]["content"])
+    assert "Q" in evidence["unmeasured"] and ctx.recovery.depth_left == 4
+    assert await driver._handle_transfer(ctx, "again", request)
+    assert ctx.recovery.stop_reason == "unresolved_selection"
+    assert not ctx.actions and not ctx.holding_likely

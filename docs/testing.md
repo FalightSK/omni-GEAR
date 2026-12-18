@@ -160,3 +160,11 @@ Run `bash scripts/wsl_sim_depth_test.sh -k indexed_transfer` in WSL. Scripted le
 Both suggestions on the exposed tomato sauce state must retain the source and choose a top grasp. A separate test clips the basket depth patch to 5 by 5 pixels. One centered expansion may confirm the rim. An unrelated rim, conflicting measurement or unresolved depth must never authorize a pickup. Unit tests cover negative cases.
 
 For live evidence, `pai summarize RUN_DIR` includes the suggested and selected approaches, their scores and geometry in the selection audit when available. The width estimate covers visible foreground and jaw travel is a joint displacement estimate. Neither proves collision-free clearance. Other backends may omit those measurements.
+
+## Step 19C observation-only inspection
+
+Run `bash scripts/wsl_sim_depth_test.sh -k indexed_transfer_reconsider`. This regression scripts the unmeasured proposal from the [Step 19B failure](verification-19a.md#step-19b-live-check), then independently supplies a different candidate. Both choices live only in the test. Neither the correct identity nor the benchmark predicate is provided to the selector.
+
+The first proposal must consume depth queries without moving the hand. The comparison includes all current overhead letters, with front crops only for depth-consistent projections. Blank crops mean missing evidence. The driver keeps four depth queries in reserve and permits one inspection. The test checks both model request reserves and native success after the scripted second choice. It cannot establish autonomous recognition.
+
+`pai summarize` associates each selection with the observations available at that time. An inspection can change the next attempt's evidence without retroactively changing the first. Image correspondence is scoped to the current observation. The test makes no claim about persistent semantic identity across motion.
