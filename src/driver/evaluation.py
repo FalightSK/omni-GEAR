@@ -23,7 +23,7 @@ def selection_audit(events, success, cameras=(), review=None):
             else:
                 before += tokens
             for call in e.get("tool_calls", []):
-                if call.get("name") != "transfer":
+                if call.get("name") not in ("transfer", "coordinated_transfer"):
                     continue
                 try:
                     args = json.loads(call.get("arguments", "{}"))
@@ -38,6 +38,10 @@ def selection_audit(events, success, cameras=(), review=None):
                     "candidates": prepared.get("current_candidates", {}),
                     "visibility": prepared.get("visibility", {}),
                 })
+                if call["name"] == "coordinated_transfer":
+                    attempts[-1]["moves"] = args.get("moves")
+        elif kind == "paired_lift" and attempts:
+            attempts[-1]["lift"] = e["checks"]
         elif kind == "grasp_choice" and attempts:
             attempts[-1]["grasp"] = {k: e.get(k) for k in (
                 "suggested", "selected", "scores", "height_m", "width_m", "jaw_travel_m"

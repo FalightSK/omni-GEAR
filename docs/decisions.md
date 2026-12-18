@@ -421,3 +421,9 @@ Impact. The wrist label view is optional. A missing rim permits one concentric p
 Decision. The harness improves what the model can observe. The model infers identity from the instruction and sensor evidence. Geometry verifies correspondence and physical feasibility only.
 Why. An unmeasured object might be the requested target. A successful grasp alone cannot establish identity.
 Impact. Inspect uncertain objects within budget, keep competing views available and abstain if ambiguity remains. Keep simulator identities, true poses, reviewed labels and hidden predicates out of planning. Native termination and scoring remain evaluator responsibilities.
+
+## D-070 - Sensor-based paired transfers
+
+Decision. Offer an assisted helper for two ratio-controlled hands with depth and wrist cameras. The model assigns current wrist regions to overhead supports. The driver checks same-step geometry, separate paths, grip stability and observed lift for each hand.
+Why. The arm itself hides tabletop objects from overhead. The old scripted baseline used private coordinates and could not verify perception.
+Impact. Direct act remains available. The helper composes bounded MCP commands. No semantic labels or task configuration enter the driver. T701 state indices select reproducible jitter streams, preserving state zero.

@@ -168,3 +168,16 @@ Run `bash scripts/wsl_sim_depth_test.sh -k indexed_transfer_reconsider`. This re
 The first proposal must consume depth queries without moving the hand. The comparison includes all current overhead letters, with front crops only for depth-consistent projections. Blank crops mean missing evidence. The driver keeps four depth queries in reserve and permits one inspection. The test checks both model request reserves and native success after the scripted second choice. It cannot establish autonomous recognition.
 
 `pai summarize` associates each selection with the observations available at that time. An inspection can change the next attempt's evidence without retroactively changing the first. Image correspondence is scoped to the current observation. The test makes no claim about persistent semantic identity across motion.
+
+## Two-arm sensor baseline
+
+Run this from the repository root in WSL2 with the installed T701-HT assets.
+
+```bash
+export MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA GALLIUM_DRIVER=d3d12 MUJOCO_GL=egl
+PYTHONPATH="$PWD/src" "$HOME/miniconda3/envs/mujoco_t701/bin/python" -m pytest tests/sim/test_t701_pick_place.py -q
+```
+
+The original motion test uses simulator coordinates. The assisted tests instead script only current image letters through the model interface. The driver uses MCP depth and gripper feedback, separated trajectories, and a wrist appearance check at lift. State indices 0, 1 and 2 produce distinct deterministic position jitter at seed zero. Confirm both arms lift and release and read the independent native result. A scripted test does not establish autonomous semantic selection.
+
+The helper supports separated top-down grasps of compact, visibly colored objects on a low surface with a calibrated floor height. It cannot clear arbitrary clutter, reason about unseen hazards or certify real-world safety.

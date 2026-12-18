@@ -205,3 +205,48 @@ def test_t701_driver_through_stdio(tmp_path, monkeypatch):
     replay = replay_recording(out)
     assert replay["config_match"] and replay["matched"] and replay["replayed_actions"] == 1
     assert result["model_actions_used"] == 1 and result["turns"] == 2
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_assisted_wrist_pick_place(tmp_path, monkeypatch, state):
+    """Exercise the full assisted path without passing any task geometry to the driver."""
+    from driver import llm_agent
+
+    mj = pytest.importorskip("mujoco")
+    if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
+        pytest.skip("T701 simulator or assets unavailable")
+    out = tmp_path / "paired"
+
+    async def chat(client, url, model, key, messages, tools, **kwargs):
+        assert "coordinated_transfer" in {tool["function"]["name"] for tool in tools}
+        assert "scene_gt" not in json.dumps(messages)
+        assert llm_agent._prompt_reserve(messages, tools, model) + 4096 <= 75000
+        transcript = json.loads((out / "transcript.json").read_text())
+        view = next(e for e in transcript if e["type"] == "paired_view")
+        tags = {item["camera"]: tag for tag, item in view["regions"].items()}
+        assert len(tags) == len(view["regions"]) == 3, view
+        moves = [{"arm": arm, "source": tags[arm+"_eye_in_hand"], "destination": tags["birdview"]}
+                 for arm in ("robot0", "robot1")]
+        fn = {"name": "coordinated_transfer", "arguments": json.dumps({"moves": moves})}
+        return {"usage": {"total_tokens": 1500}, "choices": [{"message": {"tool_calls": [
+            {"id": "pair", "type": "function", "function": fn},
+        ]}}]}
+
+    monkeypatch.setattr(llm_agent, "_chat", chat)
+    server = [
+        sys.executable, "-m", "cli.main", "mcp", "--env", "t701", "--task", "t701_pick_place",
+        "--seed", "0", "--init-state-index", str(state), "--max-model-actions", "40",
+        "--max-wall-seconds", "180",
+        "--transport", "stdio", "--out-dir", str(out),
+    ]
+    result = asyncio.run(llm_agent.run_llm_episode(
+        server, "", "gpt-6-luna", "", max_turns=1, episode_tokens=75000,
+        transcript_path=str(out / "transcript.json"),
+    ))
+    events = json.loads((out / "transcript.json").read_text())
+    assert result["success"], [(e["type"], e.get("stage"), e.get("checks")) for e in events[-4:]]
+    native = json.loads((out / "result.json").read_text())
+    assert native["identity"]["init_state_index"] == state and native["identity"]["seed"] == 0
+    assert result["model_actions_used"] <= 40
+    assert result["selection"]["release_actions"] >= 1
+    assert all(c["wrist_match"] for c in result["selection"]["attempts"][0]["lift"].values())

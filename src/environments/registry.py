@@ -214,6 +214,11 @@ def load_episode(
         if declared_env != env:
             raise ConfigError(f"task {task!r} declares env {declared_env!r}, but env {env!r} was requested")
 
+        if env == "t701" and init_state_index:
+            if init_state_index < 0:
+                raise ConfigError("init_state_index must be nonnegative")
+            task_cfg = {**task_cfg, "init_state_index": init_state_index}
+
     builder = _BUILDERS.get(env)
     if builder is None:
         raise ConfigError(f"unknown environment {env!r}; available: {sorted(_BUILDERS)}")

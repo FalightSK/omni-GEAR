@@ -89,3 +89,16 @@ def test_t701_asset_paths_resolve_home_and_preserve_absolute_paths(tmp_path):
 
     paths = t701_asset_paths({"urdf_path": "~/robot.urdf", "mesh_dir": str(tmp_path)})
     assert paths == (Path.home() / "robot.urdf", tmp_path)
+
+
+def test_indexed_robot_states_are_replayable_without_changing_state_zero(monkeypatch):
+    from environments.t701 import backend
+
+    monkeypatch.setattr(backend, "T701Backend", lambda **kwargs: kwargs)
+    original = load_episode("t701", "t701_pick_place", seed=0)
+    second = load_episode("t701", "t701_pick_place", seed=0, init_state_index=1)
+    assert "init_state_index" not in original.backend["task_cfg"]
+    assert second.backend["task_cfg"]["init_state_index"] == 1
+    assert second.config_sha256 != original.config_sha256
+    with pytest.raises(ConfigError):
+        load_episode("t701", "t701_pick_place", seed=0, init_state_index=-1)

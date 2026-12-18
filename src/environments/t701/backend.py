@@ -226,7 +226,9 @@ class T701Backend(EpisodeBackend):
                 "and place both together on the center green tray.",
             )
         )
-        rng = np.random.default_rng(int(seed))
+        index = int(task_cfg.get("init_state_index", 0))
+        # Preserve the original seed stream at state zero for existing recordings.
+        rng = np.random.default_rng([int(seed), index] if index else int(seed))
         jitter_m = float(task_cfg.get("init_jitter_m", 0.010))
         cr_base = np.asarray(task_cfg.get("cube_right_init", [0.25, -0.22, 0.020]), dtype=float)
         cl_base = np.asarray(task_cfg.get("cube_left_init", [0.25, 0.22, 0.020]), dtype=float)
@@ -247,9 +249,9 @@ class T701Backend(EpisodeBackend):
             "benchmark": "t701",
             "task": self._task_name,
             "task_name": self._description,
-            "episode": f"{self._task_name}@seed{seed}",
+            "episode": f"{self._task_name}@seed{seed}" + (f"/init{index}" if index else ""),
             "seed": seed,
-            "init_state_index": 0,
+            "init_state_index": index,
         }
 
         self._model = self._build_model(Path(urdf_path), Path(mesh_dir))

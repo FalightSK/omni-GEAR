@@ -39,6 +39,7 @@ from mcp import ClientSession
 from mcp.client.stdio import stdio_client
 from PIL import Image, ImageDraw
 
+from driver import coordinated
 from driver.effects import EffectCheck
 from driver.evaluation import selection_audit
 from driver.grounding import (
@@ -772,6 +773,8 @@ class _DriverContext:
     current_floor_z: float | None = None
     current_gripper_ratio: float | None = None
     jaw_travel: float | None = None
+    paired_regions: dict = field(default_factory=dict)
+    observed_arms: dict = field(default_factory=dict)
     candidate_centers: dict = field(default_factory=dict)
     last_close: dict[str, Any] | None = None
     holding_likely: bool = False
@@ -1076,6 +1079,17 @@ def _public_feedback(data):
 
 
 def _indexed_observation(ctx, meta, images):
+    if "coordinated_transfer" in ctx.tool_names:
+        ctx.observed_arms = dict((meta.get("proprio") or {}).get("arms") or {})
+        ctx.paired_regions, panels = coordinated.index_views(images, ctx.observed_arms)
+        if panels:
+            front = {"agentview": images["agentview"]} if "agentview" in images else {}
+            blocks = _observe_user_content(meta, front)
+            blocks.extend(panels)
+            ctx.log({"type": "paired_view", "step": meta["step"], "turn": ctx.turns,
+                     "regions": {k: {"camera": v.camera, "box": v.box}
+                                 for k, v in ctx.paired_regions.items()}})
+            return blocks
     blocks = _observe_user_content(meta, images)
     ctx.visual_regions.clear()
     if ctx.assisted and not ctx.direct_control and "birdview" in images and not ctx.holding_likely:
@@ -1204,12 +1218,13 @@ def _turn_phase(calls: list, holding: bool, direct: bool) -> str:
             phases.add("transport" if holding else "motion")
         else:
             phases.add({"read_depth": "localize", "observe": "observe", "transfer": "transfer",
+                        "coordinated_transfer": "transfer",
                         "grasp_and_verify": "grasp"}.get(name, "other"))
     return next(iter(phases)) if len(phases) == 1 else "mixed" if phases else "other"
 
 
 async def _step_mcp_act(
-    ctx: _DriverContext, args: dict[str, Any]
+    ctx: _DriverContext, args: dict[str, Any], *, phase: str | None = None
 ) -> tuple[dict[str, Any], bool]:
     """Execute one MCP `act` call, update driver memory, return compact content + stop."""
     ctx.consecutive_depth_calls = 0
@@ -1225,7 +1240,7 @@ async def _step_mcp_act(
         item = limits.get(key, {})
         if item.get("limit") and item.get("used", 0) >= item["limit"]:
             done = True
-    phase = _motion_phase(args, ctx.holding_likely, ctx.direct_control)
+    phase = phase or _motion_phase(args, ctx.holding_likely, ctx.direct_control)
     if feedback["outcome"] == "rejected":
         ctx.rejected += 1
     else:
@@ -1244,6 +1259,8 @@ async def _step_mcp_act(
     ctx.last_act_observation = feedback.get("observation") or {}
     if feedback["outcome"] != "rejected":
         ctx.visual_regions.clear()
+        ctx.paired_regions.clear()
+        ctx.observed_arms = {}
         ctx.measured_candidates.clear()
         ctx.candidate_centers.clear()
         ctx.visibility.clear()
@@ -2992,7 +3009,46 @@ TOOL_HANDLERS: dict[str, Handler] = {
     "read_reference": _handle_read_reference,
 }
 
+async def _coordinated_transfer(ctx, call_id, args):
+    moves = args.get("moves")
+    pairs = coordinated.assignment(moves, ctx.grounding.limits, ctx.paired_regions)
+    if not pairs:
+        return _defer_macro(ctx, call_id, "need one current wrist source per arm and overhead supports")
+    if (ctx.recovery.depth_left or 0) < 4 or (ctx.recovery.remaining or 0) < 12:
+        return _defer_macro(ctx, call_id, "low_budget")
+
+    async def read(region, part):
+        probe = _evidence_probe(ctx)
+        probe.direct_control = True
+        patch = region.patch(part)
+        await _handle_read_depth(probe, "probe", {"camera": region.camera, "region": patch})
+        key = (region.camera, json.dumps(patch, sort_keys=True))
+        return coordinated.measured_point(ctx.grounding.cache.get(key, {}), ctx.grounding.step)
+
+    waypoints, error = await coordinated.plan(pairs, ctx.observed_arms, read)
+    if error:
+        ctx.log({"type": "transfer_result", "stage": error, "turn": ctx.turns, "actions": 0})
+        return _defer_macro(ctx, call_id, error)
+    start = ctx.actions
+
+    async def act(command, phase):
+        return await _step_mcp_act(ctx, command, phase=phase)
+
+    def log(checks):
+        ctx.log({"type": "paired_lift", "turn": ctx.turns, "checks": checks})
+
+    stage = await coordinated.execute(pairs, waypoints, ctx.grounding, act, log)
+    report = {"type": "transfer_result", "turn": ctx.turns, "stage": stage, "actions": ctx.actions-start}
+    ctx.log(report)
+    ctx.messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(report)})
+    # The backend alone evaluates success. Never attempt another grasp after losing a load.
+    if stage != "hands opened":
+        ctx.recovery.stop_reason = "coordinated_transfer_incomplete"
+    return True
+
+
 DRIVER_MACRO_HANDLERS: dict[str, Handler] = {
+    "coordinated_transfer": _coordinated_transfer,
     "transfer": _handle_transfer,
     "survey": _handle_survey,
     "prepare_transfer": _prepare_transfer,
@@ -3183,6 +3239,11 @@ async def run_llm_episode(
             tool_schemas = _tool_schemas(
                 await session.list_tools(), macros=not direct, grounding=policy == "assisted"
             )
+            capabilities = {tool["function"]["name"] for tool in tool_schemas}
+            paired = (policy == "assisted" and len(arms) == 2 and {"act", "read_depth"} <= capabilities
+                      and all(a.get("gripper", {}).get("mode") == "ratio" for a in arms.values()))
+            if paired:
+                tool_schemas.append(coordinated.schema(arms))
             transcript: list[dict[str, Any]] = []
 
             def _log(entry: dict[str, Any]) -> None:
@@ -3220,6 +3281,14 @@ async def run_llm_episode(
                     "indicates jaw evidence only. If source_stationary, suspect a miss or wrong object. "
                     "If uncertain, inspect before carrying. For pushing or pulling use bounded act, "
                     "skip irrelevant grasp or release phases and check the requested effect via status."
+                )
+            if paired:
+                system_text += (
+                    "\nFor two tabletop picks with labeled wrist images, call coordinated_transfer once. "
+                    "Assign each arm the requested source letter from its own wrist and a support letter "
+                    "from birdview. A shared support uses the same destination twice. Check the front "
+                    "view and colors. Letters are local to the current observation. If ambiguous, "
+                    "inspect or finish. Use direct controls for other tasks."
                 )
             if briefing:
                 brief_clean = dict(briefing)

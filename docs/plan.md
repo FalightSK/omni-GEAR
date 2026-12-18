@@ -36,6 +36,7 @@ This file is the **active progress tracker**; `docs/roadmap.md` is kept as a fro
 | **Step 19B** | Preserve identity while choosing a feasible grasp | offline passed | [Step 19B offline checks](testing.md#step-19b-offline-transfer-checks) passed all 21 scripted placements across seven tasks, plus two additional tests on the original failed state. [Step 19B live check](verification-19a.md#step-19b-live-check) on exposed tomato sauce state 0 scored Luna 0/1 and SOL 1/1. Ruff clean, 183 fast, 48 LIBERO across targeted runs and 3 T701 baseline tests passed. Live check used 8,973 tokens. 27/36 episodes used. |
 | **Step 19C** | Observation-only object evidence (D-069) | first offline checks passed | [One inspection](testing.md#step-19c-observation-only-inspection) probes missing candidates and preserves competing views. Ruff clean, 186 unit/mock and 5 targeted LIBERO tests passed. The second choice was scripted. No new paid calls. |
 | **Step 19D** | Fresh consistency gate | preregistered | Reserve `libero_spatial/2` before inspecting its instruction, scene or geometry. The checked test, reference and recorded-run inventories contain no previous use. This tests a new instruction in a known suite. |
+| **T701 baseline extension** | Two-arm RGB-D selection and transfer (D-070) | offline | Existing task only. Three distinct simulated states passed with scripted view assignments in 32, 29 and 31 actions. Ruff clean, 191 fast and 6 T701 tests passed. The new task remains separate. |
 | **Step 20** | New reBot T701 task | pending | Begin after all four LIBERO tasks pass three consecutive states each. |
 
 ## Scope & Design Direction
@@ -210,7 +211,7 @@ Before any paid call, test the actual first and second request shapes offline wi
 
 Luna runs first with 75,000 tokens per episode. Run SOL once with 150,000 tokens on the first failed Luna state, or on holdout state 0 after a clean streak. Infrastructure failures interrupt the campaign. SOL cannot rescue a Luna streak. Both use 512 front and 256 overhead and wrist images. The one diagnostic tests whether SOL can complete that state under its own budget.
 
-The approved ceiling is 36 paid episodes in total, including 23 prior episodes. This campaign may spend at most 1,050,000 additional tokens. See the [verification command](testing.md#conditional-sol-verification).
+Step 19D starts at 27 paid episodes. The approved ceiling is 43 total and 1,275,000 additional tokens. Reserve 12 Luna LIBERO episodes at 75,000 each, one 150,000-token SOL check and three T701-HT episodes at 75,000 each. Stop a streak at the first failure. See the [verification command](testing.md#conditional-sol-verification).
 
 #### Frozen acceptance protocol
 
