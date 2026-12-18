@@ -224,3 +224,10 @@ The [target-only stack control](evidence/31j/order-control.json) passed. [All 20
 
 
 [Recovery after the change](evidence/31j/recovery-review.json) was tested with scripted replies. The first two replies from the failed trial were replayed. Rejecting the wrist letter took zero depth reads and zero commands. A supplied third reply resulted in the same 37 actions as the run with a correct first reassignment. Both grippers opened and both persistence checks passed. Each of the three layouts used exactly 24 depth reads. The [new selection rule](decisions.md#d-094---separate-wrist-evidence-from-overhead-destinations) retains the wrist images for identifying each load.
+
+
+## Distinguishing an edge from the center
+
+The first [failed destination](evidence/31j/regression31j_a_stove/choices.json) was a 9-pixel-wide flat detail next to a 19-pixel-wide patch. Their measured tops were both 230.2 mm below the end effector. The focused level-placement menu now flags a flat detail if its larger dimension is at most half the neighboring patch's smaller dimension, the boundaries meet within two pixels and the two top elevations agree within 2 mm. This is a heuristic about available support. Two different objects can also have the same height. The model can request direct inspection, and the controller never substitutes the neighboring letter.
+
+In [the offline reconstruction](evidence/31j/landing-review.json) the first two recorded replies issued no action. The incorrect second reply spent no depth query. A supplied correction led to a three-action retreat and another decision on a fresh frame. The 29 commands matched the [earlier successful scripted run](evidence/31i/stove-review.json) exactly. The two additional replies were scripted.

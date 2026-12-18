@@ -19,6 +19,7 @@ Episodes 57–72 used 159,965 tokens. These trials tested separate revisions, so
 | 138–153 | [Visible comparison choices](verification-31.md#spatial-decision-failure) | 15/16 | — | 58,722 | Primary 12/13. The exposed cabinet passed 3/3, including one confirmed release. |
 | 154–166 | [Switch to direct control](verification-31.md#returning-from-direct-control) | 12/13 | — | 35,420 | Bowl stopped before contact. The four other primary tasks passed all three states. |
 | 167–186 | [Requalification and stove holdout](verification-31.md#missing-source-in-a-held-out-scene) | 19/20 | — | 73,499 | Primary 15/15, recovery 3/3 and target control 1/1. The stove holdout stopped before pickup, 0/1. |
+| 187–206 | [Landing and interrupted transport](verification-31.md#selecting-a-destination-with-both-hands-loaded) | 18/20 | — | 65,100 | Primary 15/15, recovery 2/3 and target control 1/1. The exposed stove task failed after the correct bowl was identified. Transfer stayed sealed. |
 
 ## Earlier assisted evaluations
 

@@ -56,6 +56,55 @@ def test_same_proposal_needs_new_evidence(ctx):
     one_attempt(ctx, "manipulate", {"frame": 4, "plan": "first"})
 
 
+@pytest.mark.parametrize("gap,height,width,shape,edge", [
+    (2, 0.101, 18, "flat", True),
+    (0, 0.10, 21, "low", True),
+    (3, 0.10, 24, "flat", False),
+    (1, 0.11, 20, "low", False),
+    (1, 0.10, 17, "low", False),
+    (1, 0.10, 20, "occluded", False),
+    (1, None, 20, "low", False),
+])
+def test_landing_detail_checks_contact_resolution_and_height(ctx, gap, height, width, shape, edge):
+    from driver.dialogue import decision, landing_edges
+    from driver.program import plan_tools
+
+    ctx.grounding.limits.pop("x")
+    ctx.grounding.heights = {}
+    ctx.recovery = SimpleNamespace(remaining=40, depth_left=18, refresh_used=False)
+    ctx.actions = 0
+    ctx.holding_likely = False
+    ctx.grasp_plan = "top"
+    ctx.adaptive.place = "on_surface"
+    ctx.adaptive.pick = "top"
+    ctx.requires_between = ctx.requires_container = False
+    ctx.context_pixels = {}
+    ctx.visual_regions = {
+        "Q": dict(x0=1, x1=9, y0=3, y1=11),
+        "W": dict(x0=9+gap, x1=8+gap+width, y0=2, y1=1+width),
+        "Z": dict(x0=45, x1=60, y0=25, y1=40),
+    }
+    ctx.measured_candidates = {
+        "Q": dict(shape="flat", ee_z_above_top_m=0.10),
+        "W": dict(shape=shape, ee_z_above_top_m=height),
+    }
+    assert landing_edges(ctx) == ({"Q": ["W"]} if edge else {})
+    messages = [{"role": "system", "content": "Select a landing"}]
+    _, offered = decision(ctx, "Move the item", messages, plan_tools(ctx.grounding.limits))
+    params = offered[0]["function"]["parameters"]["properties"]
+    assert "Q" in params["source"]["enum"]
+    assert ("Q" not in params["destination"]["enum"]) == edge
+    proposal = {"frame": 2, "source": "Z", "destination": "Q"}
+    if edge:
+        with pytest.raises(Interrupted, match="Narrow edge"):
+            expand(ctx, proposal)
+    else:
+        assert expand(ctx, proposal)["steps"][-1]["region"] == "Q"
+    ctx.adaptive.place = "onto_object"
+    assert landing_edges(ctx) == {}
+    assert expand(ctx, proposal)["steps"][-1]["region"] == "Q"
+
+
 @pytest.mark.parametrize("second", ["C", "L", "B", [], None, "A"])
 async def test_recovery_checks_both_hands_before_single_depth_read(ctx, second):
     from driver.monitor import Reading

@@ -117,6 +117,33 @@ def level_landings(ctx):
             not in {"occluded", "raised ring", "inclined surface"}]
 
 
+def landing_edges(ctx):
+    """Flag a narrow flat detail touching a much broader patch at the same elevation."""
+    if ctx.adaptive.place != "on_surface" or confirm_place(ctx):
+        return {}
+    patches = {}
+    for key, item in ctx.measured_candidates.items():
+        z = item.get("ee_z_above_top_m")
+        if z is None or item["shape"] not in {"flat", "low"} or key not in ctx.visual_regions:
+            continue
+        box = ctx.visual_regions[key]
+        spans = [box[d+"1"] - box[d+"0"] + 1 for d in ("x", "y")]
+        patches[key] = (z, box, min(spans), max(spans))
+    edges = {}
+    for k, (z, box, _, width) in patches.items():
+        if ctx.measured_candidates[k]["shape"] != "flat":
+            continue
+        for other, (top, area, span, _) in patches.items():
+            # Each boundary has a pixel of rounding uncertainty. A similar
+            # height across a gap cannot establish a continuous landing.
+            if span < 2 * width or abs(z - top) > 0.002:
+                continue
+            if all(box[d+"0"] <= area[d+"1"] + 2 and area[d+"0"] <= box[d+"1"] + 2
+                   for d in ("x", "y")):
+                edges.setdefault(k, []).append(other)
+    return edges
+
+
 def compact_receiver(ctx, source, dest):
     """Two small raised patches are ambiguous evidence for a level landing area."""
     if (not ctx.adaptive or ctx.adaptive.place != "on_surface" or ctx.requires_between
@@ -160,6 +187,10 @@ def expand(ctx, args):
                 raise Interrupted("This destination looks like a movable object. Choose again.")
         if set(fields) - allowed:
             raise Interrupted("Use only the active decision fields. Use take_control to change strategy.")
+        edges = landing_edges(ctx)
+        if isinstance(fields["destination"], str) and fields["destination"] in edges:
+            raise Interrupted("Narrow edge beside a broader surface. Check the intended center "
+                              "in the image or use take_control to inspect.")
         if ctx.requires_between:
             relation = fields["source"]
             if not isinstance(relation, str) or relation not in state.relations:
@@ -357,6 +388,15 @@ def decision(ctx, instruction, messages, schemas):
                 }
                 if readings:
                     prompt += f" Measured shape, height in mm, window in pixels: {readings}."
+            edges = landing_edges(ctx)
+            if edges:
+                available = [k for k in fields["destination"]["enum"] if k not in edges]
+                if not available:
+                    return messages, choices
+                fields["destination"]["enum"] = available
+                prompt += (f" Narrow flat details beside broader patches at the same height: {edges}. "
+                           "Choose the center of the intended landing. Use take_control to inspect "
+                           "a narrow detail if needed.")
             if state.alternatives:
                 fields["grasp"] = {"type": "string", "enum": sorted(
                     {g for options in state.alternatives.values() for g in options}

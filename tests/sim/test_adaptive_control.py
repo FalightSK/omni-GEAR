@@ -569,6 +569,30 @@ def test_libero_occluded_comparison(tmp_path, monkeypatch):
     assert not any(e["turn"] in (2, 3) for e in events if e["type"] == "act_result")
 
 
+def test_libero_narrow_landing_detail(tmp_path, monkeypatch):
+    """A narrow co-height detail cannot silently replace a broad level landing."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "docs/evidence/31j/regression31j_a_stove"
+    first = json.loads((root / "choices.json").read_bytes())["records"][0]["turns"]
+
+    def script(i, messages, tools):
+        if i < 2:
+            call, = first[i]["tool_calls"]
+            return call["name"], call["arguments"]
+        if i == 2:
+            assert "Narrow edge" in messages[0]["content"]
+        previous = first[1 if i == 2 else 2]["tool_calls"][0]
+        return "manipulate", {**json.loads(previous["arguments"]), "frame": _frame(messages),
+                              "destination": "D"}
+
+    run, events, native = run_offline(monkeypatch, tmp_path / "landing", "libero",
+                                      "libero_goal/1", 0, script, turns=4)
+    assert run["native_success"] and native["success"], events[-2:]
+    assert not any(e["type"] in {"act_result", "depth_result"} and e["turn"] == 2 for e in events)
+    assert sum(not e["cached"] for e in events if e["type"] == "depth_result") <= 24
+
+
 @pytest.mark.parametrize("state", [0, 1, 2])
 def test_libero_missing_rim(tmp_path, monkeypatch, state):
     """Only the scripted model knows the visual layout of the exposed stove fixture."""

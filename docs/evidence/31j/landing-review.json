@@ -1,0 +1,39 @@
+{
+  "scope": "Offline simulator only. First two responses recorded in 31J. Corrected selections supplied after the stop.",
+  "success": true,
+  "state": 0,
+  "events": [
+    {
+      "turn": 1,
+      "tool": "inspect_scene",
+      "choice": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":false}",
+      "actions": 0,
+      "depth_reads": 13
+    },
+    {
+      "turn": 2,
+      "tool": "manipulate",
+      "choice": "{\"frame\":2,\"source\":\"J\",\"destination\":\"C\",\"cue\":\"metal bowl with mottled speckled interior at J, distinct from red-rimmed flat plate at F\",\"alternative\":\"F\",\"contrast\":\"F is a flat white plate with a red rim, not a deep mottled metal bowl\",\"under_source\":\"wooden countertop\"}",
+      "actions": 0,
+      "depth_reads": 0
+    },
+    {
+      "turn": 3,
+      "tool": "manipulate",
+      "choice": "{\"frame\": 2, \"source\": \"J\", \"destination\": \"D\", \"cue\": \"metal bowl with mottled speckled interior at J, distinct from red-rimmed flat plate at F\", \"alternative\": \"F\", \"contrast\": \"F is a flat white plate with a red rim, not a deep mottled metal bowl\", \"under_source\": \"wooden countertop\"}",
+      "actions": 3,
+      "depth_reads": 3
+    },
+    {
+      "turn": 4,
+      "tool": "manipulate",
+      "choice": "{\"frame\": 3, \"source\": \"F\", \"destination\": \"D\", \"cue\": \"bowl at F has a deep, crimped reflective metal interior with dark speckles\", \"alternative\": \"H\", \"contrast\": \"H is a flat white plate with concentric red rims, unlike the deep textured bowl\", \"under_source\": \"wooden tabletop\"}",
+      "actions": 26,
+      "depth_reads": 6
+    }
+  ],
+  "actions": 29,
+  "sha256": "17fe87c3216b08e1bbcfec1432422a05ed8763607441d7b4e33b609ed5353173",
+  "verified_images": 120,
+  "same_actions_as_first_offline": true
+}

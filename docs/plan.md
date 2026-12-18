@@ -115,6 +115,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.17** | Recover unlisted candidates and inspect an occluded carrying route | [offline passed](verification-31.md#restoring-the-missing-choice) | Ruff clean, 531 unit/mock, 16 LIBERO and 4 T701 checks. After correcting the test fixture, all six recessed cases passed. Three scripted stove successes. One hand opening observed. |
 | **31.18** | Requalify with the extended survey | [primary 15/15](verification-31.md#selecting-a-destination-with-both-hands-loaded) | Recovery 2/3, target-only check 1/1, exposed stove 0/1. Wrong camera role after the shift. 65,100 tokens. Strict and decision replays both passed 20/20. Neither transfer case was opened. |
 | **31.19** | Check both assignments and both grips before measuring replacement targets | [offline passed](evidence/31j/recovery-review.json) | Ruff clean, 542 fast, 17 T701 and 3 LIBERO checks. The original invalid choice used zero actions and depth reads. A scripted correction reproduced all 37 actions of the direct recovery. |
+| **31.20** | Distinguish a landing from the adjacent detail | [offline passed](verification-31.md#distinguishing-an-edge-from-the-center) | Clean Ruff, 549 fast after correcting the new test fixture, 12 LIBERO and 4 T701 tests. The rejected proposal used no depth or motion. Scripted recovery matched 29/29 actions. |
 
 ## Persistent goal
 
