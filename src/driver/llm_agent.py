@@ -3208,7 +3208,14 @@ async def _execute_contact(ctx, call_id, args):
     def finish(reason, done=False):
         ctx.recovery.transfer_cost = max(ctx.recovery.transfer_cost, ctx.actions - start)
         if not done and ctx.actions == start and ctx.grasp_plan in ("top", "side"):
-            done = ctx.recovery.reject_transfer(ctx.grounding.step)
+            if ctx.adaptive:
+                ctx.adaptive.failures += 1
+                ctx.adaptive.last_correction = reason
+                if ctx.adaptive.failures >= 3:
+                    ctx.recovery.stop_reason = "unresolved_selection"
+                    done = True
+            else:
+                done = ctx.recovery.reject_transfer(ctx.grounding.step)
         report = {
             "stage": reason,
             "accepted_actions": ctx.actions - start,
@@ -3318,6 +3325,9 @@ async def _execute_contact(ctx, call_id, args):
                 return finish(ctx.recovery.stop_reason, True)
             return finish("Wrist occlusion. Call survey({}) now, then transfer with the refreshed letters.")
         if tag == dest and warning.startswith("uneven_or_slanted_surface") and not inclined:
+            if ctx.adaptive:
+                ctx.adaptive.slope = dest
+                return finish(f"Depth shows a slanted surface at {dest}. Confirm the support or revise.")
             return finish(
                 f"Destination is sloped. If intended, retry transfer source={source}, "
                 f"destination={dest}, inclined=true. Keep these letters."
@@ -3385,6 +3395,7 @@ async def _execute_contact(ctx, call_id, args):
     if ctx.adaptive:
         strategy = args.get("grasp", ctx.grasp_plan)
         if strategy not in feasible:
+            ctx.adaptive.alternatives = {source: feasible}
             return finish(f"Approach unavailable. Feasible alternatives: {feasible}")
     else:
         strategy = max(feasible, key=lambda g: (scores[g], g == ctx.grasp_plan))
@@ -3725,7 +3736,7 @@ async def _adaptive_call(ctx, name, call_id, args):
             stage = "cancelled"
         elif name == "position":
             stage, done = await adaptive.position(ctx, args, _step_mcp_act, _depth_sample)
-        elif name in ("manipulate", "inspect_scene", "place_held"):
+        elif name in ("manipulate", "inspect_scene", "place_held", "compare"):
             policy.begin(ctx, args.get("frame"), ctx.recovery.remaining)
             dialogue.one_attempt(ctx, name, args)
             if name == "inspect_scene":
@@ -3739,6 +3750,12 @@ async def _adaptive_call(ctx, name, call_id, args):
                 done = await _prepare_transfer(ctx, call_id, params)
                 if view and not done and ctx.adaptive.frame == frame + 1:
                     ctx.messages.append({"role": "user", "content": view})
+            elif name == "compare":
+                key = args.get("source")
+                if (not isinstance(key, str) or key not in ctx.visual_regions
+                        or set(args) != {"frame", "source"} or ctx.recovery.refresh_used):
+                    raise adaptive.Interrupted("Select a current source for a single comparison")
+                done = await _inspect_selection(ctx, call_id, key, "Review this match against other sources.")
             elif name == "place_held":
                 done = await _redirect_program(ctx, call_id, args)
             else:
@@ -4380,7 +4397,7 @@ async def run_llm_episode(
                             handler = DRIVER_MACRO_HANDLERS.get(name)
                         if ctx.adaptive and name in offered and name in (
                             "act", "position", "cancel", "manipulate", "inspect_scene",
-                            "place_held", "take_control",
+                            "place_held", "take_control", "compare",
                         ):
                             if await _adaptive_call(ctx, name, call_id, args):
                                 driver_stop = ctx.recovery.stop_reason

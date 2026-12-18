@@ -60,6 +60,24 @@ def expand(ctx, args):
         if not {"frame", "source", "destination"} <= args.keys() or "steps" in args:
             raise Interrupted("Select the source and support by their current letters.")
         fields = dict(args)
+        allowed = {"frame", "source", "destination", "cue", "alternative", "contrast", "support_cue"}
+        if state.alternatives:
+            allowed.add("grasp")
+        if state.slope:
+            allowed.add("inclined")
+            if fields["destination"] != state.slope and fields.get("inclined"):
+                raise Interrupted("An incline decision applies only to the measured destination")
+        if set(fields) - allowed:
+            raise Interrupted("Use only the active decision fields. Use take_control to change strategy.")
+        if ctx.requires_between:
+            relation = fields["source"]
+            if not isinstance(relation, str) or relation not in state.relations:
+                raise Interrupted("Please check source relation. Choose a listed middle and endpoints.")
+            fields["source"], fields["between"] = state.relations[relation]
+        if state.alternatives and (not isinstance(fields["source"], str)
+                                   or fields.get("grasp") not in state.alternatives.get(fields["source"], ())
+                                   ):
+            raise Interrupted("Choose an available grasp for the measured source")
         arm, = ctx.grounding.limits
         fields["steps"] = [step("pick", arm, fields.pop("source")),
                            step("place", arm, fields.pop("destination"))]
@@ -95,6 +113,7 @@ def revision(ctx, frame):
 def decision(ctx, instruction, messages, schemas):
     state = ctx.adaptive
     state.menu.clear()
+    state.relations.clear()
     tools = {t["function"]["name"]: t for t in schemas}
     if "manipulate" not in tools or state.manual:
         return messages, schemas
@@ -147,10 +166,13 @@ def decision(ctx, instruction, messages, schemas):
             choices.insert(0, schema("inspect_scene", tool["description"], {**args, "frame": frame},
                                      ("frame", "grasp", "support", "between", "detail")))
         elif ctx.grasp_plan in ("top", "side"):
-            fields = dict(tools["manipulate"]["function"]["parameters"]["properties"])
-            fields.pop("steps")
             letter = {"type": "string", "enum": list(ctx.visual_regions)}
-            fields.update(frame=frame, source=letter, destination=letter, alternative=letter)
+            fields = {
+                "frame": frame, "source": letter, "destination": letter, "alternative": letter,
+                "cue": {"type": "string", "description": "Distinctive visible feature of the source"},
+                "contrast": {"type": "string", "description": "How the rival differs from the source"},
+                "support_cue": {"type": "string", "description": "Visible support under the source"},
+            }
             required = ["frame", "source", "destination"]
             prompt = (
                 "Inspection complete. Call manipulate once. Choose the source and destination on the latest "
@@ -158,17 +180,32 @@ def decision(ctx, instruction, messages, schemas):
                 "Rear is up, front down, left stays left. A tall bottle can look like a small cap overhead. "
                 "For similar items give a visible cue, the closest alternative source and a contrasting "
                 "feature. Read printed names where legible. Distinguish what the object rests on. "
-                "Use distinct source, destination and alternative letters. Choose uncertain=true to inspect "
-                "a difficult match. You may change the grasp. Never substitute an easier object."
+                "Use distinct source, destination and rival letters. Never substitute an easier object. "
+                f"The measured plan preserves your {ctx.grasp_plan} approach."
             )
+            if state.alternatives:
+                fields["grasp"] = {"type": "string", "enum": sorted(
+                    {g for options in state.alternatives.values() for g in options}
+                )}
+                required.append("grasp")
+                prompt += f" Revise the approach using these measured choices: {state.alternatives}."
+            if not ctx.recovery.refresh_used:
+                choices.insert(0, schema("compare", "If unsure, request one more visual comparison.",
+                                         {"frame": frame, "source": letter}, ("frame", "source")))
             if ctx.requires_between:
-                relations = between_candidates(ctx.visual_regions)
-                prompt += (" The source must lie between the two named landmarks. Match the landmarks "
-                           f"to their images, then select the middle. Middle to endpoints: {relations}. "
-                           "Include both endpoint letters in between.")
-                required.append("between")
+                state.relations = {f"{k} between {a} and {b}": (k, [a, b])
+                                   for k, (a, b) in between_candidates(ctx.visual_regions).items()}
+                if not state.relations:
+                    return messages, choices
+                fields["source"] = {"type": "string", "enum": list(state.relations)}
+                prompt += (" The source must lie between the two named landmarks. "
+                           "Find the landmark letters in the images. Select the complete spatial relation "
+                           "whose endpoints are these landmarks. The first letter is the object to pick.")
             if ctx.requires_container:
                 prompt += " Choose a container with a raised rim as the destination."
+            if state.slope:
+                fields["inclined"] = {"type": "boolean", "description": "Confirm the sloped support"}
+                prompt += f" Confirm inclined=true only if the measured slope at {state.slope} is the goal."
             if ctx.context_pixels:
                 prompt += (" Compare exposed edges and patterns under each rival in the enlarged strip. "
                            "In support_cue describe the evidence for the named support.")

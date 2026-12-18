@@ -72,8 +72,12 @@ def _frame(messages):
     return int(labels[-1].split()[2].rstrip("."))
 
 
-def _step(op, region, arm="robot0"):
-    return {"op": op, "arm": arm, "region": region}
+def _selection(move):
+    choice = {k: v for k, v in move.items() if k not in ("grasp", "inclined", "between", "uncertain")}
+    if move.get("between"):
+        a, b = move["between"]
+        choice["source"] = f"{move['source']} between {a} and {b}"
+    return choice
 
 
 @pytest.mark.parametrize("task", ["t701_sort_pads", "t701_box_on_box"])
@@ -121,10 +125,11 @@ def test_libero_plan(tmp_path, monkeypatch, task, state):
         if not i:
             return "inspect_scene", {"frame": _frame(messages), "grasp": old["grasp"],
                                      "detail": old.get("inspect_thin", False),
-                                     "support": ("container" if "object" in task else "surface"),
+                                     "support": ("incline" if move.get("inclined") else
+                                                 "container" if "object" in task else "surface"),
                                      "between": bool(move.get("between"))}
         assert i == 1
-        return "manipulate", {"frame": _frame(messages), **move}
+        return "manipulate", {"frame": _frame(messages), **_selection(move)}
 
     run, events, native = run_offline(monkeypatch, tmp_path / "plan", "libero", task, state, script, turns=2)
     assert run["native_success"] and native["success"], events[-2:]
@@ -199,11 +204,11 @@ def test_libero_reconsider_impossible_relation(tmp_path, monkeypatch):
             return "inspect_scene", {"frame": _frame(messages), "grasp": "top",
                                      "detail": False, "support": "surface", "between": True}
         if i == 1:
-            return "manipulate", {**bad, "frame": _frame(messages),
-                                  "source": steps[0]["region"], "destination": steps[1]["region"]}
+            wrong = {**bad, "source": steps[0]["region"], "destination": steps[1]["region"]}
+            return "manipulate", {**_selection(wrong), "frame": _frame(messages)}
         assert i == 2 and "check source relation" in str(messages)
         assert "inspect_scene" not in tools
-        return "manipulate", {"frame": _frame(messages), **corrected}
+        return "manipulate", {"frame": _frame(messages), **_selection(corrected)}
 
     run, events, _ = run_offline(monkeypatch, tmp_path / "corrected", "libero",
                                  "libero_spatial/0", 0, script, turns=3)

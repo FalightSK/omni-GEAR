@@ -92,6 +92,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **28** | Plan short motion segments from observations | [18/18 scripted](evidence/28/offline.json) | 636 bounded actions. Both expiry checks passed. Ruff clean and 388 fast tests passed. Detour and blockage covered by controlled tests. The T701 baseline suite passed 53/53 selected checks. |
 | **29** | Monitor effects and invalidate stale plans | [offline passed](evidence/29/controls.json) | 400 fast tests and 20 ordinary simulator checks passed. Detected all three target changes. Original commands passed 3/3 unchanged and 0/3 shifted. Recovery pending. |
 | **30** | Return decisions to Luna on meaningful events | [offline passed](verification-adaptive.md#replanning-exercises) | Ruff clean and 407 fast tests. 27 adaptive checks passed across the two simulators. Three loaded-hand corrections and one corrected spatial choice, all scripted. Live development passed 4/6, including the first moving-pad trial. All six decision replays matched. |
+| **30.1** | Limit decisions to the current observations and measured grasp options | offline passed | Ruff clean, 408 unit/mock and 13 LIBERO simulator checks passed. One source relation per choice. Extra relation fields rejected. |
 | **31** | Freeze and evaluate all three policies | planned | Report consistency, recovery, transfer and cost independently. |
 
 ## Persistent goal

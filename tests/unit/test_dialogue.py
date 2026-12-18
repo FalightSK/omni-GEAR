@@ -66,3 +66,28 @@ async def test_no_resume_on_missing_hand_or_slip(ctx):
     with pytest.raises(Interrupted, match="Grip"):
         await redirect(ctx, {"frame": 2, "destinations": {"x": "B"}}, None)
     assert guard.blocked == "destination moved"
+
+
+def test_only_requested_relations_and_revised_approaches_can_change_the_plan(ctx):
+    ctx.grounding.limits.pop("y")
+    ctx.adaptive.menu.clear()
+    ctx.grasp_plan = "top"
+    ctx.requires_between = False
+    args = {"frame": 2, "source": "B", "destination": "A"}
+    assert expand(ctx, args)["steps"][0]["region"] == "B"
+    for extra in ({"between": ["A", "B"]}, {"grasp": "side"}, {"uncertain": True}):
+        with pytest.raises(Interrupted):
+            expand(ctx, {**args, **extra})
+    ctx.requires_between = True
+    ctx.adaptive.relations = {"B between A and C": ("B", ["A", "C"])}
+    with pytest.raises(Interrupted, match="source relation"):
+        expand(ctx, args)
+    choice = {**args, "source": "B between A and C"}
+    assert expand(ctx, choice)["between"] == ["A", "C"]
+    ctx.adaptive.alternatives = {"B": ["side"]}
+    with pytest.raises(Interrupted):
+        expand(ctx, {**choice, "grasp": "top"})
+    assert expand(ctx, {**choice, "grasp": "side"})["grasp"] == "side"
+    ctx.adaptive.slope = "C"
+    with pytest.raises(Interrupted, match="incline"):
+        expand(ctx, {**choice, "grasp": "side", "inclined": True})

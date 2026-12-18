@@ -96,6 +96,9 @@ class State:
     failures: int = 0
     last_correction: str = ""
     tokens: int | None = None
+    alternatives: dict = field(default_factory=dict)
+    relations: dict = field(default_factory=dict)
+    slope: str | None = None
 
     def refresh(self, ground):
         self.frame += 1
