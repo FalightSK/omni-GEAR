@@ -2,6 +2,8 @@
 
 **18 December 2026 · Current checkpoint**
 
+**Offline follow-up.** The [mixed parcel test](verification-21.md) scored 0/3 with the same controller that passed all three cube states. Two lifts failed visual verification and one stopped on changing grip. These failures are separate from the paid ledger.
+
 ## Verification since the original campaign
 
 [Luna passed 12/12 LIBERO episodes](verification-19i.md) on `40086a8`. Milk, bowl, cream cheese and wine each passed three consecutive states. All three wine episodes ended before release, so placement after opening remains unverified. [SOL released milk in one independent check](verification-19i.md#independent-sol-check).

@@ -78,6 +78,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **20.3** | [Run Luna on states 0–2](evidence/20/bench_summary.json) | passed | On `d5907fe`, Luna passed 3/3 with 110 accepted actions, zero rejected actions and 60,351 tokens. Verified support lasted 80, 64 and 60 ms. Episode 54 closed the paid campaign. |
 | **20.4** | [Preserve repeated views and replay all 15 replies](testing.md#offline-sorting-replay) | offline passed | Two same-step recaptures had replaced seven PNGs. [Replay](evidence/20/replay.json) identified the missing originals and matched all 110 actions and five contacts. Exact replay after D-080 reproduced all three episodes with valid camera digests. Ruff clean and 298 fast tests passed. |
 | **20.5** | [Publish the campaign report](rollout-report.md) and [sorting recordings](verification-20.md) | verified | All 54 ledger entries reconcile with 29 reports. The clean checkout passed 298 fast and 13 T701-HT tests. All 2,576 retained camera files matched their final logged digests. [Earlier runs](testing.md#local-run-archives) remain recoverable. |
+| **21** | [Test generalization to unequal parcels](verification-21.md) | 0/3 offline | Two genuine lifts failed wrist verification. One grip changed during lift. Replay matched 51/51 commands. Ruff clean, 299 fast and 13 existing T701 checks passed. Three known parcel failures reproduced. No paid episodes used. |
 
 ## Scope & Design Direction
 

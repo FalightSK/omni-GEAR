@@ -1,0 +1,358 @@
+{
+  "source": "Offline image choices, no model calls",
+  "arm_order": [
+    "robot0",
+    "robot1"
+  ],
+  "simulator_step_ms": 2,
+  "results": [
+    {
+      "state": 0,
+      "task": "t701_pack_parcels",
+      "seed": 0,
+      "native_success": false,
+      "stop_reason": "finished_by_client",
+      "actions": 19,
+      "rejected": 0,
+      "depth_queries": 4,
+      "release": 0,
+      "settle": 0,
+      "height_above_floor_m": [
+        0.1061,
+        0.1061
+      ],
+      "regions": {
+        "A": {
+          "camera": "birdview",
+          "box": [
+            160,
+            228,
+            60,
+            60
+          ]
+        },
+        "B": {
+          "camera": "birdview",
+          "box": [
+            292,
+            260,
+            60,
+            56
+          ]
+        },
+        "C": {
+          "camera": "robot0_eye_in_hand",
+          "box": [
+            136,
+            228,
+            120,
+            128
+          ]
+        },
+        "D": {
+          "camera": "robot1_eye_in_hand",
+          "box": [
+            228,
+            204,
+            84,
+            140
+          ]
+        }
+      },
+      "final_gripper_ratio": [
+        0.63294,
+        0.655145
+      ],
+      "scene_gt": {
+        "cube_right_pos": [
+          0.2518,
+          -0.223,
+          0.1144
+        ],
+        "cube_left_pos": [
+          0.2456,
+          0.2108,
+          0.1158
+        ],
+        "target_right": [
+          0.225,
+          -0.105,
+          0.003
+        ],
+        "target_left": [
+          0.27,
+          0.105,
+          0.003
+        ],
+        "cubes_lifted": 2,
+        "supported_steps": 0,
+        "required_steps": 30
+      },
+      "runtime": {
+        "config_sha256": "dda369aef74ff99e49448bdbc85e3f49adfd42b9f801669f818232c8c7f54691",
+        "python": "3.12.16",
+        "packages": {
+          "mujoco": "4.2.0",
+          "numpy": "2.5.5",
+          "Pillow": "13.0.0"
+        }
+      },
+      "moves": [
+        {
+          "arm": "robot0",
+          "source": "C",
+          "destination": "A"
+        },
+        {
+          "arm": "robot1",
+          "source": "D",
+          "destination": "B"
+        }
+      ],
+      "lift": {
+        "robot0": {
+          "lift_m": 0.0893,
+          "wrist_match": false,
+          "closure": 0.632941
+        },
+        "robot1": {
+          "lift_m": 0.0997,
+          "wrist_match": false,
+          "closure": 0.65492
+        }
+      },
+      "stage": "lift unconfirmed",
+      "center_match_percent": [
+        53.37,
+        0.12
+      ]
+    },
+    {
+      "state": 1,
+      "task": "t701_pack_parcels",
+      "seed": 0,
+      "native_success": false,
+      "stop_reason": "finished_by_client",
+      "actions": 18,
+      "rejected": 0,
+      "depth_queries": 4,
+      "release": 0,
+      "settle": 0,
+      "height_above_floor_m": [
+        0.1061,
+        0.1061
+      ],
+      "regions": {
+        "A": {
+          "camera": "birdview",
+          "box": [
+            292,
+            256,
+            60,
+            60
+          ]
+        },
+        "B": {
+          "camera": "birdview",
+          "box": [
+            160,
+            232,
+            56,
+            56
+          ]
+        },
+        "C": {
+          "camera": "robot0_eye_in_hand",
+          "box": [
+            152,
+            236,
+            124,
+            128
+          ]
+        },
+        "D": {
+          "camera": "robot1_eye_in_hand",
+          "box": [
+            252,
+            228,
+            124,
+            172
+          ]
+        }
+      },
+      "final_gripper_ratio": [
+        0.632943,
+        0.655137
+      ],
+      "scene_gt": {
+        "cube_right_pos": [
+          0.2544,
+          -0.2182,
+          0.1126
+        ],
+        "cube_left_pos": [
+          0.2634,
+          0.2307,
+          0.1126
+        ],
+        "target_right": [
+          0.225,
+          -0.105,
+          0.003
+        ],
+        "target_left": [
+          0.27,
+          0.105,
+          0.003
+        ],
+        "cubes_lifted": 2,
+        "supported_steps": 0,
+        "required_steps": 30
+      },
+      "runtime": {
+        "config_sha256": "208967d6c4c194688e45ffa883e190116b834d51601dbd3ee3ad6866aba40360",
+        "python": "3.12.16",
+        "packages": {
+          "mujoco": "4.2.0",
+          "numpy": "2.5.5",
+          "Pillow": "13.0.0"
+        }
+      },
+      "moves": [
+        {
+          "arm": "robot0",
+          "source": "C",
+          "destination": "B"
+        },
+        {
+          "arm": "robot1",
+          "source": "D",
+          "destination": "A"
+        }
+      ],
+      "lift": {
+        "robot0": {
+          "lift_m": 0.0862,
+          "wrist_match": false,
+          "closure": 0.631537
+        },
+        "robot1": {
+          "lift_m": 0.0991,
+          "wrist_match": true,
+          "closure": 0.615293
+        }
+      },
+      "stage": "lift unconfirmed",
+      "center_match_percent": [
+        2.25,
+        79.06
+      ]
+    },
+    {
+      "state": 2,
+      "task": "t701_pack_parcels",
+      "seed": 0,
+      "native_success": false,
+      "stop_reason": "finished_by_client",
+      "actions": 14,
+      "rejected": 0,
+      "depth_queries": 4,
+      "release": 0,
+      "settle": 0,
+      "height_above_floor_m": [
+        0.1061,
+        0.1061
+      ],
+      "regions": {
+        "A": {
+          "camera": "birdview",
+          "box": [
+            160,
+            228,
+            60,
+            60
+          ]
+        },
+        "B": {
+          "camera": "birdview",
+          "box": [
+            292,
+            260,
+            60,
+            56
+          ]
+        },
+        "C": {
+          "camera": "robot0_eye_in_hand",
+          "box": [
+            136,
+            192,
+            136,
+            148
+          ]
+        },
+        "D": {
+          "camera": "robot1_eye_in_hand",
+          "box": [
+            204,
+            220,
+            148,
+            168
+          ]
+        }
+      },
+      "final_gripper_ratio": [
+        0.598779,
+        0.642512
+      ],
+      "scene_gt": {
+        "cube_right_pos": [
+          0.2484,
+          -0.2189,
+          0.0531
+        ],
+        "cube_left_pos": [
+          0.2666,
+          0.2066,
+          0.0371
+        ],
+        "target_right": [
+          0.225,
+          -0.105,
+          0.003
+        ],
+        "target_left": [
+          0.27,
+          0.105,
+          0.003
+        ],
+        "cubes_lifted": 0,
+        "supported_steps": 0,
+        "required_steps": 30
+      },
+      "runtime": {
+        "config_sha256": "1ab9406d0f099aed4f75f3376a66ff3cc61799c0cdd34dafaf2ca79ea0eafdf4",
+        "python": "3.12.16",
+        "packages": {
+          "mujoco": "4.2.0",
+          "numpy": "2.5.5",
+          "Pillow": "13.0.0"
+        }
+      },
+      "moves": [
+        {
+          "arm": "robot0",
+          "source": "C",
+          "destination": "A"
+        },
+        {
+          "arm": "robot1",
+          "source": "D",
+          "destination": "B"
+        }
+      ],
+      "stage": "lift: unstable grip",
+      "center_match_percent": null
+    }
+  ]
+}

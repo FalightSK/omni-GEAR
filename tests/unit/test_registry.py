@@ -123,3 +123,17 @@ def test_matching_pads_require_two_valid_colors(colors):
 
     with pytest.raises(ConfigError):
         _matching_colors({"matching_pad_colors_rgb": colors}, 0)
+
+
+def test_parcel_geometry_uses_full_dimensions_and_state_yaw():
+    from math import pi
+
+    from environments.t701.backend import _parcel_geometry
+
+    cfg = {"parcel_dimensions_m": [[0.03, 0.04, 0.05]]*2, "parcel_yaw_deg": [[0, 0], [30, -90]]}
+    size, yaw = _parcel_geometry(cfg, 1)
+    assert size[0].tolist() == pytest.approx([0.015, 0.020, 0.025])
+    assert yaw.tolist() == pytest.approx([pi/6, -pi/2])
+    for invalid in ({"parcel_dimensions_m": [[0, 1, 1]]*2}, {"parcel_yaw_deg": []}):
+        with pytest.raises(ConfigError):
+            _parcel_geometry(invalid, 0)

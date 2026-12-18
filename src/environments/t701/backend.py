@@ -207,6 +207,19 @@ def _matching_colors(task_cfg: Mapping[str, Any], index: int) -> np.ndarray | No
     return colors[::-1] if index % 2 else colors
 
 
+def _parcel_geometry(cfg, index):
+    """Return box half-extents and initial rotations in right/left order."""
+    try:
+        sizes = np.asarray(cfg.get("parcel_dimensions_m", [[0.04]*3]*2), dtype=float)
+        yaw = np.asarray(cfg.get("parcel_yaw_deg", [[0, 0]]), dtype=float)
+    except (ValueError, TypeError) as exc:
+        raise ConfigError("Invalid parcel geometry") from exc
+    if (sizes.shape != (2, 3) or not np.isfinite(sizes).all() or np.any(sizes <= 0)
+            or yaw.ndim != 2 or yaw.shape[1] != 2 or not len(yaw) or not np.isfinite(yaw).all()):
+        raise ConfigError("Expected two positive XYZ dimensions and pairs of yaw angles")
+    return sizes / 2, np.deg2rad(yaw[index % len(yaw)])
+
+
 class T701Backend(EpisodeBackend):
     """EpisodeBackend for dual-arm reBot-Arm-T701-HT cooperative MuJoCo tasks."""
 
@@ -260,6 +273,9 @@ class T701Backend(EpisodeBackend):
             task_cfg.get("target_left", [0.25, 0.105, 0.003]), dtype=float
         )
         self._pad_colors = _matching_colors(task_cfg, index)
+        self._sizes, self._yaw = _parcel_geometry(task_cfg, index)
+        if "parcel_dimensions_m" in task_cfg:
+            self._cube_r_init[2], self._cube_l_init[2] = self._sizes[:, 2]
         if self._pad_colors is not None:
             for target in (self._target_r, self._target_l):
                 if target.shape != (3,) or not np.isfinite(target).all() or target[2] <= 0:
@@ -552,10 +568,10 @@ class T701Backend(EpisodeBackend):
                 pad.rgba = [*color, 1.0]
                 pad.friction = [1.2, 0.02, 0.002]
 
-        for bname, jname, gname, init_pos, color in (
+        for size, (bname, jname, gname, init_pos, color) in zip(self._sizes, (
             ("cube_right", "cube_right_free", "cube_right_geom", self._cube_r_init, colors[0]),
             ("cube_left", "cube_left_free", "cube_left_geom", self._cube_l_init, colors[1]),
-        ):
+        ), strict=True):
             cb = wb.add_body()
             cb.name = bname
             cb.pos = [float(init_pos[0]), float(init_pos[1]), float(init_pos[2])]
@@ -564,7 +580,7 @@ class T701Backend(EpisodeBackend):
             cg = cb.add_geom()
             cg.name = gname
             cg.type = mj.mjtGeom.mjGEOM_BOX
-            cg.size = [0.020, 0.020, 0.020]
+            cg.size = size
             cg.mass = 0.05
             cg.rgba = [*color, 1.0]
             cg.friction = [1.8, 0.02, 0.002]
@@ -637,9 +653,9 @@ class T701Backend(EpisodeBackend):
             d.qpos[arm.grip_a_adr] = _GRIPPER_MAX_OPEN_M
             d.qpos[arm.grip_b_adr] = -_GRIPPER_MAX_OPEN_M
         d.qpos[self._cube_r_qadr : self._cube_r_qadr + 3] = self._cube_r_init
-        d.qpos[self._cube_r_qadr + 3 : self._cube_r_qadr + 7] = [1.0, 0.0, 0.0, 0.0]
         d.qpos[self._cube_l_qadr : self._cube_l_qadr + 3] = self._cube_l_init
-        d.qpos[self._cube_l_qadr + 3 : self._cube_l_qadr + 7] = [1.0, 0.0, 0.0, 0.0]
+        for adr, angle in zip((self._cube_r_qadr, self._cube_l_qadr), self._yaw, strict=True):
+            d.qpos[adr+3:adr+7] = [math.cos(angle/2), 0, 0, math.sin(angle/2)]
         mj.mj_forward(m, d)
 
         q_goals = {arm.cfg.arm_id: np.asarray(arm.cfg.q_home, dtype=float) for arm in self._arms.values()}
