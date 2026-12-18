@@ -546,3 +546,10 @@ Impact. Derive alternatives from labeled camera regions without task keywords. R
 Decision. Add an optional visual cue and an independent no-contact check to stationary two-pad simulations. A layout specifies scene geometry and cue separately. Only the evaluator receives the rule, target side and ground-truth contact history.
 Why. An unchanged two-object plan can satisfy ordinary sorting. Changing only the cue must change which hand acts, with the other object protected throughout the episode.
 Impact. The selected cube must lift, contact the matching pad, fit completely and settle after release. Robot contact with the protected cube or displacement beyond 5 mm irreversibly fails the trial. This is an authored transfer challenge, separate from external benchmark coverage. No change to the v1.5 control contract.
+
+
+## D-090 - Separate pickup geometry from final placement
+
+Decision. In single-arm adaptive inspection, ask the model to choose pick and place independently. A clue about what lies below the source refers only to the initial scene.
+Why. A model can correctly describe the counter under an upright item while repeatedly calling the sloping destination level. A second thin package can also look like a landing surface.
+Impact. Require a measured rim before a rim pinch. Flag conflicts between depth and placement before contact. A changed description alone cannot clear a destination conflict. This changes the adaptive model tools only. Use the recorded revision for replay. MCP remains at v1.5.

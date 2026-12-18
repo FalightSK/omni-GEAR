@@ -75,6 +75,8 @@ def _frame(messages):
 
 def _selection(move):
     choice = {k: v for k, v in move.items() if k not in ("grasp", "inclined", "between", "uncertain")}
+    if "support_cue" in choice:
+        choice["under_source"] = choice.pop("support_cue")
     if move.get("between"):
         a, b = move["between"]
         choice["source"] = f"{move['source']} between {a} and {b}"
@@ -125,16 +127,15 @@ def test_libero_plan(tmp_path, monkeypatch, task, state):
 
     def script(i, messages, tools):
         if not i:
-            return "inspect_scene", {"frame": _frame(messages), "grasp": old["grasp"],
-                                     "detail": old.get("inspect_thin", False),
-                                     "support": ("incline" if move.get("inclined") else
-                                                 "container" if "object" in task else "surface"),
+            pick = "side" if old["grasp"] == "side" else ("top_rim" if move.get("between") else "top_label")
+            return "inspect_scene", {"frame": _frame(messages), "pick": pick,
+                                     "place": ("on_incline" if move.get("inclined") else
+                                               "inside_container" if "object" in task else "on_surface"),
                                      "between": bool(move.get("between"))}
         assert i == 1
         support = {}
         if old["grasp"] == "side":
-            support["support"] = ("incline" if move.get("inclined") else
-                                  "container" if "object" in task else "surface")
+            support["place"] = "on_incline" if move.get("inclined") else "inside_container"
         return "manipulate", {"frame": _frame(messages), **_selection(move), **support}
 
     run, events, native = run_offline(monkeypatch, tmp_path / "plan", "libero", task, state, script, turns=2)
@@ -213,8 +214,8 @@ def test_libero_reconsider_impossible_relation(tmp_path, monkeypatch):
 
     def script(i, messages, tools):
         if i == 0:
-            return "inspect_scene", {"frame": _frame(messages), "grasp": "top",
-                                     "detail": False, "support": "surface", "between": True}
+            return "inspect_scene", {"frame": _frame(messages), "pick": "top_rim",
+                                     "place": "on_surface", "between": True}
         if i == 1:
             wrong = {**bad, "source": steps[0]["region"], "destination": steps[1]["region"]}
             return "manipulate", {**_selection(wrong), "frame": _frame(messages)}
@@ -240,11 +241,12 @@ def test_libero_support_correction_after_lateral_survey(tmp_path, monkeypatch):
 
     def script(i, messages, tools):
         if not i:
-            return "inspect_scene", prior
+            return "inspect_scene", {"frame": _frame(messages), "pick": prior["grasp"],
+                                     "place": "inside_container", "between": False}
         assert i == 1
         assert "'G': 'tall'" in messages[0]["content"] and "'H': 'inclined surface'" in messages[0]["content"]
         return "manipulate", {"frame": _frame(messages), "source": "G", "destination": "H",
-                              "support": "incline"}
+                              "place": "on_incline"}
 
     run, events, native = run_offline(monkeypatch, tmp_path / "slope", "libero",
                                       "libero_90/27", 0, script, turns=2)
@@ -285,13 +287,12 @@ def test_libero_comparison_keeps_room_for_a_decision(tmp_path, monkeypatch, stat
     first_calls = [turn["tool_calls"][0] for turn in first["turns"]]
 
     def script(i, messages, tools):
-        if i < 2 and state == 0:
+        if not i:
+            return "inspect_scene", {"frame": _frame(messages), "pick": "top_label",
+                                     "place": "inside_container", "between": False}
+        if i == 1 and state == 0:
             call = first_calls[i]
             return call["name"], json.loads(call["arguments"])
-        if not i:
-            return "inspect_scene", {"frame": _frame(messages), "grasp": "top", "support": "container",
-                                     "between": False, "detail": previous["prepare_transfer"].get(
-                                         "inspect_thin", False)}
         if i == 1:
             return "compare", {"frame": _frame(messages), "source": move["source"]}
         assert i == 2 and "compare" not in tools
@@ -312,14 +313,14 @@ def test_libero_high_support(tmp_path, monkeypatch, state):
     """Development fixture after exposure. No online credit or simulator coordinates."""
     def script(i, messages, tools):
         if not i:
-            return "inspect_scene", {"frame": _frame(messages), "grasp": "top", "support": "surface",
-                                     "between": False, "detail": False}
+            return "inspect_scene", {"frame": _frame(messages), "pick": "top_rim", "place": "on_surface",
+                                     "between": False}
         if i == 1:
             source, support, other = ("HKJ", "JMK", "GIH")[state]
             return "manipulate", {"frame": _frame(messages), "source": source, "destination": support,
                                   "alternative": other, "cue": "speckled round open bowl",
                                   "contrast": "small blue rectangular package",
-                                  "support_cue": "bare tabletop"}
+                                  "under_source": "bare tabletop"}
         return "finish", {}
 
     run, events, native = run_offline(monkeypatch, tmp_path / "high", "libero",
@@ -368,8 +369,8 @@ def test_libero_recessed_support(tmp_path, monkeypatch, task, state):
 
     def script(i, messages, tools):
         if not i:
-            return "inspect_scene", {"frame": _frame(messages), "grasp": "top", "support": "surface",
-                                     "between": False, "detail": False}
+            return "inspect_scene", {"frame": _frame(messages), "pick": "top_rim", "place": "on_surface",
+                                     "between": False}
         if i == 1:
             source, dest, other = ([(159, 128), (155, 168), (134, 167)] if tilted else
                                    [(106, 174), (159, 165), (81, 165)])
@@ -377,7 +378,7 @@ def test_libero_recessed_support(tmp_path, monkeypatch, task, state):
                 "frame": _frame(messages), "source": letter(*source), "destination": letter(*dest),
                 "alternative": letter(*other), "cue": "rear bowl" if tilted else "bowl in compartment",
                 "contrast": "front bowl" if tilted else "object on top",
-                "support_cue": "ribbed dish" if tilted else "dark drawer walls surround the bowl",
+                "under_source": "ribbed dish" if tilted else "dark drawer walls surround the bowl",
             }
         return "finish", {}
 
@@ -387,3 +388,48 @@ def test_libero_recessed_support(tmp_path, monkeypatch, task, state):
     assert len(checks) == 1 and checks[0]["contact"]
     assert checks[0]["kind"] == ("tilted_ring" if tilted else "recessed_ring")
     assert run["native_success"] and native["success"]
+
+
+@pytest.mark.parametrize("case", ["cheese", "wine", "cabinet"])
+def test_libero_role_conflict(tmp_path, monkeypatch, case):
+    """Replay the wrong physical hypotheses of 31E through the revised dialogue."""
+    from pathlib import Path
+
+    exposed = {
+        "cheese": ("gate31e_a_cheese", "top", "small raised patches"),
+        "wine": ("gate31e_a_wine", "side", "slanted surface"),
+        "cabinet": ("regression31e_a_cabinet", "top_rim", "inner wall"),
+    }
+    run, pick, reason = exposed[case]
+    p = Path(__file__).resolve().parents[2] / "docs/evidence/31e" / run
+    record = json.loads((p / "choices.json").read_bytes())["records"][0]
+    first = _selection(json.loads(record["turns"][1]["tool_calls"][0]["arguments"]))
+    first.pop("support", None)
+
+    def script(i, messages, tools):
+        if i == 0:
+            return "inspect_scene", {"frame": _frame(messages), "pick": pick, "place": "on_surface",
+                                     "between": False}
+        if i == 1:
+            if case == "wine":
+                first["place"] = "on_surface"
+            return "manipulate", {**first, "frame": _frame(messages)}
+        assert i == 2 and reason in str(messages)
+        if case == "cheese":
+            return "finish", {}
+        if case == "wine":
+            return "manipulate", {**first, "frame": _frame(messages), "place": "on_incline"}
+        return "manipulate", {"frame": _frame(messages), "source": "H", "destination": "K",
+                              "alternative": "J", "cue": "speckled gray round bowl",
+                              "contrast": "small blue rectangular package",
+                              "under_source": "bare tabletop"}
+
+    result, events, native = run_offline(monkeypatch, tmp_path / "roles", "libero",
+                                         record["task"], 0, script, turns=3)
+    rejected = next(e for e in events if e["type"] == "adaptive_event" and e["turn"] == 2)
+    assert rejected["actions"] == 0 and reason in rejected["stage"]
+    assert not any(e["type"] == "act_result" and e["turn"] == 2 for e in events)
+    assert result["native_success"] == native["success"] == (case != "cheese")
+    if case == "cheese":
+        assert result["model_actions_used"] == 4
+        assert not any(e["type"] == "grasp_choice" for e in events)

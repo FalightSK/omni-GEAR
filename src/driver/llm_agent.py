@@ -3263,6 +3263,12 @@ async def _execute_contact(ctx, call_id, args):
         largest = max(widths, key=widths.get)
         if widths[dest] < 0.5 * widths[largest]:
             return finish(f"Selected a narrow edge. Inspect the broader supporting surface {largest}.")
+    if dialogue.compact_receiver(ctx, source, dest):
+        ctx.adaptive.small_receiver = dest
+        ctx.log({"type": "selection_deferred", "turn": ctx.turns, "source": source,
+                 "destination": dest, "reason": "two small raised patches"})
+        return finish(f"Both {source} and {dest} are small raised patches. Recheck where to place "
+                      "the item. Confirm stacking only if the instruction asks for it.")
     if ctx.requires_between or args.get("between"):
         relations = between_candidates(ctx.visual_regions)
         refs = args.get("between")
@@ -3346,7 +3352,8 @@ async def _execute_contact(ctx, call_id, args):
         if tag == dest and warning.startswith("uneven_or_slanted_surface") and not inclined:
             if ctx.adaptive:
                 ctx.adaptive.slope = dest
-                return finish(f"Depth shows a slanted surface at {dest}. Confirm the support or revise.")
+                return finish(f"Depth shows a slanted surface at {dest}. Choose place=on_incline "
+                              "for this destination or revise the letter.")
             return finish(
                 f"Destination is sloped. If intended, retry transfer source={source}, "
                 f"destination={dest}, inclined=true. Keep these letters."
@@ -3367,7 +3374,7 @@ async def _execute_contact(ctx, call_id, args):
                         f"The window at {tag} includes a high support and a separate rim. "
                         "Look at the visible edges, markings and features BELOW each object. "
                         f"Only choose {tag} again if its support matches the instruction. "
-                        "Then add support_cue with distinct visible evidence. Finish if uncertain."
+                        "Describe the visible support below the source. Finish if uncertain."
                     )
                 else:
                     issue = (
@@ -3380,6 +3387,10 @@ async def _execute_contact(ctx, call_id, args):
             return finish(data.get("warning") or "unreliable depth", done)
         readings.append(data)
     obj, goal = readings
+    if ctx.adaptive and ctx.adaptive.pick == "top_rim" and not obj.get("geom_hint", {}).get("concave_rim"):
+        rims = [k for k, v in ctx.measured_candidates.items() if v["shape"] == "raised ring"]
+        return finish(f"No graspable inner wall measured at {source}. Recheck visible rims {rims}. "
+                      "No pickup attempted. Use take_control for a different grasp.")
     rim = goal.get("raised_ring")
     if ctx.requires_container and (not rim or 2 * rim["radius_m"] < (ctx.jaw_travel or 0)):
         # A small window can fit a partial wall. Require a wider measurement
@@ -3666,7 +3677,7 @@ async def _execute_program(ctx, call_id, args):
         if ctx.grasp_plan not in ("top", "side"):
             raise adaptive.Interrupted("Use inspect_scene first to measure potential contacts")
         link, = plan.links
-        if ctx.grasp_plan == "side" and ctx.requires_container and not ctx.visibility:
+        if ctx.requires_container and not ctx.visibility:
             # A late rim choice still requires front correspondence before a grasp.
             await _verify_front(ctx, ctx.candidate_centers, priority=link.source)
         return await _execute_contact(ctx, call_id, {
@@ -3777,7 +3788,8 @@ async def _adaptive_call(ctx, name, call_id, args):
                 params = program.inspection(ctx, args)
                 if params["grasp"] == "side":
                     ctx.requires_container = await dialogue.survey_rims(
-                        ctx, args["support"], _measure_candidate
+                        ctx, "container" if args["place"] == "inside_container" else "surface",
+                        _measure_candidate,
                     )
                 view = None
                 if ctx.requires_between and ctx.grounding.images.get("birdview"):

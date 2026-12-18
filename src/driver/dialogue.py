@@ -8,6 +8,7 @@ import time
 from driver.adaptive import Interrupted, schema
 from driver.coordinated import separate
 from driver.grounding import between_candidates
+from driver.program import PLACES, placement
 
 
 def step(op, arm, region):
@@ -73,6 +74,25 @@ def menus(arms, index):
     return choices
 
 
+def confirm_place(ctx):
+    state = ctx.adaptive
+    return bool(ctx.grasp_plan == "side" or state.slope or state.small_receiver)
+
+
+def compact_receiver(ctx, source, dest):
+    """Two small raised patches are ambiguous evidence for a level landing area."""
+    if (not ctx.adaptive or ctx.adaptive.place != "on_surface" or ctx.requires_between
+            or ctx.requires_container or ctx.grasp_plan != "top"):
+        return False
+    start, end = (ctx.measured_candidates.get(k, {}) for k in (source, dest))
+    for item in (start, end):
+        if item.get("shape") != "low" or not 0.012 <= item.get("height_m", 0) <= 0.045:
+            return False
+    # Height alone would also flag a wide tray. Compare the projected sizes
+    # of these candidates in the same overhead view.
+    return 0 < end.get("window_px", 0) <= 1.5 * start.get("window_px", 0)
+
+
 def expand(ctx, args):
     """Expand only the grammar offered to the model on this exact request."""
     state = ctx.adaptive
@@ -87,17 +107,17 @@ def expand(ctx, args):
         if not {"frame", "source", "destination"} <= args.keys() or "steps" in args:
             raise Interrupted("Select the source and support by their current letters.")
         fields = dict(args)
-        allowed = {"frame", "source", "destination", "cue", "alternative", "contrast", "support_cue"}
+        allowed = {"frame", "source", "destination", "cue", "alternative", "contrast", "under_source"}
         if state.alternatives:
             allowed.add("grasp")
-        if ctx.grasp_plan == "side":
-            allowed.add("support")
-            if fields.get("support") not in ("surface", "container", "incline"):
-                raise Interrupted("Confirm the receiving surface from the lateral survey.")
-        elif state.slope:
-            allowed.add("inclined")
-            if fields["destination"] != state.slope and fields.get("inclined"):
-                raise Interrupted("An incline decision applies only to the measured destination")
+        if confirm_place(ctx):
+            allowed.add("place")
+            if fields.get("place") not in PLACES:
+                raise Interrupted("Confirm the final destination type from the survey.")
+            if fields["destination"] == state.slope and fields["place"] != "on_incline":
+                raise Interrupted("This destination is sloped. Choose on_incline or a different destination.")
+            if fields["destination"] == state.small_receiver and fields["place"] == "on_surface":
+                raise Interrupted("This destination looks like a movable object. Choose again.")
         if set(fields) - allowed:
             raise Interrupted("Use only the active decision fields. Use take_control to change strategy.")
         if ctx.requires_between:
@@ -109,10 +129,12 @@ def expand(ctx, args):
             key = fields["source"]
             if not isinstance(key, str) or fields.get("grasp") not in state.alternatives.get(key, ()):
                 raise Interrupted("Choose an available grasp for the measured source")
-        if ctx.grasp_plan == "side":
-            support = fields.pop("support")
-            fields["inclined"] = support == "incline"
-            ctx.requires_container = support == "container"
+        if "under_source" in fields:
+            fields["support_cue"] = fields.pop("under_source")
+        if confirm_place(ctx):
+            state.place = fields.pop("place")
+            fields["inclined"] = state.place == "on_incline"
+            ctx.requires_container = state.place == "inside_container"
         arm, = ctx.grounding.limits
         fields["steps"] = [step("pick", arm, fields.pop("source")),
                            step("place", arm, fields.pop("destination"))]
@@ -125,7 +147,11 @@ def one_attempt(ctx, name, args):
     state = ctx.adaptive
     if name in {"cancel", "take_control", "finish"}:
         return
-    key = json.dumps([ctx.grounding.generation, name, {k: v for k, v in args.items() if k != "frame"}],
+    ignore = {"frame"}
+    if name == "manipulate" and (state.slope or state.small_receiver):
+        # Rephrasing the visual explanation cannot change the measured destination.
+        ignore.update(("cue", "contrast", "under_source", "alternative"))
+    key = json.dumps([ctx.grounding.generation, name, {k: v for k, v in args.items() if k not in ignore}],
                      sort_keys=True, separators=(",", ":"))
     if key in state.proposals:
         raise Interrupted("Unchanged proposal. Change the plan using the latest evidence or stop.")
@@ -190,24 +216,27 @@ def decision(ctx, instruction, messages, schemas):
     elif len(hands) == 1 and ctx.visual_regions and "inspect_scene" in tools:
         if not ctx.grasp_plan and not ctx.actions:
             prompt = (
-                "For pick and place call inspect_scene first, without choosing letters yet. "
-                "Choose side for a tall upright source and top for a low object. "
-                "For a flat box or thin packet set detail=true to read its label. "
+                "For pick and place call inspect_scene first. Read the END of the instruction. "
+                "Where should the object end up? For placing IN a receptacle choose inside_container. "
+                "For placing ON a sloped holder choose on_incline. For a level landing choose on_surface. "
+                "Reserve onto_object for explicit stacking. "
+                "Now consider the SOURCE. Pick top_rim for an open vessel, top_label for a flat box "
+                "or thin packet, side for a tall upright source, top for another low object. "
                 "For a spatial relation between landmarks set between=true. "
-                "Use container for placing inside a rim, incline for a slope and surface otherwise. "
                 "Use take_control for a different kind of task."
             )
             tool = tools["inspect_scene"]["function"]
             args = tool["parameters"]["properties"]
             choices.insert(0, schema("inspect_scene", tool["description"], {**args, "frame": frame},
-                                     ("frame", "grasp", "support", "between", "detail")))
+                                     ("frame", "place", "pick", "between")))
         elif ctx.grasp_plan in ("top", "side"):
             letter = {"type": "string", "enum": list(ctx.visual_regions)}
             fields = {
-                "frame": frame, "source": letter, "destination": letter, "alternative": letter,
+                "frame": frame, "source": letter, "alternative": letter,
+                "destination": {**letter, "description": "Where the object must END UP after moving"},
                 "cue": {"type": "string", "description": "Distinctive visible feature of the source"},
                 "contrast": {"type": "string", "description": "How the rival differs from the source"},
-                "support_cue": {"type": "string", "description": "Visible support under the source"},
+                "under_source": {"type": "string", "description": "What is below the source BEFORE pickup"},
             }
             required = ["frame", "source", "destination"]
             prompt = (
@@ -215,7 +244,7 @@ def decision(ctx, instruction, messages, schemas):
                 "birdview letter sheet. Match shapes, markings and neighbors with the front view. "
                 "Rear is up, front down, left stays left. A tall bottle can look like a small cap overhead. "
                 "For similar items give a visible cue, the closest alternative source and a contrasting "
-                "feature. Read printed names where legible. Distinguish what the object rests on. "
+                "feature. Read printed names where legible. "
                 "Use distinct source, destination and rival letters. Never substitute an easier object. "
                 f"The measured plan preserves your {ctx.grasp_plan} approach."
             )
@@ -237,25 +266,29 @@ def decision(ctx, instruction, messages, schemas):
                 prompt += (" The source must lie between the two named landmarks. "
                            "Find the landmark letters in the images. Select the complete spatial relation "
                            "whose endpoints are these landmarks. The first letter is the object to pick.")
-            if ctx.grasp_plan == "side":
-                fields["support"] = {"type": "string", "enum": ["surface", "container", "incline"]}
-                required.append("support")
-                measured = {k: v["shape"] for k, v in ctx.measured_candidates.items()
-                            if v["shape"] not in ("occluded", "flat")}
-                prompt += (f" The lateral survey measured these shapes: {measured}. "
-                           "Use the measured heights to identify an upright source. Choose the support "
-                           "again using this survey. A sloped resting surface is incline. A container "
-                           "must surround the item with a raised rim. Otherwise select surface.")
+            measured = {k: v["shape"] for k, v in ctx.measured_candidates.items()
+                        if v["shape"] not in ("occluded", "flat")}
+            if state.pick == "top_rim":
+                rims = [k for k, shape in measured.items() if shape == "raised ring"]
+                prompt += (f" Raised rings measured at {rims}. For an open source check these first. "
+                           "A circular pattern on a flat surface cannot be grasped by its rim.")
+            if confirm_place(ctx):
+                fields["place"] = placement()
+                required.append("place")
+                prompt += (f" Measured shapes: {measured}. Choose place for the FINAL destination "
+                           "letter. An inclined surface requires on_incline. A receptacle requires "
+                           "inside_container. Describe the starting surface only in under_source.")
                 if state.slope:
-                    prompt += f" The destination at {state.slope} has a measured slope."
+                    prompt += f" Choose on_incline to keep {state.slope}, or change the destination."
+                if state.small_receiver:
+                    prompt += (f" {state.small_receiver} appears to be another small movable object. "
+                               "Choose onto_object only for explicit stacking. Recheck the destination.")
             elif ctx.requires_container:
-                prompt += " Choose a container with a raised rim as the destination."
-            if state.slope and ctx.grasp_plan != "side":
-                fields["inclined"] = {"type": "boolean", "description": "Confirm the sloped support"}
-                prompt += f" Confirm inclined=true only if the measured slope at {state.slope} is the goal."
+                rings = [k for k, shape in measured.items() if shape == "raised ring"]
+                prompt += f" Place inside a receptacle. Measured raised rims: {rings}. Verify visually."
             if ctx.context_pixels:
                 prompt += (" Compare exposed edges and patterns under each rival in the enlarged strip. "
-                           "In support_cue describe the evidence for the named support.")
+                           "In under_source describe what the chosen object is currently resting on.")
             choices.insert(0, schema("manipulate", "Pick the source, lift and place it at the destination.",
                                      fields, required))
     if not prompt:

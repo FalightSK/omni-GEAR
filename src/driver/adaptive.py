@@ -89,9 +89,9 @@ def prompt(task, arms):
         )
     else:
         guidance = (
-            "For a pick and placement call inspect_scene first. Select top for low objects, side for tall "
-            "upright ones. Choose container when placing inside a rim, incline for a sloping surface. "
-            "Request detail for thin packages and between for two landmarks. Then use manipulate "
+            "For pick and placement call inspect_scene first. Choose place for the final destination "
+            "and pick for the source. Use top_label for a thin packet, top_rim for an open bowl, "
+            "side for tall objects and top for other low items. Then use manipulate "
             "with one pick and one place from the latest overhead sheet. Include a visual cue, a "
             "different alternative source letter and contrasting feature when similar objects exist. "
             "Supply between as the two bracketing letters when applicable."
@@ -128,12 +128,19 @@ class State:
     tokens: int | None = None
     alternatives: dict = field(default_factory=dict)
     relations: dict = field(default_factory=dict)
+    pick: str | None = None
+    place: str | None = None
+    small_receiver: str | None = None
     slope: str | None = None
 
     def refresh(self, ground):
         # Retain both cameras' candidate windows until motion invalidates the
         # snapshot. Re-reading a source would consume the lift-check budget.
         ground.cache_limit = 24
+        self.small_receiver = self.slope = None
+        self.alternatives.clear()
+        self.menu.clear()
+        self.relations.clear()
         self.frame += 1
         self.generation = ground.generation
         if self.stop_at is None:

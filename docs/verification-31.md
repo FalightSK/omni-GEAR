@@ -90,7 +90,9 @@ In Cream Cheese state 2, Luna added an unsupported reason field. The driver reje
 
 ![Luna corrects a 40 mm change to the right target while both grippers hold cubes](evidence/31d/recovery.gif)
 
-The three [revisions of held goals](evidence/31d/gate31d_a_drift/choices.json) followed interruptions at simulation steps 420, 400 and 400. The measured X corrections were +44 mm on the right, -38 mm on the left and +44/-41 mm on both. The evaluator moved each affected pad by 40 mm. All six hands confirmed persistence across fresh support readings. In the [target-only control](evidence/31d/target31d_a_box/choices.json) the order stayed the same as state 0. The destination moved 60 mm and the released base followed it.
+The three [revisions of held goals](evidence/31d/gate31d_a_drift/choices.json) followed interruptions at simulation steps 420, 400 and 400. The measured X corrections were +44 mm on the right, -38 mm on the left and +44/-41 mm on both. The evaluator moved each affected pad by 40 mm. All six hands confirmed persistence across fresh support readings.
+
+The [instruction control](evidence/31d/order-control.json) compared states 0 and 2. Their initial arm poses matched. Across four camera pairs the largest mean absolute pixel difference was 0.00268 on an 8-bit scale. Reversing the instruction changed the first closing hand from right to left on action 5. In the [target-only control](evidence/31d/target31d_a_box/choices.json) the order stayed the same as state 0. Moving the target 60 mm shifted the final base 59.3 mm along that axis.
 
 The first reserved ID, `libero_goal/4`, asks for placement on a cabinet about 23 cm above the work surface. Luna chose the bowl and cabinet. A partial patch spanned 53 mm while the initial jaw opening measured 41 mm. The hand obscured the bowl in the overhead image. After the failed attempt this case is a development regression. An elevated destination also changes the required transport height. A successful scripted correction cannot earn credit for transfer.
 
@@ -130,3 +132,10 @@ The same word, ?support?, described the starting surface in one field and the de
 
 
 All 12 strict replays matched. The [decision replays](evidence/31e/reproduction.json) used the same 22 calls and reproduced all 348 commands, including the misplaced package.
+
+
+## Separating source and destination decisions
+
+[The revised dialogue](decisions.md#d-090---separate-pickup-geometry-from-final-placement) asks how the robot should grip the source and where the object must end up. A description of what lies below the source is separate. Rephrasing that description cannot override conflicting measurements. A low, narrow destination that resembles a second thin object requires another decision before placement. A wider tray can have the same height without triggering that check.
+
+The [three scripted checks](evidence/31e/role-regressions.json) supplied the failed physical choices again. In each case four actions cleared the view, then the driver refused the conflicting proposal without moving. For Cream Cheese the test ended with both packages untouched and a native failure. Scripted corrections for Wine and the cabinet reached native success in 37 and 35 total actions. The three tests passed their respective assertions. None supplies evidence of live model recognition.

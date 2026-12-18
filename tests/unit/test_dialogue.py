@@ -91,10 +91,10 @@ def test_only_requested_relations_and_revised_approaches_can_change_the_plan(ctx
     assert expand(ctx, {**choice, "grasp": "side"})["grasp"] == "side"
     ctx.adaptive.slope = "C"
     with pytest.raises(Interrupted, match="incline"):
-        expand(ctx, {**choice, "grasp": "side", "inclined": True})
+        expand(ctx, {**choice, "destination": "C", "grasp": "side", "place": "on_surface"})
 
 
-@pytest.mark.parametrize("support", ["surface", "container", "incline"])
+@pytest.mark.parametrize("support", ["on_surface", "inside_container", "on_incline"])
 def test_lateral_survey_is_independent_of_support_prior(ctx, support):
     from driver.program import inspection
 
@@ -103,16 +103,66 @@ def test_lateral_survey_is_independent_of_support_prior(ctx, support):
     ctx.actions = 0
     ctx.grounding.limits.pop("y")
     ctx.adaptive.menu.clear()
-    setup = inspection(ctx, {"frame": 2, "grasp": "side", "support": support})
+    setup = inspection(ctx, {"frame": 2, "pick": "side", "place": support, "between": False})
     assert setup["grasp"] == "side" and not setup["inclined"] and not ctx.requires_container
     ctx.grasp_plan = "side"
     args = {"frame": 2, "source": "A", "destination": "B"}
     with pytest.raises(Interrupted, match="Confirm"):
         expand(ctx, args)
-    updated = expand(ctx, {**args, "support": support})
-    assert updated["inclined"] == (support == "incline")
-    assert ctx.requires_container == (support == "container")
-    assert "support" not in updated
+    updated = expand(ctx, {**args, "place": support, "under_source": "countertop"})
+    assert updated["inclined"] == (support == "on_incline")
+    assert ctx.requires_container == (support == "inside_container")
+    assert "place" not in updated and updated["support_cue"] == "countertop"
+
+
+def test_focused_attempts_preserve_semantics_but_rewording_cannot_override_depth(ctx):
+    ctx.adaptive.slope = "H"
+    args = dict(frame=2, source="G", destination="H", place="on_surface", cue="upright")
+    one_attempt(ctx, "manipulate", args)
+    with pytest.raises(Interrupted, match="Unchanged"):
+        one_attempt(ctx, "manipulate", {**args, "cue": "tall", "under_source": "counter"})
+    one_attempt(ctx, "manipulate", {**args, "place": "on_incline"})
+    ctx.adaptive.small_receiver = "J"
+    ctx.adaptive.alternatives["H"] = ["side"]
+    ctx.adaptive.relations["G"] = ("H", ["A", "B"])
+    ctx.adaptive.refresh(ctx.grounding)
+    assert ctx.adaptive.slope is None and ctx.adaptive.small_receiver is None
+    assert not ctx.adaptive.menu and not ctx.adaptive.relations and not ctx.adaptive.alternatives
+
+
+@pytest.mark.parametrize("pick,detail", [("top_rim", False), ("top", False), ("top_label", True)])
+def test_pick_strategy_cannot_change_destination_type(ctx, pick, detail):
+    from driver.program import inspection
+
+    ctx.holding_likely = ctx.actions = ctx.grasp_plan = False
+    fields = {"frame": 2, "pick": pick, "place": "inside_container", "between": False}
+    for bad in ({"pick": "unknown"}, {"place": None}, {"between": 1}, {"support": "surface"}):
+        with pytest.raises(Interrupted):
+            inspection(ctx, {**fields, **bad})
+    setup = inspection(ctx, fields)
+    assert setup == {"grasp": "top", "inclined": False, "inspect_thin": detail}
+    assert ctx.requires_container and ctx.adaptive.pick == pick
+
+
+def test_compact_receiver_requires_distinct_intent_and_allows_stacking(ctx):
+    from driver.dialogue import compact_receiver
+
+    ctx.grounding.limits.pop("y")
+    ctx.adaptive.menu.clear()
+    ctx.requires_between = ctx.requires_container = False
+    ctx.grasp_plan = "top"
+    ctx.adaptive.place = "on_surface"
+    ctx.measured_candidates = {k: {"shape": "low", "height_m": 0.018, "window_px": 9} for k in "FI"}
+    ctx.measured_candidates["T"] = dict(ctx.measured_candidates["I"], window_px=27)
+    assert compact_receiver(ctx, "F", "I")
+    assert not compact_receiver(ctx, "F", "T")
+    assert not compact_receiver(ctx, "F", "A")
+    ctx.adaptive.small_receiver = "I"
+    args = {"frame": 2, "source": "F", "destination": "I"}
+    with pytest.raises(Interrupted, match="movable"):
+        expand(ctx, {**args, "place": "on_surface"})
+    assert expand(ctx, {**args, "place": "onto_object"})["steps"][1]["region"] == "I"
+    assert not compact_receiver(ctx, "F", "I")
 
 
 @pytest.mark.parametrize("prior,shape,retreat", [
@@ -138,3 +188,36 @@ async def test_survey_depth_may_change_view_without_identifying_a_source(prior, 
     ctx.measured_candidates.clear()
     assert await survey_rims(ctx, prior, measure) is (prior == "container")
     assert not ctx.measured_candidates
+
+
+def test_focused_tools_never_assign_roles_from_the_instruction(ctx):
+    from driver.dialogue import decision
+    from driver.program import plan_tools
+
+    ctx.grounding.limits.pop("y")
+    ctx.grounding.heights = {}
+    ctx.recovery = SimpleNamespace(remaining=40, depth_left=24, refresh_used=False)
+    ctx.actions = 0
+    ctx.grasp_plan = None
+    ctx.holding_likely = ctx.requires_container = ctx.requires_between = False
+    ctx.visual_regions = {"A": {}, "B": {}, "C": {}}
+    ctx.measured_candidates = {"A": {"shape": "raised ring"}, "B": {"shape": "low"}}
+    ctx.context_pixels = {}
+    tools = plan_tools(tuple(ctx.grounding.limits)) + [{"function": {"name": "finish", "parameters": {}}}]
+    history = [{"role": "system", "content": "replaced"}]
+
+    def offered(task):
+        messages, choices = decision(ctx, task, history, tools)
+        assert task in messages[0]["content"]
+        return {x["function"]["name"]: x["function"]["parameters"] for x in choices}
+
+    first = offered("Put the part on a shelf")
+    assert first == offered("Place the vessel inside a bag")
+    assert set(first["inspect_scene"]["required"]) == {"frame", "pick", "place", "between"}
+    ctx.grasp_plan = "side"
+    fields = offered("Lift an item")["manipulate"]
+    assert "place" in fields["required"] and "under_source" in fields["properties"]
+    assert "support" not in fields["properties"] and "support_cue" not in fields["properties"]
+    assert "take_control" in first and "finish" in first
+    ctx.adaptive.manual = True
+    assert decision(ctx, "Direct motion", history, tools) == (history, tools)

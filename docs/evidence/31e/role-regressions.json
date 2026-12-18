@@ -1,0 +1,146 @@
+{
+  "type": "Scripted model choices on the real simulator. Replay each 31E role conflict in the new tool vocabulary. Stop without contacting the wrong package. Supply corrected selections for the inclined surface and elevated placement. Excluded from all model rates.",
+  "records": [
+    {
+      "task": "libero_goal/4",
+      "initial_state": 0,
+      "native": true,
+      "event_before_motion": "No graspable inner wall measured at E. Recheck visible rims ['H']. No pickup attempted. Use take_control for a different grasp.",
+      "turn_actions": [
+        4,
+        0,
+        31
+      ],
+      "depth": 22,
+      "cameras_verified": 144,
+      "commands_sha256": "ea244ec3f958d0041c8d9fdf99c7240c40022610edc5220ecdef23cb53008409",
+      "machine_choices": [
+        {
+          "name": "inspect_scene",
+          "arguments": {
+            "frame": 1,
+            "pick": "top_rim",
+            "place": "on_surface",
+            "between": false
+          }
+        },
+        {
+          "name": "manipulate",
+          "arguments": {
+            "frame": 2,
+            "source": "E",
+            "destination": "K",
+            "alternative": "I",
+            "cue": "The bowl is the small round, mottled gray vessel at E, matching the bowl in front view; I is a similar but separate round vessel.",
+            "contrast": "I is farther toward the upper-left and has a lighter, more uniformly pale interior; E is right of it with dark mottled texture.",
+            "under_source": "The bowl at E sits directly on the bare tabletop, with no visible plate or other object beneath it."
+          }
+        },
+        {
+          "name": "manipulate",
+          "arguments": {
+            "frame": 2,
+            "source": "H",
+            "destination": "K",
+            "alternative": "J",
+            "cue": "speckled gray round bowl",
+            "contrast": "small blue rectangular package",
+            "under_source": "bare tabletop"
+          }
+        }
+      ]
+    },
+    {
+      "task": "libero_object/1",
+      "initial_state": 0,
+      "native": false,
+      "event_before_motion": "Both F and I are small raised patches. Recheck where to place the item. Confirm stacking only if the instruction asks for it.",
+      "turn_actions": [
+        4,
+        0,
+        0
+      ],
+      "depth": 13,
+      "cameras_verified": 20,
+      "commands_sha256": "28dcffec4d8d5d5da62279e9ccbc024639b64a4bc1e16658efcaa595381338f0",
+      "machine_choices": [
+        {
+          "name": "inspect_scene",
+          "arguments": {
+            "frame": 1,
+            "pick": "top",
+            "place": "on_surface",
+            "between": false
+          }
+        },
+        {
+          "name": "manipulate",
+          "arguments": {
+            "frame": 2,
+            "source": "F",
+            "destination": "I",
+            "alternative": "H",
+            "cue": "Small blue-and-white rectangular tub with a pale blue top, matching the cream cheese tub in the front view; it sits just left of the small orange/red box on the floor.",
+            "contrast": "H is a dark round overhead marker associated with the blue can at left, not the pale-topped rectangular tub.",
+            "under_source": "The tub's bottom edge is directly on the tiled floor with no tray, shelf, or container beneath it."
+          }
+        },
+        {
+          "name": "finish",
+          "arguments": {}
+        }
+      ]
+    },
+    {
+      "task": "libero_90/27",
+      "initial_state": 0,
+      "native": true,
+      "event_before_motion": "Depth shows a slanted surface at H. Choose place=on_incline for this destination or revise the letter.",
+      "turn_actions": [
+        4,
+        0,
+        33
+      ],
+      "depth": 14,
+      "cameras_verified": 152,
+      "commands_sha256": "915270def06a29049a1fc1c3eb8134afc8dbd882688fd4542e7a85c9c729fef8",
+      "machine_choices": [
+        {
+          "name": "inspect_scene",
+          "arguments": {
+            "frame": 1,
+            "pick": "side",
+            "place": "on_surface",
+            "between": false
+          }
+        },
+        {
+          "name": "manipulate",
+          "arguments": {
+            "frame": 2,
+            "source": "G",
+            "destination": "H",
+            "alternative": "I",
+            "cue": "The small dark upright wine bottle with a tan cork, located beside the metal drawer.",
+            "contrast": "The nearby silver round bowl at I is shallow and open, unlike the tall bottle.",
+            "under_source": "The bottle stands directly on the countertop, not inside a rimmed container or on a slope.",
+            "place": "on_surface"
+          }
+        },
+        {
+          "name": "manipulate",
+          "arguments": {
+            "frame": 2,
+            "source": "G",
+            "destination": "H",
+            "alternative": "I",
+            "cue": "The small dark upright wine bottle with a tan cork, located beside the metal drawer.",
+            "contrast": "The nearby silver round bowl at I is shallow and open, unlike the tall bottle.",
+            "under_source": "The bottle stands directly on the countertop, not inside a rimmed container or on a slope.",
+            "place": "on_incline"
+          }
+        }
+      ]
+    }
+  ]
+}

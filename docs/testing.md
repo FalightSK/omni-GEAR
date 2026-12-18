@@ -419,6 +419,8 @@ Archive counts include exploratory and scripted work. For campaign costs use the
 
 ## Matched comparisons
 
+On a clean checkout, run `python -m pytest tests/unit/test_adaptive_evidence.py -q` in conda `pai`. The checks join archived choices, command hashes, action counts, decisions and evaluator outcomes. The order control compares the requested hand with the first actual closing command. The cost check recalculates the published rates from all matching attempts. Verifying the camera differences independently requires the original images.
+
 Use `pai bench --require-streak --legs 3 --init-state-index 0` to qualify a task on states 0, 1 and 2. The first failed state ends that streak. For a baseline, `--vary-states` advances the same indices even after a valid task failure. It records `states_complete` independently of the success rate. Select one mode. The comparison mode requires the original instruction, an explicit model, unique local tasks and no reference.
 
 For both modes with an explicit model, a missing or over-budget token count, mismatched episode identity, missing native verdict, incorrect model or recorded provider failure interrupts the sequence. Preserve the incomplete report. Each recorded model reply includes a digest of the tools actually offered. The reply reaching the token ceiling is charged and archived without executing its actions.

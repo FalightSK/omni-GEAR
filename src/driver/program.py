@@ -6,6 +6,15 @@ from dataclasses import dataclass
 
 from driver.adaptive import FRAME, Interrupted, schema
 
+PICKS = ("top_rim", "top_label", "top", "side")
+PLACES = ("inside_container", "on_surface", "on_incline", "onto_object")
+
+
+def placement():
+    return {"type": "string", "enum": list(PLACES),
+            "description": "Final destination only. Into a receptacle, onto a level surface, "
+                           "onto a slope, or explicitly stack on another movable item."}
+
 
 def plan_tools(arms):
     single = len(arms) == 1
@@ -26,11 +35,12 @@ def plan_tools(arms):
     if single:
         extra.append(schema(
             "inspect_scene", "Measure candidates before picking. May move the empty hand for visibility.",
-            {"frame": FRAME, "grasp": style,
-             "support": {"type": "string", "enum": ["surface", "container", "incline"]},
-             "between": {"type": "boolean", "description": "The source is between two other objects"},
-             "detail": {"type": "boolean", "description": "Request a wrist crop for thin packages"}},
-            ("frame", "grasp", "support")
+            {"frame": FRAME, "place": placement(),
+             "pick": {"type": "string", "enum": list(PICKS),
+                      "description": "Source only. Pinch an open rim from above, inspect a thin label "
+                                     "from above, grasp a solid from above or grip a tall item sideways."},
+             "between": {"type": "boolean", "description": "The source is between two other objects"}},
+            ("frame", "place", "pick", "between")
         ))
         fields.update({
             "grasp": style, "cue": {"type": "string"}, "alternative": letter,
@@ -131,17 +141,19 @@ class Program:
 
 
 def inspection(ctx, args):
-    allowed = {"frame", "grasp", "support", "between", "detail"}
-    if (args.keys() - allowed or args.get("grasp") not in ("top", "side")
-            or args.get("support") not in ("surface", "container", "incline")
-            or any(type(args[k]) is not bool for k in ("between", "detail") if k in args)):
-        raise Interrupted("Specify grasp, support and valid inspection options")
+    if (set(args) != {"frame", "pick", "place", "between"}
+            or args.get("pick") not in PICKS or args.get("place") not in PLACES
+            or type(args["between"]) is not bool):
+        raise Interrupted("Choose how to pick the source and where to place it.")
     if ctx.holding_likely or ctx.actions or ctx.grasp_plan:
         raise Interrupted("Initial inspection already complete. Use observe or a direct action.")
-    ctx.requires_between = args.get("between", False)
+    ctx.requires_between = args["between"]
+    ctx.adaptive.pick = args["pick"]
+    ctx.adaptive.place = args["place"]
     # A lateral approach needs a clear overhead view of the top and the side.
     # The receiving shape is identified after this survey, before contact.
-    lateral = args["grasp"] == "side"
-    ctx.requires_container = not lateral and args["support"] == "container"
-    return {"grasp": args["grasp"], "inclined": not lateral and args["support"] == "incline",
-            "inspect_thin": args.get("detail", False)}
+    lateral = args["pick"] == "side"
+    ctx.requires_container = not lateral and args["place"] == "inside_container"
+    return {"grasp": "side" if lateral else "top",
+            "inclined": not lateral and args["place"] == "on_incline",
+            "inspect_thin": args["pick"] == "top_label"}

@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 105 episodes and 2,294,976 tokens. The [first complete primary gate](verification-31.md#first-complete-primary-and-recovery-runs) passed 15/15 with 3/3 recovery. The cabinet holdout stopped before motion. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 117 episodes and 2,331,623 tokens. The [31D primary gate](verification-31.md#first-complete-primary-and-recovery-runs) passed 15/15 with 3/3 recovery. The cabinet holdout stopped before motion. The subsequent [31E evaluation](verification-31.md#confusing-a-starting-surface-with-a-destination) passed 9 of 11 primary attempts and failed the separate cabinet regression. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -104,6 +104,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.6** | Verify primary consistency, disturbance and instruction controls | [primary passed](verification-31.md#first-complete-primary-and-recovery-runs) | `4b18406` passed 15/15 primary, 3/3 recovery and the added target shift. The first independent holdout stopped 0/1 before grasp. The 20 decision sequences reproduced 682 commands. Strict replay passed 19/20. Retire `libero_goal/4`. Signal Select remains unused. |
 | **31.7** | Clear blocked views and verify the load during vertical motion | [offline passed](verification-31.md#elevated-and-recessed-supports) | Ruff clean, 480 fast tests, 27 LIBERO and 16 T701 adaptive checks passed. Nine scripted elevated or recessed transfers reached native success. Eight ended with a closed hand. Scripted results remain outside transfer credit. |
 | **31.8** | Test the revised view and clearance under Luna | [9/11 primary attempts](verification-31.md#confusing-a-starting-surface-with-a-destination) | `fc70598` passed Bowl, Box on Box and sorting 3/3. Wrong destination on Cheese, conflicting destination type on Wine. Cabinet regression 0/1. 36,647 tokens. All 12 action and choice replays matched. Both reserved transfer cases remain unused. |
+| **31.9** | Distinguish pickup strategy from final placement | [offline passed](verification-31.md#separating-source-and-destination-decisions) | Ruff clean, 491 fast tests, 30 adaptive LIBERO and 16 T701 checks passed. Three recorded conflicts stopped before contact. Corrected cabinet and wine placements reached native success. Added command and order checks against the public evidence. |
 
 ## Persistent goal
 

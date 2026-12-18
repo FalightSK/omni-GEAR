@@ -6,6 +6,21 @@ The opt-in `--policy adaptive` driver accepts either bounded `act` commands or g
 
 The robot receives bounded deltas for every accepted action. The additional choices live inside the driver. They do not change the MCP contract.
 
+```mermaid
+flowchart LR
+    Camera[Live images, depth and arm pose] --> Model[Model selects a goal]
+    Model --> Check{Evidence fits the goal?}
+    Check -->|yes| Act[One bounded MCP act]
+    Act --> Monitor{Fresh measurements}
+    Monitor -->|progress| Check
+    Monitor -->|slip, shift or completion| Model
+    Check -->|conflict| Model
+    Check -->|no safe action left| Stop[Stop]
+    Act -->|native end| Report[Evaluator records outcome]
+```
+
+For a single arm, `inspect_scene` separates the initial pickup strategy (`pick`) from the final placement relation (`place`). The model can request a rim pinch, a label inspection, a solid top grasp or a side approach. It specifies a level destination, an incline, a container or a stack. The optional `under_source` clue describes only the initial support. During `manipulate` a contradiction returns control before contact. If two small objects look alike, a new decision can authorize an explicit stack or change the destination. [D-090](decisions.md#d-090---separate-pickup-geometry-from-final-placement) records the change to the model tools.
+
 | Component | Responsibility |
 |---|---|
 | [Dialogue](../src/driver/dialogue.py) | Show current options, let the model select roles and order, and expose direct control on request. A one-hand instruction leaves the other arm idle. |
