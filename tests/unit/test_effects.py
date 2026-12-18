@@ -166,3 +166,32 @@ def test_silhouette_needs_relative_motion_and_color_agreement():
     assert not _stable_silhouette(before, before)
     assert not _stable_silhouette(before, np.roll(after, 6, axis=1))
     assert not _stable_silhouette(before, after[:, :, [1, 0, 2]])
+
+
+def test_low_texture_background_requires_metric_evidence_of_lift():
+    from driver.effects import wrist_probe
+
+    region = wrist_probe(wrist_frame(10))
+    assert region is not None and wrist_probe("broken") is None
+
+    def reading(z, step):
+        p = [0, 0, z]
+        return dict(camera="right_eye_in_hand", step=step, region=region, center_3d=p,
+                    points=[{"xyz": [dx * 0.001, dy * 0.001, z]} for dx in range(3) for dy in range(3)])
+
+    before, after = reading(0.28, 2), reading(0.31, 3)
+    for contrary in (reading(0.28, 3), reading(0.35, 3), reading(0.31, 2),
+                     dict(after, center_on_robot=True), dict(after, closest_on_robot=True),
+                     dict(after, camera="left_eye_in_hand"), dict(after, region={}), dict(after, points=[]),
+                     dict(after, points=[after["points"][0]] * 8), dict(after, points=None)):
+        check = wrist_lift(wrist_frame(10))
+        assert not check.check_lift_depth(before, contrary, 0.52)
+        assert not check.carry_supported
+    check = wrist_lift(wrist_frame(10))
+    assert not check.check_lift_depth(before, after, 0.8)
+    assert check.check_lift_depth(before, reading(0.294, 3), 0.52) == "partial"
+    assert not check.carry_supported
+    assert check.check_lift_depth(before, after, 0.52) == "lift_supported"
+    assert check.carry_supported and not check.verified
+    move(check, ratio=1)
+    assert not check.carry_supported

@@ -169,6 +169,12 @@ The first proposal must consume depth queries without moving the hand. The compa
 
 `pai summarize` associates each selection with the observations available at that time. An inspection can change the next attempt's evidence without retroactively changing the first. Image correspondence is scoped to the current observation. The test makes no claim about persistent semantic identity across motion.
 
+## Step 19D lift confirmation
+
+Run `bash scripts/wsl_sim_depth_test.sh -k 'indexed_transfer and libero_spatial'`. The exposed `libero_spatial/1` task adds three states with little visible background parallax to the original three bowl controls. The scripted fixture selects the source and plate. The simulator scores native placement.
+
+When the textured surface rises only partway with the jaws, the driver may measure it again after another vertical segment. The next measurement must independently support the lift before transport. See `wrist_depth_lift` in the transcript. Unit tests reject static and incoherent surfaces, robot pixels, stale samples, camera mismatches, aperture changes and partial motion alone. Keep the original RGB-only regression and the stationary patch controls.
+
 ## Two-arm sensor baseline
 
 Run this from the repository root in WSL2 with the installed T701-HT assets.

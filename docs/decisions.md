@@ -427,3 +427,9 @@ Impact. Inspect uncertain objects within budget, keep competing views available 
 Decision. Offer an assisted helper for two ratio-controlled hands with depth and wrist cameras. The model assigns current wrist regions to overhead supports. The driver checks same-step geometry, separate paths, grip stability and observed lift for each hand.
 Why. The arm itself hides tabletop objects from overhead. The old scripted baseline used private coordinates and could not verify perception.
 Impact. Direct act remains available. The helper composes bounded MCP commands. No semantic labels or task configuration enter the driver. T701 state indices select reproducible jitter streams, preserving state zero.
+
+## D-071 - Verify a lift against a plain background
+
+Decision. For assisted transfers with little background texture, compare a wrist depth patch before and after the vertical lift. Require a coherent non-robot surface to move with the gripper at stable aperture. A partial rise permits one more vertical check.
+Why. Little visible parallax can obscure a successful pickup. A rim can also settle during the first lift, leaving the object moving slower than the hand.
+Impact. Spend at most three depth reads and use at most one additional vertical segment. Block lateral carry without evidence. Standalone grasp commands retain their requested lift. The check cannot establish identity or native success.

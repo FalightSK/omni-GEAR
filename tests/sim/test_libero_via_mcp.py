@@ -796,11 +796,11 @@ async def test_off_center_depth_window_suggests_wall_contact(tmp_path, use_index
 @pytest.mark.parametrize("state", [0, 1, 2])
 @pytest.mark.parametrize("task", [
     "libero_object/1", "libero_object/4", "libero_object/2", "libero_object/3",
-    "libero_90/27", "libero_spatial/0", "libero_object/5",
+    "libero_90/27", "libero_spatial/0", "libero_spatial/1", "libero_object/5",
 ])
 async def test_indexed_transfer(tmp_path, state, task):
     """Scripted RGB candidate choices for development, never sent to the live policy."""
-    side = task not in ("libero_object/1", "libero_spatial/0")
+    side = task not in ("libero_object/1", "libero_spatial/0", "libero_spatial/1")
     await _indexed_transfer(tmp_path, state, task, side)
 
 
@@ -883,6 +883,8 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
                     "destination": nearest(158, 166),
                     "between": [nearest(156, 128), nearest(158, 166)],
                 }
+            elif task == "libero_spatial/1":
+                request = {"source": nearest(175, 129), "destination": nearest(156, 167)}
             else:
                 src, dst = ((117, 153), (156, 148)) if ctx.requires_container else ((134, 133), (82, 145))
                 if task == "libero_object/4":
@@ -928,7 +930,9 @@ async def _indexed_transfer(tmp_path, state, task, side, *, clip_rim=False, reco
             status = json_text(await session.call_tool("status", {}))
             report = next(m["content"] for m in reversed(ctx.messages) if m["role"] == "tool")
             choices = [e for e in events if e["type"] == "grasp_choice"]
-            assert status["backend"]["success"], (report, choices, request)
+            wrist = [e for e in events if e.get("camera") == "robot0_eye_in_hand"
+                     or e["type"] == "wrist_depth_lift"]
+            assert status["backend"]["success"], (json.dumps(wrist), report, choices, request)
             if clip_rim:
                 assert ctx.recovery.events["rim_check"] == 1
             assert len(choices) == 1 and choices[0]["source"] == request["source"]

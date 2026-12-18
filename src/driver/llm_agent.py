@@ -40,7 +40,7 @@ from mcp.client.stdio import stdio_client
 from PIL import Image, ImageDraw
 
 from driver import coordinated
-from driver.effects import EffectCheck
+from driver.effects import EffectCheck, wrist_probe
 from driver.evaluation import selection_audit
 from driver.grounding import (
     Grounding,
@@ -1679,7 +1679,9 @@ async def _handle_servo_to(ctx: _DriverContext, call_id: str, args: dict[str, An
     return budget_done
 
 
-async def _handle_grasp_and_verify(ctx: _DriverContext, call_id: str, args: dict[str, Any]) -> bool:
+async def _handle_grasp_and_verify(
+    ctx: _DriverContext, call_id: str, args: dict[str, Any], *, transferring=False
+) -> bool:
     if ctx.effect.intent in ("push", "pull"):
         return _defer_macro(ctx, call_id, "direct_contact_motion")
     if ctx.recovery.repeated(ctx.current_ee_pos, ctx.current_quat):
@@ -1817,10 +1819,29 @@ async def _handle_grasp_and_verify(ctx: _DriverContext, call_id: str, args: dict
 
     pre_lift_ratio = prev_ratio
     if not budget_done and not empty and last_content.get("outcome") != "rejected":
-        last_content, budget_done = await _step_mcp_act(
-            ctx, {"arms": {"robot0": {"delta_pos": [0.0, 0.0, lift_m], "gripper": 1.0}}}
-        )
-        acts_used += 1
+        camera = f"{ctx.effect.arm}_eye_in_hand"
+        region = None
+        if (transferring and ctx.effect.state == "awaiting_observation"
+                and ctx.effect.wrist_reference and (ctx.recovery.depth_left or 0) >= 4):
+            region = wrist_probe(ctx.grounding.images.get(camera))
+        before = await _depth_sample(ctx, camera, region) if region else None
+        for attempt in range(2):
+            last_content, budget_done = await _step_mcp_act(
+                ctx, {"arms": {"robot0": {"delta_pos": [0.0, 0.0, lift_m], "gripper": 1.0}}}
+            )
+            acts_used += 1
+            if (not before or budget_done or ctx.effect.state != "awaiting_observation"
+                    or last_content.get("outcome") == "rejected"):
+                break
+            after = await _depth_sample(ctx, camera, region)
+            evidence = ctx.effect.check_lift_depth(before, after, ctx.current_gripper_ratio)
+            ctx.log({"type": "wrist_depth_lift", "turn": ctx.turns, "evidence": evidence})
+            if (attempt or evidence != "partial" or (ctx.recovery.depth_left or 0) < 2
+                    or (ctx.recovery.remaining or 0) < 3):
+                break
+            # Use the next vertical segment of the transfer to check for settled contact.
+            ctx.effect.wrist_reference = (ctx.effect.last, ctx.current_gripper_ratio, None)
+            before = after
 
     ratio = ((last_content.get("arms") or {}).get("robot0") or {}).get("gripper_ratio")
     touch = last_content.get("touching")
@@ -2486,6 +2507,14 @@ def _evidence_probe(ctx):
     return probe
 
 
+async def _depth_sample(ctx, camera, patch):
+    """Only completed, current-frame depth samples enter the shared cache."""
+    probe = _evidence_probe(ctx)
+    probe.direct_control = True
+    await _handle_read_depth(probe, "probe", {"camera": camera, "region": patch})
+    return ctx.grounding.cache.get((camera, json.dumps(patch, sort_keys=True)), {})
+
+
 async def _measure_candidate(ctx, tag, centers, thin):
     region = ctx.visual_regions[tag]
     probe = _evidence_probe(ctx)
@@ -2810,12 +2839,12 @@ async def _handle_transfer(ctx, call_id, args):
     if ctx.recovery.depth_left is not None and ctx.recovery.depth_left < 2:
         return finish("insufficient depth budget")
 
-    async def invoke(handler, params):
+    async def invoke(handler, params, **kwargs):
         # Internal calls must not produce unmatched model-facing tool replies.
         prior = ctx.messages
         ctx.messages = []
         try:
-            done = await handler(ctx, call_id, params)
+            done = await handler(ctx, call_id, params, **kwargs)
             reply = next(m["content"] for m in ctx.messages if m["role"] == "tool")
             return done, json.loads(reply)
         finally:
@@ -2927,7 +2956,7 @@ async def _handle_transfer(ctx, call_id, args):
         if done or not (motion.get("reached") or staged):
             return finish("episode ended" if done else "approach interrupted", done)
     lift = 0.035 if side and ctx.requires_container else 0.03
-    done, grasp = await invoke(_handle_grasp_and_verify, {"close_acts": 3, "lift_m": lift})
+    done, grasp = await invoke(_handle_grasp_and_verify, {"close_acts": 3, "lift_m": lift}, transferring=True)
     if done or grasp.get("grasp_result") != "held" or not ctx.effect.carry_supported:
         return finish("inspect lift before transport", done)
     target = next(
@@ -3018,12 +3047,8 @@ async def _coordinated_transfer(ctx, call_id, args):
         return _defer_macro(ctx, call_id, "low_budget")
 
     async def read(region, part):
-        probe = _evidence_probe(ctx)
-        probe.direct_control = True
-        patch = region.patch(part)
-        await _handle_read_depth(probe, "probe", {"camera": region.camera, "region": patch})
-        key = (region.camera, json.dumps(patch, sort_keys=True))
-        return coordinated.measured_point(ctx.grounding.cache.get(key, {}), ctx.grounding.step)
+        data = await _depth_sample(ctx, region.camera, region.patch(part))
+        return coordinated.measured_point(data, ctx.grounding.step)
 
     waypoints, error = await coordinated.plan(pairs, ctx.observed_arms, read)
     if error:

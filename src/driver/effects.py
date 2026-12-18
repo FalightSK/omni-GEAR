@@ -77,6 +77,38 @@ def _wrist_supports_lift(before, after):
     return bool(tracked.sum() >= 6 and tracked.any(0).sum() >= 3 and tracked.any(1).sum() >= 3)
 
 
+def wrist_probe(encoded):
+    """When the distant background lacks texture, sample detail inside the open jaw area."""
+    tiles = _wrist_tiles(encoded)
+    if tiles is None:
+        return None
+    gray = tiles[0]
+    if np.std(gray[:48]) >= 18:
+        return None
+    # Favor surface texture over a single high-contrast contour. Exclude the
+    # bottom quarter where finger hardware commonly fills the field of view.
+    patches = _tiles(gray)[3:6, 2:6].reshape(3, 4, 16, 16)
+    texture = np.minimum(*(np.abs(np.diff(patches, axis=i)).mean(axis=(2, 3)) for i in (2, 3)))
+    y, x = np.unravel_index(texture.argmax(), texture.shape)
+    if texture[y, x] < 5:
+        return None
+    with Image.open(io.BytesIO(base64.b64decode(encoded))) as image:
+        u = int((x + 2.5) * image.width / 8)
+        v = int((y + 3.5) * image.height / 8)
+    return dict(x0=u-5, y0=v-5, x1=u+5, y1=v+5)
+
+
+def _wrist_surface(sample):
+    if sample.get("center_on_robot") or sample.get("closest_on_robot"):
+        return None
+    center = xyz(sample.get("center_3d"))
+    points = {tuple(point) for p in sample.get("points") or []
+              if isinstance(p, dict) and (point := xyz(p.get("xyz")))}
+    if not center or sum(math.dist(p, center) < 0.012 for p in points) < 6:
+        return None
+    return center
+
+
 @dataclass
 class EffectCheck:
     """A label is a model hypothesis. Motion agreement cannot establish semantic identity."""
@@ -131,6 +163,33 @@ class EffectCheck:
             self.evidence[state] += 1
         self.state = state
         return state
+
+    def check_lift_depth(self, before, after, ratio):
+        """A partial rise can justify another vertical check, never a carry."""
+        if (not self.held or self.state != "awaiting_observation" or not self.wrist_reference
+                or not self.last or not isinstance(ratio, (int, float))
+                or before.get("camera") != f"{self.arm}_eye_in_hand"
+                or before.get("camera") != after.get("camera") or not before.get("region")
+                or before.get("region") != after.get("region")
+                or not isinstance(before.get("step"), int) or not isinstance(after.get("step"), int)
+                or before["step"] >= after["step"]):
+            return None
+        origin, aperture, _ = self.wrist_reference
+        delta = np.subtract(self.last, origin)
+        a, b = _wrist_surface(before), _wrist_surface(after)
+        if (not a or not b or math.dist(a, origin) > 0.10 or math.dist(b, self.last) > 0.10
+                or not 0 < ratio < 0.965 or abs(ratio - aperture) > 0.05
+                or delta[2] < 0.02 or np.linalg.norm(delta[:2]) > 0.015):
+            return None
+        rise = b[2] - a[2]
+        residual = np.subtract(b, a) - delta
+        if rise < 0.6 * delta[2] or np.linalg.norm(residual) > 0.010:
+            if (max(0.010, 0.33 * delta[2]) <= rise < delta[2]
+                    and np.linalg.norm(residual[:2]) <= 0.010):
+                return "partial"
+            return None
+        self.lift_ratio = ratio
+        return self.mark("lift_supported")
 
     def select(self, intent, arm, point, ground):
         """Remember an intended source before approach. No labels from the simulator."""
