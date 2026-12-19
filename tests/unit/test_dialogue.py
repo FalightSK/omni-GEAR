@@ -625,3 +625,26 @@ def test_select_one_locks_the_model_rule_until_the_decision_ends(ctx):
     state.refresh(ctx.grounding)
     assert state.single_rule is None and not state.menu
     assert "select_one" in offered()
+
+
+@pytest.mark.parametrize("color", ["red", "blue", "lime"])
+@pytest.mark.parametrize("kind,w,h,expected", [
+    ("ellipse", 38, 40, "round"), ("ellipse", 64, 36, "oval"),
+    ("rectangle", 39, 40, "square"), ("rectangle", 60, 32, "rectangular"),
+    ("ellipse", 9, 9, "uncertain"), ("triangle", 43, 42, "uncertain"),
+])
+def test_silhouettes_describe_geometry_without_assigning_roles(color, kind, w, h, expected):
+    from PIL import Image, ImageDraw
+
+    from driver.dialogue import patch_outline
+
+    image = Image.new("RGB", (96, 72), "gray")
+    draw = ImageDraw.Draw(image)
+    if kind == "triangle":
+        draw.polygon([(12, 10), (12+w, 10), (12+w, 10+h)], fill=color)
+    else:
+        getattr(draw, kind)((12, 10, 12+w-1, 10+h-1), fill=color)
+    hue = Image.new("RGB", (1, 1), color).convert("HSV").getpixel((0, 0))[0]
+    region = Region("any", (9, 7, w+6, h+6), hue)
+    assert patch_outline(image, region) == expected
+    assert patch_outline(Image.new("RGB", image.size, "gray"), region) == "uncertain"

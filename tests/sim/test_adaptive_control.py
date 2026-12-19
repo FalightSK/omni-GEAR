@@ -420,6 +420,7 @@ def test_t701_signal_select_with_scripted_selection(monkeypatch, tmp_path, state
     arm = "robot0" if choice.startswith("only D") else "robot1"
 
     def script(i, messages, tools):
+        assert "A looks square, B looks square, C looks round" in messages[0]["content"]
         if not i:
             return "select_one", {"frame": _frame(messages), "reference": "C",
                                   "instruction": rule, "placement_color": "same"}

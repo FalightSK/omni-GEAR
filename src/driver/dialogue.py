@@ -5,9 +5,11 @@ import itertools
 import json
 import time
 
+import numpy as np
+
 from driver.adaptive import Interrupted, schema
 from driver.adaptive import prompt as control_prompt
-from driver.coordinated import _hue_gap, separate
+from driver.coordinated import _hue_gap, _rgb, separate
 from driver.grounding import between_candidates
 from driver.program import PLACES, placement
 
@@ -83,6 +85,40 @@ def shade_relation(a, b):
     if gap >= 24:
         return "different"
     return "uncertain"
+
+
+def patch_outline(frame, region):
+    """Compare the unmarked RGB silhouette with two simple outlines in its own bounding box."""
+    x, y, w, h = region.box
+    crop = frame.crop((x, y, x+w, y+h)).convert("HSV")
+    hue, saturation, value = np.asarray(crop, dtype=int).transpose(2, 0, 1)
+    mask = (saturation >= 100) & (value >= 65) & (_hue_gap(hue, region.hue) <= 14)
+    rows, cols = np.nonzero(mask)
+    if not rows.size:
+        return "uncertain"
+    mask = mask[rows.min():rows.max()+1, cols.min():cols.max()+1]
+    h, w = mask.shape
+    if min(w, h) < 12:
+        return "uncertain"
+    v, u = np.ogrid[:h, :w]
+    ellipse = ((u+0.5)*2/w-1)**2 + ((v+0.5)*2/h-1)**2 <= 1
+    curved = np.count_nonzero(mask & ellipse) / np.count_nonzero(mask | ellipse)
+    filled = mask.mean()
+    compact = max(w, h) <= 1.15*min(w, h)
+    if curved >= 0.90 and curved - filled >= 0.06:
+        return "round" if compact else "oval"
+    if filled >= 0.92 and filled - curved >= 0.06:
+        return "square" if compact else "rectangular"
+    return "uncertain"
+
+
+def overhead_outlines(ctx):
+    encoded = getattr(ctx.grounding, "images", {}).get("birdview")
+    if not encoded:
+        return ""
+    frame = _rgb(encoded)
+    return ", ".join(f"{key} looks {patch_outline(frame, ctx.paired_regions[key])}"
+                     for key in supports(ctx))
 
 
 def color_evidence(index):
@@ -423,6 +459,7 @@ def decision(ctx, instruction, messages, schemas):
         prompt = ("The previous goal was interrupted. Check the hand and the visible evidence. "
                   "Use take_control for a different safe action or finish.")
     elif len(hands) == 2 and ctx.paired_regions:
+        outlines = overhead_outlines(ctx)
         options = menus(hands, ctx.paired_regions)
         for blocked in state.blocked_plans:
             options.pop(blocked, None)
@@ -451,7 +488,7 @@ def decision(ctx, instruction, messages, schemas):
                     "select_one", "For a single object, identify the rule before choosing a hand. No motion.",
                     {"frame": frame,
                      "reference": {"type": "string", "enum": [*supports(ctx), "none"],
-                                   "description": "Overhead clue that determines which object to move."},
+                                   "description": "Letter of the visual clue. Observed shapes: " + outlines},
                      "instruction": {"type": "string", "enum": [
                          "move matching color", "protect matching color", "unrestricted"],
                          "description": "Which instruction applies to the color of the clue? "
@@ -460,6 +497,9 @@ def decision(ctx, instruction, messages, schemas):
                                          "description": "Landing color relative to the object being moved."}},
                     ("frame", "reference", "instruction", "placement_color"),
                 ))
+        if outlines:
+            prompt += f" Measured overhead silhouettes before annotation: {outlines}. "
+            prompt += "White boxes around the letters are annotations. Check the underlying shape."
         if state.blocked_plans:
             prompt += (" The previous assignment violated reach or separation. No object moved. "
                        "Choose another compatible assignment or finish if none fits.")

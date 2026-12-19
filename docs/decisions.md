@@ -616,3 +616,10 @@ Impact. Only one plausible patch can confirm continued tracking. A missing match
 Decision. Use a motionless select_one decision before offering single-object transfers in the paired menu. The model declares a current reference, whether to move or protect its color and a placement relation. It must then choose a compatible plan on the same observation or finish.
 Why. A model could state one relation but choose a conflicting hand, then bypass the rejection through direct control. The full editor cannot supersede an active single-object instruction.
 Impact. During confirmation, deny manual mode and incompatible proposals. Validate the relation again immediately before execution. New observations invalidate the pending rule. No change to MCP, baseline schemas or the single-arm path. A wrongly declared rule can still fail.
+
+
+## D-100 - Describe outlines before drawing region labels
+
+Decision. In a paired adaptive view, compare a saturated overhead patch in the original image with an ellipse and its filled bounding rectangle. Report round, oval, square, rectangular or uncertain evidence. Reuse the current reference letters.
+Why. After the model separated the color rule from movement, it twice described a square patch as the round reference. The white annotation boxes can obscure silhouette cues.
+Impact. This description cannot choose a reference, move a hand, determine a task or certify the object's identity. Unclear or small patches have no asserted shape. The label overlays, selection guard and motor contract remain unchanged.
