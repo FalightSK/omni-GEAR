@@ -1,0 +1,80 @@
+{
+  "revision": "83345e8912cd769bc33a0bd146cea9dabe94cc6e",
+  "model": "gpt-6-luna",
+  "policies": [
+    "adaptive"
+  ],
+  "states": [
+    0,
+    1,
+    2
+  ],
+  "seed": 0,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "completion_limit": 4096,
+  "image_window": 1,
+  "depth_reads": 24,
+  "reference": null,
+  "cases": [
+    {
+      "env": "t701",
+      "task": "t701_sort_pads",
+      "role": "primary",
+      "depth_images": false,
+      "max_model_actions": 40
+    },
+    {
+      "env": "t701",
+      "task": "t701_box_on_box",
+      "role": "primary",
+      "depth_images": false,
+      "max_model_actions": 50
+    },
+    {
+      "env": "t701",
+      "task": "regression/shifted_pads",
+      "role": "recovery",
+      "depth_images": false,
+      "max_model_actions": 40
+    },
+    {
+      "env": "t701",
+      "task": "t701_signal_select",
+      "role": "exposed_regression",
+      "depth_images": false,
+      "max_model_actions": 40
+    },
+    {
+      "env": "t701",
+      "task": "regression/matching_signal",
+      "role": "instruction_control",
+      "depth_images": false,
+      "max_model_actions": 40
+    }
+  ],
+  "stages": [
+    "On T701, reverse only the conditional rule on the three exposed layouts. Run a separate qualifying streak for each instruction and retain all failures. Never infer transfer from these cases.",
+    "Require one motionless choice of reference and its role followed by explicit plan confirmation. Check both opposite first hands per pair and protected contact histories. A native success with an unverified sequence is reported separately.",
+    "Use the same Luna protocol on sorting, stacking and shifted pads as time permits. Prefer the paired test first. If the six-hour window cannot accommodate all three capped episodes, leave that batch unstarted and report the gap."
+  ],
+  "order_control": {
+    "reference": "../31o/order-control.json",
+    "scope": "The separate target-only comparison belongs to revision 31O. The 31P regression covers states 0 through 2."
+  },
+  "max_initial_mae": 0.05,
+  "scoring": "Unmodified simulator verdict per task. Audit release, support, order and intervention independently. No credit for stopping safely. Only the evaluator reads simulator identities and ground truth.",
+  "cost": "Report actual tokens for all attempts. Keep the 31N matched comparison separate. This revision has no paid baseline comparison.",
+  "limits": "Aggregate 30000000 new robot tokens since 2026-12-18T19:13:37Z. Stop by 2026-12-19T01:13:37Z. One SOL diagnostic already used in Step 25.",
+  "runtime": {
+    "renderer": "egl",
+    "adapter": "NVIDIA",
+    "gallium_driver": "d3d12",
+    "libero": "../31/libero.json",
+    "t701": "../31/t701.json",
+    "selection": "../31/reservation.json"
+  },
+  "purpose": "Evaluate shape evidence from raw RGB on the exposed, opposite selection rules, with regression checks for two-hand planning. No retesting on failure or pooling across revisions.",
+  "holdout_policy": "Both 31N tasks remain exposed. No new LIBERO reservation is opened by this check.",
+  "comparison_completion": "An incomplete streak remains failed. Do not join or replace missing states."
+}
