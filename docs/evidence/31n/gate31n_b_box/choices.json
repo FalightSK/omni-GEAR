@@ -1,0 +1,268 @@
+{
+  "revision": "938f8092bd7569943f28fa48919c938b82a92f31",
+  "records": [
+    {
+      "env": "t701",
+      "task": "t701_box_on_box",
+      "state": 0,
+      "actions_sha256": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+      "verified_images": 187,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "coordinated_transfer",
+              "arguments": "{\"arrangement\":\"separate\",\"moves\":[{\"arm\":\"robot0\",\"source\":\"B\",\"destination\":\"A\"},{\"arm\":\"robot1\",\"source\":\"C\",\"destination\":\"A\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1338,
+            "completion_tokens": 51,
+            "total_tokens": 1389
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2910,
+            "completion_tokens": 12,
+            "total_tokens": 2922
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "coordinated_transfer",
+              "arguments": "{\"arrangement\":\"stack\",\"moves\":[{\"arm\":\"robot0\",\"source\":\"B\",\"destination\":\"A\"},{\"arm\":\"robot1\",\"source\":\"C\",\"destination\":\"A\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2939,
+            "completion_tokens": 50,
+            "total_tokens": 2989
+          }
+        }
+      ]
+    },
+    {
+      "env": "t701",
+      "task": "t701_box_on_box",
+      "state": 1,
+      "actions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "verified_images": 7,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "coordinated_transfer",
+              "arguments": "{\"arrangement\":\"separate\",\"moves\":[{\"arm\":\"robot0\",\"source\":\"B\",\"destination\":\"A\"},{\"arm\":\"robot1\",\"source\":\"C\",\"destination\":\"A\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1338,
+            "completion_tokens": 51,
+            "total_tokens": 1389
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2910,
+            "completion_tokens": 12,
+            "total_tokens": 2922
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"birdview\",\"region\":{\"x0\":124,\"y0\":112,\"x1\":151,\"y1\":139},\"label\":\"green square\",\"arm\":\"robot0\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2939,
+            "completion_tokens": 50,
+            "total_tokens": 2989
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "finish",
+              "arguments": "{\"reason\":\"Object access and localization unreliable: attempted coordinated transfer was rejected due to crossing/close paths, and green square is occluded in birdview. No object was moved; stopping rather than risking an incorrect or unstable placement.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3619,
+            "completion_tokens": 58,
+            "total_tokens": 3677
+          }
+        }
+      ]
+    },
+    {
+      "env": "t701",
+      "task": "t701_box_on_box",
+      "state": 2,
+      "actions_sha256": "52e30fb7a4697f77a03726351c5aa9914e20a6be0f067c54853b5f86f49bb0dd",
+      "verified_images": 14,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "token_budget_exhausted",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "coordinated_transfer",
+              "arguments": "{\"arrangement\":\"separate\",\"moves\":[{\"arm\":\"robot0\",\"source\":\"B\",\"destination\":\"A\"},{\"arm\":\"robot1\",\"source\":\"C\",\"destination\":\"A\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1338,
+            "completion_tokens": 51,
+            "total_tokens": 1389
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2910,
+            "completion_tokens": 12,
+            "total_tokens": 2922
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"robot1_eye_in_hand\",\"region\":{\"x0\":84,\"y0\":109,\"x1\":141,\"y1\":169},\"label\":\"orange box\",\"intent\":\"transport\",\"arm\":\"robot1\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2939,
+            "completion_tokens": 57,
+            "total_tokens": 2996
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"robot1_eye_in_hand\",\"region\":{\"x0\":109,\"y0\":130,\"x1\":116,\"y1\":137},\"label\":\"orange box\",\"intent\":\"transport\",\"arm\":\"robot1\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3125,
+            "completion_tokens": 57,
+            "total_tokens": 3182
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4012,
+            "completion_tokens": 12,
+            "total_tokens": 4024
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "coordinated_transfer",
+              "arguments": "{\"arrangement\":\"separate\",\"moves\":[{\"arm\":\"robot0\",\"source\":\"B\",\"destination\":\"A\"},{\"arm\":\"robot1\",\"source\":\"C\",\"destination\":\"A\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3921,
+            "completion_tokens": 51,
+            "total_tokens": 3972
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0,0,0],\"gripper\":0},\"robot1\":{\"delta_pos\":[0,0,0],\"gripper\":0}}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3883,
+            "completion_tokens": 49,
+            "total_tokens": 3932
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":355,\"y0\":386,\"x1\":386,\"y1\":423},\"label\":\"orange box\",\"intent\":\"transport\",\"arm\":\"robot0\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5235,
+            "completion_tokens": 54,
+            "total_tokens": 5289
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":366,\"y0\":397,\"x1\":379,\"y1\":410},\"label\":\"orange box\",\"intent\":\"transport\",\"arm\":\"robot0\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5418,
+            "completion_tokens": 54,
+            "total_tokens": 5472
+          }
+        }
+      ]
+    }
+  ]
+}

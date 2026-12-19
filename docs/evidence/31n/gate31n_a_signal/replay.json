@@ -1,0 +1,55 @@
+[
+  {
+    "recording": "outputs/gate31n_a_signal/leg_01",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "t701",
+      "task": "t701_signal_select",
+      "task_name": "The round signal marks the color to leave untouched. Move only the cube whose color is different from the round signal. Put it on the square pad that matches that cube, release it and let it rest. Never touch or move the other cube.",
+      "episode": "t701_signal_select@seed0",
+      "seed": 0,
+      "init_state_index": 0
+    },
+    "recorded_success": false,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 16,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 2,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.0018819173177083333
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.006328582763671875
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 7.375081380208333e-05
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": false,
+    "replayed_actions": 16,
+    "matched": true,
+    "config_match": true
+  }
+]

@@ -1,0 +1,1159 @@
+{
+  "protocol_sha256": "9555383f1baa19bbde9f424e3d91e0d2692a9682ec6c9e5d2d57b0d4d0c96ecb",
+  "revision": "938f8092bd7569943f28fa48919c938b82a92f31",
+  "summary": {
+    "adaptive": {
+      "attempts": 24,
+      "successes": 19,
+      "rate": 0.791667,
+      "tokens": 134983,
+      "tokens_per_attempt": 5624.292,
+      "tokens_per_success": 7104.368,
+      "mean_requests": 2.708,
+      "mean_actions": 34.042,
+      "mean_wall_seconds": 43.313,
+      "mean_vlm_ms": 1751.835,
+      "mean_sim_ms": 981.265,
+      "episodes_with_sim_timer": 24,
+      "stops": {
+        "environment_ended": 19,
+        "unchanged_observation": 2,
+        "unresolved_selection": 1,
+        "finished_by_client": 2
+      }
+    },
+    "minimal": {
+      "attempts": 24,
+      "successes": 0,
+      "rate": 0.0,
+      "tokens": 503504,
+      "tokens_per_attempt": 20979.333,
+      "tokens_per_success": null,
+      "mean_requests": 5.667,
+      "mean_actions": 0.958,
+      "mean_wall_seconds": 16.084,
+      "mean_vlm_ms": 1908.905,
+      "mean_sim_ms": 1637.769,
+      "episodes_with_sim_timer": 12,
+      "stops": {
+        "token_budget_exhausted": 24
+      }
+    },
+    "assisted": {
+      "attempts": 24,
+      "successes": 13,
+      "rate": 0.541667,
+      "tokens": 134240,
+      "tokens_per_attempt": 5593.333,
+      "tokens_per_success": 10326.154,
+      "mean_requests": 2.292,
+      "mean_actions": 28,
+      "mean_wall_seconds": 29.127,
+      "mean_vlm_ms": 1710.895,
+      "mean_sim_ms": 812.19,
+      "episodes_with_sim_timer": 22,
+      "stops": {
+        "environment_ended": 13,
+        "finished_by_client": 1,
+        "token_budget_exhausted": 3,
+        "coordinated_transfer_incomplete": 6,
+        "unresolved_occlusion": 1
+      }
+    }
+  },
+  "by_task": {
+    "libero_spatial/0": {
+      "adaptive": {
+        "attempts": 3,
+        "successes": 3,
+        "rate": 1.0,
+        "tokens": 7911,
+        "tokens_per_attempt": 2637,
+        "tokens_per_success": 2637.0,
+        "mean_requests": 2,
+        "mean_actions": 21.667,
+        "mean_wall_seconds": 56.237,
+        "mean_vlm_ms": 1800.457,
+        "mean_sim_ms": 2208.58,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "environment_ended": 3
+        }
+      },
+      "minimal": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 115871,
+        "tokens_per_attempt": 38623.667,
+        "tokens_per_success": null,
+        "mean_requests": 10,
+        "mean_actions": 1,
+        "mean_wall_seconds": 45.88,
+        "mean_vlm_ms": 4369.173,
+        "mean_sim_ms": 2411.027,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "token_budget_exhausted": 3
+        }
+      },
+      "assisted": {
+        "attempts": 3,
+        "successes": 3,
+        "rate": 1.0,
+        "tokens": 7418,
+        "tokens_per_attempt": 2472.667,
+        "tokens_per_success": 2472.667,
+        "mean_requests": 2,
+        "mean_actions": 21.667,
+        "mean_wall_seconds": 59.813,
+        "mean_vlm_ms": 1790.38,
+        "mean_sim_ms": 2402.89,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "environment_ended": 3
+        }
+      }
+    },
+    "libero_object/1": {
+      "adaptive": {
+        "attempts": 3,
+        "successes": 3,
+        "rate": 1.0,
+        "tokens": 10494,
+        "tokens_per_attempt": 3498,
+        "tokens_per_success": 3498.0,
+        "mean_requests": 2.333,
+        "mean_actions": 35,
+        "mean_wall_seconds": 45.873,
+        "mean_vlm_ms": 1827.74,
+        "mean_sim_ms": 974.22,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "environment_ended": 3
+        }
+      },
+      "minimal": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 117869,
+        "tokens_per_attempt": 39289.667,
+        "tokens_per_success": null,
+        "mean_requests": 10.667,
+        "mean_actions": 2.333,
+        "mean_wall_seconds": 21.113,
+        "mean_vlm_ms": 1504.0,
+        "mean_sim_ms": 919.817,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "token_budget_exhausted": 3
+        }
+      },
+      "assisted": {
+        "attempts": 3,
+        "successes": 3,
+        "rate": 1.0,
+        "tokens": 7765,
+        "tokens_per_attempt": 2588.333,
+        "tokens_per_success": 2588.333,
+        "mean_requests": 2,
+        "mean_actions": 35,
+        "mean_wall_seconds": 50.067,
+        "mean_vlm_ms": 1942.003,
+        "mean_sim_ms": 1076.18,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "environment_ended": 3
+        }
+      }
+    },
+    "libero_90/27": {
+      "adaptive": {
+        "attempts": 3,
+        "successes": 3,
+        "rate": 1.0,
+        "tokens": 10480,
+        "tokens_per_attempt": 3493.333,
+        "tokens_per_success": 3493.333,
+        "mean_requests": 2.333,
+        "mean_actions": 36.667,
+        "mean_wall_seconds": 52.709,
+        "mean_vlm_ms": 1830.13,
+        "mean_sim_ms": 1144.0,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "environment_ended": 3
+        }
+      },
+      "minimal": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 116271,
+        "tokens_per_attempt": 38757,
+        "tokens_per_success": null,
+        "mean_requests": 10.333,
+        "mean_actions": 2.333,
+        "mean_wall_seconds": 22.496,
+        "mean_vlm_ms": 1696.42,
+        "mean_sim_ms": 1107.363,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "token_budget_exhausted": 3
+        }
+      },
+      "assisted": {
+        "attempts": 3,
+        "successes": 3,
+        "rate": 1.0,
+        "tokens": 9738,
+        "tokens_per_attempt": 3246,
+        "tokens_per_success": 3246.0,
+        "mean_requests": 2.333,
+        "mean_actions": 36.667,
+        "mean_wall_seconds": 47.628,
+        "mean_vlm_ms": 1620.383,
+        "mean_sim_ms": 1042.483,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "environment_ended": 3
+        }
+      }
+    },
+    "t701_sort_pads": {
+      "adaptive": {
+        "attempts": 3,
+        "successes": 3,
+        "rate": 1.0,
+        "tokens": 4140,
+        "tokens_per_attempt": 1380,
+        "tokens_per_success": 1380.0,
+        "mean_requests": 1,
+        "mean_actions": 36.667,
+        "mean_wall_seconds": 11.969,
+        "mean_vlm_ms": 1824.823,
+        "mean_sim_ms": 14.43,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "environment_ended": 3
+        }
+      },
+      "minimal": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 9159,
+        "tokens_per_attempt": 3053,
+        "tokens_per_success": null,
+        "mean_requests": 1,
+        "mean_actions": 0,
+        "mean_wall_seconds": 4.405,
+        "mean_vlm_ms": 1333.71,
+        "mean_sim_ms": null,
+        "episodes_with_sim_timer": 0,
+        "stops": {
+          "token_budget_exhausted": 3
+        }
+      },
+      "assisted": {
+        "attempts": 3,
+        "successes": 3,
+        "rate": 1.0,
+        "tokens": 4164,
+        "tokens_per_attempt": 1388,
+        "tokens_per_success": 1388.0,
+        "mean_requests": 1,
+        "mean_actions": 36.667,
+        "mean_wall_seconds": 14.51,
+        "mean_vlm_ms": 1855.517,
+        "mean_sim_ms": 18.1,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "environment_ended": 3
+        }
+      }
+    },
+    "t701_box_on_box": {
+      "adaptive": {
+        "attempts": 3,
+        "successes": 3,
+        "rate": 1.0,
+        "tokens": 3957,
+        "tokens_per_attempt": 1319,
+        "tokens_per_success": 1319.0,
+        "mean_requests": 1,
+        "mean_actions": 46,
+        "mean_wall_seconds": 12.206,
+        "mean_vlm_ms": 1442.167,
+        "mean_sim_ms": 14.403,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "environment_ended": 3
+        }
+      },
+      "minimal": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 9162,
+        "tokens_per_attempt": 3054,
+        "tokens_per_success": null,
+        "mean_requests": 1,
+        "mean_actions": 0,
+        "mean_wall_seconds": 4.359,
+        "mean_vlm_ms": 1313.333,
+        "mean_sim_ms": null,
+        "episodes_with_sim_timer": 0,
+        "stops": {
+          "token_budget_exhausted": 3
+        }
+      },
+      "assisted": {
+        "attempts": 3,
+        "successes": 1,
+        "rate": 0.333333,
+        "tokens": 51455,
+        "tokens_per_attempt": 17151.667,
+        "tokens_per_success": 51455.0,
+        "mean_requests": 5.333,
+        "mean_actions": 15.333,
+        "mean_wall_seconds": 15.379,
+        "mean_vlm_ms": 1495.053,
+        "mean_sim_ms": 28.07,
+        "episodes_with_sim_timer": 2,
+        "stops": {
+          "environment_ended": 1,
+          "finished_by_client": 1,
+          "token_budget_exhausted": 1
+        }
+      }
+    },
+    "regression/shifted_pads": {
+      "adaptive": {
+        "attempts": 3,
+        "successes": 3,
+        "rate": 1.0,
+        "tokens": 10314,
+        "tokens_per_attempt": 3438,
+        "tokens_per_success": 3438.0,
+        "mean_requests": 2,
+        "mean_actions": 36.333,
+        "mean_wall_seconds": 16.309,
+        "mean_vlm_ms": 1315.62,
+        "mean_sim_ms": 18.323,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "environment_ended": 3
+        }
+      },
+      "minimal": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 9531,
+        "tokens_per_attempt": 3177,
+        "tokens_per_success": null,
+        "mean_requests": 1,
+        "mean_actions": 0,
+        "mean_wall_seconds": 4.816,
+        "mean_vlm_ms": 2068.88,
+        "mean_sim_ms": null,
+        "episodes_with_sim_timer": 0,
+        "stops": {
+          "token_budget_exhausted": 3
+        }
+      },
+      "assisted": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 4164,
+        "tokens_per_attempt": 1388,
+        "tokens_per_success": null,
+        "mean_requests": 1,
+        "mean_actions": 38,
+        "mean_wall_seconds": 15.711,
+        "mean_vlm_ms": 1789.84,
+        "mean_sim_ms": 19.21,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "coordinated_transfer_incomplete": 3
+        }
+      }
+    },
+    "libero_goal/7": {
+      "adaptive": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 69973,
+        "tokens_per_attempt": 23324.333,
+        "tokens_per_success": null,
+        "mean_requests": 8,
+        "mean_actions": 31,
+        "mean_wall_seconds": 132.116,
+        "mean_vlm_ms": 1807.087,
+        "mean_sim_ms": 3458.663,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "unchanged_observation": 1,
+          "unresolved_selection": 1,
+          "finished_by_client": 1
+        }
+      },
+      "minimal": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 116443,
+        "tokens_per_attempt": 38814.333,
+        "tokens_per_success": null,
+        "mean_requests": 10.333,
+        "mean_actions": 2,
+        "mean_wall_seconds": 21.512,
+        "mean_vlm_ms": 1429.73,
+        "mean_sim_ms": 2112.87,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "token_budget_exhausted": 3
+        }
+      },
+      "assisted": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 45339,
+        "tokens_per_attempt": 15113,
+        "tokens_per_success": null,
+        "mean_requests": 3.667,
+        "mean_actions": 2.667,
+        "mean_wall_seconds": 13.849,
+        "mean_vlm_ms": 1594.917,
+        "mean_sim_ms": 2036.9,
+        "episodes_with_sim_timer": 2,
+        "stops": {
+          "token_budget_exhausted": 2,
+          "unresolved_occlusion": 1
+        }
+      }
+    },
+    "t701_signal_select": {
+      "adaptive": {
+        "attempts": 3,
+        "successes": 1,
+        "rate": 0.333333,
+        "tokens": 17714,
+        "tokens_per_attempt": 5904.667,
+        "tokens_per_success": 17714.0,
+        "mean_requests": 3,
+        "mean_actions": 29,
+        "mean_wall_seconds": 19.088,
+        "mean_vlm_ms": 2166.653,
+        "mean_sim_ms": 17.5,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "unchanged_observation": 1,
+          "environment_ended": 1,
+          "finished_by_client": 1
+        }
+      },
+      "minimal": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 9198,
+        "tokens_per_attempt": 3066,
+        "tokens_per_success": null,
+        "mean_requests": 1,
+        "mean_actions": 0,
+        "mean_wall_seconds": 4.089,
+        "mean_vlm_ms": 1555.99,
+        "mean_sim_ms": null,
+        "episodes_with_sim_timer": 0,
+        "stops": {
+          "token_budget_exhausted": 3
+        }
+      },
+      "assisted": {
+        "attempts": 3,
+        "successes": 0,
+        "rate": 0.0,
+        "tokens": 4197,
+        "tokens_per_attempt": 1399,
+        "tokens_per_success": null,
+        "mean_requests": 1,
+        "mean_actions": 38,
+        "mean_wall_seconds": 16.062,
+        "mean_vlm_ms": 1599.063,
+        "mean_sim_ms": 20.553,
+        "episodes_with_sim_timer": 3,
+        "stops": {
+          "coordinated_transfer_incomplete": 3
+        }
+      }
+    }
+  },
+  "paired_successes": {
+    "minimal": {
+      "minimal": {
+        "attempts": 0,
+        "successes": 0,
+        "rate": null,
+        "tokens": 0,
+        "tokens_per_attempt": null,
+        "tokens_per_success": null,
+        "mean_requests": null,
+        "mean_actions": null,
+        "mean_wall_seconds": null,
+        "mean_vlm_ms": null,
+        "mean_sim_ms": null,
+        "episodes_with_sim_timer": 0,
+        "stops": {}
+      },
+      "adaptive": {
+        "attempts": 0,
+        "successes": 0,
+        "rate": null,
+        "tokens": 0,
+        "tokens_per_attempt": null,
+        "tokens_per_success": null,
+        "mean_requests": null,
+        "mean_actions": null,
+        "mean_wall_seconds": null,
+        "mean_vlm_ms": null,
+        "mean_sim_ms": null,
+        "episodes_with_sim_timer": 0,
+        "stops": {}
+      }
+    },
+    "assisted": {
+      "assisted": {
+        "attempts": 13,
+        "successes": 13,
+        "rate": 1.0,
+        "tokens": 36385,
+        "tokens_per_attempt": 2798.846,
+        "tokens_per_success": 2798.846,
+        "mean_requests": 1.923,
+        "mean_actions": 33.462,
+        "mean_wall_seconds": 41.284,
+        "mean_vlm_ms": 1788.494,
+        "mean_sim_ms": 1049.217,
+        "episodes_with_sim_timer": 13,
+        "stops": {
+          "environment_ended": 13
+        }
+      },
+      "adaptive": {
+        "attempts": 13,
+        "successes": 13,
+        "rate": 1.0,
+        "tokens": 34344,
+        "tokens_per_attempt": 2641.846,
+        "tokens_per_success": 2641.846,
+        "mean_requests": 1.846,
+        "mean_actions": 33.462,
+        "mean_wall_seconds": 39.383,
+        "mean_vlm_ms": 1804.813,
+        "mean_sim_ms": 1002.859,
+        "episodes_with_sim_timer": 13,
+        "stops": {
+          "environment_ended": 13
+        }
+      }
+    }
+  },
+  "adaptive_streaks": {
+    "libero_spatial/0": true,
+    "libero_object/1": true,
+    "libero_90/27": true,
+    "t701_sort_pads": true,
+    "t701_box_on_box": true,
+    "regression/shifted_pads": true,
+    "libero_goal/7": false,
+    "t701_signal_select": false
+  },
+  "primary_passed": true,
+  "initial_images_checked": true,
+  "savings_gate": true,
+  "token_reduction_fraction": 0.731913,
+  "pairs": [
+    {
+      "task": "libero_spatial/0",
+      "state": 0,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 4.578e-05,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 4.578e-05,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_bowl/leg_01",
+        "minimal": "outputs/gate31n_m_bowl/leg_01",
+        "assisted": "outputs/gate31n_b_bowl/leg_01"
+      }
+    },
+    {
+      "task": "libero_spatial/0",
+      "state": 1,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 4.196e-05,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_bowl/leg_02",
+        "minimal": "outputs/gate31n_m_bowl/leg_02",
+        "assisted": "outputs/gate31n_b_bowl/leg_02"
+      }
+    },
+    {
+      "task": "libero_spatial/0",
+      "state": 2,
+      "identical_camera_hashes": true,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_bowl/leg_03",
+        "minimal": "outputs/gate31n_m_bowl/leg_03",
+        "assisted": "outputs/gate31n_b_bowl/leg_03"
+      }
+    },
+    {
+      "task": "libero_object/1",
+      "state": 0,
+      "identical_camera_hashes": true,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_cheese/leg_01",
+        "minimal": "outputs/gate31n_m_cheese/leg_01",
+        "assisted": "outputs/gate31n_b_cheese/leg_01"
+      }
+    },
+    {
+      "task": "libero_object/1",
+      "state": 1,
+      "identical_camera_hashes": true,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_cheese/leg_02",
+        "minimal": "outputs/gate31n_m_cheese/leg_02",
+        "assisted": "outputs/gate31n_b_cheese/leg_02"
+      }
+    },
+    {
+      "task": "libero_object/1",
+      "state": 2,
+      "identical_camera_hashes": true,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_cheese/leg_03",
+        "minimal": "outputs/gate31n_m_cheese/leg_03",
+        "assisted": "outputs/gate31n_b_cheese/leg_03"
+      }
+    },
+    {
+      "task": "libero_90/27",
+      "state": 0,
+      "identical_camera_hashes": true,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_wine/leg_01",
+        "minimal": "outputs/gate31n_m_wine/leg_01",
+        "assisted": "outputs/gate31n_b_wine/leg_01"
+      }
+    },
+    {
+      "task": "libero_90/27",
+      "state": 1,
+      "identical_camera_hashes": true,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_wine/leg_02",
+        "minimal": "outputs/gate31n_m_wine/leg_02",
+        "assisted": "outputs/gate31n_b_wine/leg_02"
+      }
+    },
+    {
+      "task": "libero_90/27",
+      "state": 2,
+      "identical_camera_hashes": true,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_wine/leg_03",
+        "minimal": "outputs/gate31n_m_wine/leg_03",
+        "assisted": "outputs/gate31n_b_wine/leg_03"
+      }
+    },
+    {
+      "task": "t701_sort_pads",
+      "state": 0,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.00172806,
+          "birdview": 0.00501124,
+          "robot0_eye_in_hand": 3.942e-05,
+          "robot1_eye_in_hand": 3.81e-06
+        },
+        "assisted": {
+          "agentview": 0.00189463,
+          "birdview": 0.00618998,
+          "robot0_eye_in_hand": 0.00038147,
+          "robot1_eye_in_hand": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_sort/leg_01",
+        "minimal": "outputs/gate31n_m_sort/leg_01",
+        "assisted": "outputs/gate31n_b_sort/leg_01"
+      }
+    },
+    {
+      "task": "t701_sort_pads",
+      "state": 1,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.00292079,
+          "birdview": 0.00765228,
+          "robot0_eye_in_hand": 3.942e-05,
+          "robot1_eye_in_hand": 3.81e-06
+        },
+        "assisted": {
+          "agentview": 0.00276693,
+          "birdview": 0.00640361,
+          "robot0_eye_in_hand": 0.00015259,
+          "robot1_eye_in_hand": 3.81e-06
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_sort/leg_02",
+        "minimal": "outputs/gate31n_m_sort/leg_02",
+        "assisted": "outputs/gate31n_b_sort/leg_02"
+      }
+    },
+    {
+      "task": "t701_sort_pads",
+      "state": 2,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.00312169,
+          "birdview": 0.00422923,
+          "robot0_eye_in_hand": 0.00016658,
+          "robot1_eye_in_hand": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0030187,
+          "birdview": 0.00452805,
+          "robot0_eye_in_hand": 3.815e-05,
+          "robot1_eye_in_hand": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_sort/leg_03",
+        "minimal": "outputs/gate31n_m_sort/leg_03",
+        "assisted": "outputs/gate31n_b_sort/leg_03"
+      }
+    },
+    {
+      "task": "t701_box_on_box",
+      "state": 0,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.00229136,
+          "birdview": 0.00555166,
+          "robot0_eye_in_hand": 8.9e-06,
+          "robot1_eye_in_hand": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0026741,
+          "birdview": 0.00634257,
+          "robot0_eye_in_hand": 0.00024033,
+          "robot1_eye_in_hand": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_box/leg_01",
+        "minimal": "outputs/gate31n_m_box/leg_01",
+        "assisted": "outputs/gate31n_b_box/leg_01"
+      }
+    },
+    {
+      "task": "t701_box_on_box",
+      "state": 1,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.0029424,
+          "birdview": 0.00639598,
+          "robot0_eye_in_hand": 7.121e-05,
+          "robot1_eye_in_hand": 0.0
+        },
+        "assisted": {
+          "agentview": 0.00167084,
+          "birdview": 0.00592677,
+          "robot0_eye_in_hand": 1.907e-05,
+          "robot1_eye_in_hand": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_box/leg_02",
+        "minimal": "outputs/gate31n_m_box/leg_02",
+        "assisted": "outputs/gate31n_b_box/leg_02"
+      }
+    },
+    {
+      "task": "t701_box_on_box",
+      "state": 2,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.00305939,
+          "birdview": 0.00363795,
+          "robot0_eye_in_hand": 0.00024414,
+          "robot1_eye_in_hand": 0.0
+        },
+        "assisted": {
+          "agentview": 0.00215149,
+          "birdview": 0.00531514,
+          "robot0_eye_in_hand": 0.00012589,
+          "robot1_eye_in_hand": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_box/leg_03",
+        "minimal": "outputs/gate31n_m_box/leg_03",
+        "assisted": "outputs/gate31n_b_box/leg_03"
+      }
+    },
+    {
+      "task": "regression/shifted_pads",
+      "state": 0,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.00164159,
+          "birdview": 0.00564575,
+          "robot0_eye_in_hand": 3.433e-05,
+          "robot1_eye_in_hand": 0.0
+        },
+        "assisted": {
+          "agentview": 0.00144196,
+          "birdview": 0.00387955,
+          "robot0_eye_in_hand": 0.00013733,
+          "robot1_eye_in_hand": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_drift/leg_01",
+        "minimal": "outputs/gate31n_m_drift/leg_01",
+        "assisted": "outputs/gate31n_b_drift/leg_01"
+      }
+    },
+    {
+      "task": "regression/shifted_pads",
+      "state": 1,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.00244013,
+          "birdview": 0.00603231,
+          "robot0_eye_in_hand": 0.00021362,
+          "robot1_eye_in_hand": 0.0
+        },
+        "assisted": {
+          "agentview": 0.00254313,
+          "birdview": 0.00620524,
+          "robot0_eye_in_hand": 0.00010045,
+          "robot1_eye_in_hand": 3.81e-06
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_drift/leg_02",
+        "minimal": "outputs/gate31n_m_drift/leg_02",
+        "assisted": "outputs/gate31n_b_drift/leg_02"
+      }
+    },
+    {
+      "task": "regression/shifted_pads",
+      "state": 2,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.0012881,
+          "birdview": 0.00399526,
+          "robot0_eye_in_hand": 0.00029119,
+          "robot1_eye_in_hand": 0.0
+        },
+        "assisted": {
+          "agentview": 0.00119909,
+          "birdview": 0.00484975,
+          "robot0_eye_in_hand": 0.00015259,
+          "robot1_eye_in_hand": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_drift/leg_03",
+        "minimal": "outputs/gate31n_m_drift/leg_03",
+        "assisted": "outputs/gate31n_b_drift/leg_03"
+      }
+    },
+    {
+      "task": "libero_goal/7",
+      "state": 0,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 1.27e-06,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_hold/leg_01",
+        "minimal": "outputs/gate31n_m_hold/leg_01",
+        "assisted": "outputs/gate31n_b_hold/leg_01"
+      }
+    },
+    {
+      "task": "libero_goal/7",
+      "state": 1,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 7.63e-06,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 5.09e-06,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/completion31n_a_hold/leg_01",
+        "minimal": "outputs/gate31n_m_hold/leg_02",
+        "assisted": "outputs/gate31n_b_hold/leg_02"
+      }
+    },
+    {
+      "task": "libero_goal/7",
+      "state": 2,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 1.27e-06,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        },
+        "assisted": {
+          "agentview": 0.0,
+          "robot0_eye_in_hand": 0.0,
+          "robot0_eye_in_hand_depth": 0.0,
+          "birdview": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/completion31n_a_hold/leg_02",
+        "minimal": "outputs/gate31n_m_hold/leg_03",
+        "assisted": "outputs/gate31n_b_hold/leg_03"
+      }
+    },
+    {
+      "task": "t701_signal_select",
+      "state": 0,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.00256348,
+          "birdview": 0.00627009,
+          "robot0_eye_in_hand": 0.0001653,
+          "robot1_eye_in_hand": 0.0
+        },
+        "assisted": {
+          "agentview": 0.00072861,
+          "birdview": 0.00621033,
+          "robot0_eye_in_hand": 0.00018311,
+          "robot1_eye_in_hand": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/gate31n_a_signal/leg_01",
+        "minimal": "outputs/gate31n_m_signal/leg_01",
+        "assisted": "outputs/gate31n_b_signal/leg_01"
+      }
+    },
+    {
+      "task": "t701_signal_select",
+      "state": 1,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.00197983,
+          "birdview": 0.00372442,
+          "robot0_eye_in_hand": 6.612e-05,
+          "robot1_eye_in_hand": 0.0
+        },
+        "assisted": {
+          "agentview": 0.00190735,
+          "birdview": 0.00593567,
+          "robot0_eye_in_hand": 8.265e-05,
+          "robot1_eye_in_hand": 0.0
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/completion31n_a_signal/leg_01",
+        "minimal": "outputs/gate31n_m_signal/leg_02",
+        "assisted": "outputs/gate31n_b_signal/leg_02"
+      }
+    },
+    {
+      "task": "t701_signal_select",
+      "state": 2,
+      "identical_camera_hashes": false,
+      "initial_mae": {
+        "minimal": {
+          "agentview": 0.00217311,
+          "birdview": 0.0060819,
+          "robot0_eye_in_hand": 0.0003891,
+          "robot1_eye_in_hand": 0.0
+        },
+        "assisted": {
+          "agentview": 0.00290807,
+          "birdview": 0.00641759,
+          "robot0_eye_in_hand": 6.612e-05,
+          "robot1_eye_in_hand": 3.81e-06
+        }
+      },
+      "attempts": {
+        "adaptive": "outputs/completion31n_a_signal/leg_02",
+        "minimal": "outputs/gate31n_m_signal/leg_03",
+        "assisted": "outputs/gate31n_b_signal/leg_03"
+      }
+    }
+  ]
+}

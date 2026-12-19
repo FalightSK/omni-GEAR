@@ -1,0 +1,144 @@
+{
+  "revision": "938f8092bd7569943f28fa48919c938b82a92f31",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_goal/7",
+      "state": 0,
+      "actions_sha256": "f1d4b7fa797ba67a4bfa77c541638205d6f71c2ab806ed5efd0d1f5dd1e6caca",
+      "verified_images": 116,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "unchanged_observation",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "take_control",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 813,
+            "completion_tokens": 13,
+            "total_tokens": 826
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2273,
+            "completion_tokens": 30,
+            "total_tokens": 2303
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "resume_selection",
+              "arguments": "{\"frame\":2}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2965,
+            "completion_tokens": 17,
+            "total_tokens": 2982
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"K\",\"destination\":\"I\",\"cue\":\"the small blue rectangular box on the table, beside the metal bowl and right of the striped-rim plate\",\"alternative\":\"L\",\"contrast\":\"L is the broad round white plate with red rings, unlike K's small blue rectangular box\",\"under_source\":\"the bare wooden tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2184,
+            "completion_tokens": 83,
+            "total_tokens": 2267
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"I\",\"destination\":\"J\",\"cue\":\"black stove control knob standing just behind the white single-burner cooktop; its round black knob and upright stem are distinct\",\"alternative\":\"K\",\"contrast\":\"K is the small blue rectangular box with a flat top, not a black upright knob\",\"under_source\":\"the wooden counter surface behind the cooktop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3114,
+            "completion_tokens": 90,
+            "total_tokens": 3204
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "take_control",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3483,
+            "completion_tokens": 13,
+            "total_tokens": 3496
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4745,
+            "completion_tokens": 12,
+            "total_tokens": 4757
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "position",
+              "arguments": "{\"frame\":4,\"arm\":\"robot0\",\"region\":\"D\",\"offset\":[0.03,0.02,-0.04],\"max_actions\":3}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4982,
+            "completion_tokens": 44,
+            "total_tokens": 5026
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3830,
+            "completion_tokens": 12,
+            "total_tokens": 3842
+          }
+        }
+      ]
+    }
+  ]
+}

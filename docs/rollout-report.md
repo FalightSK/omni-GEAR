@@ -2,6 +2,22 @@
 
 **19 December 2026 · Current checkpoint**
 
+## What the robot can do
+
+On frozen revision `938f809`, GPT-6 Luna with adaptive control passed **15/15 primary trials** and corrected placement on **3/3 moving targets**. Wine reached the rack while held in every trial. Only the simulator's native predicate counted that as success. The model changed which hand closed first when the stacking instruction reversed. The [full comparison](verification-31.md#matched-luna-comparison) and [per-state records](evidence/31n/results.md) cover every attempt.
+
+| Frozen policy | Five primary tasks | Moving targets | Switch | Signal Select | All states | Tokens |
+|---|---:|---:|---:|---:|---:|---:|
+| Adaptive | 15/15 | 3/3 | 0/3 | 1/3 | 19/24 | 134,983 |
+| Assisted | 13/15 | 0/3 | 0/3 | 0/3 | 13/24 | 134,240 |
+| Minimal | 0/15 | 0/3 | 0/3 | 0/3 | 0/24 | 503,504 |
+
+**Transfer remains unproven.** Luna reused a transfer strategy on a switch and moved a protected cube twice. The [failure review](verification-31.md#limits-of-transfer) separates semantic selection from physical execution. All 24 minimal trials hit the local token guard. On reBot that happened before the first action, limiting what we can infer about direct control.
+
+| Replanned with both cubes held | Moved the protected cube | Failed to operate a switch |
+|---|---|---|
+| ![The arms update their destinations](evidence/31n/recovery.gif) | ![The wrong hand picks a protected cube](evidence/31n/protected.gif) | ![The gripper fails to actuate the stove](evidence/31n/switch.gif) |
+
 ## Development of adaptive control
 
 Episodes 57–72 used 159,965 tokens. These trials tested separate revisions, so their results cannot be combined into a qualifying streak. [Adaptive trials and clips](verification-adaptive.md) include successful corrections and the early transport failure. The [paid ledger](evidence/paid-episodes.csv) covers the attempted episodes, including stops before the first motion.
@@ -23,6 +39,7 @@ Episodes 57–72 used 159,965 tokens. These trials tested separate revisions, so
 | 207–228 | [Held revisions and restricted approach](verification-31.md#another-scene-with-the-same-demand) | 20/22 | — | 67,289 | Primary 15/15, recovery 3/3 and target control 1/1. Exposed stove 0/1, second wine layout 1/2. The latter repeated a primary demand. |
 | 229–250 | [Reach and support](verification-31.md#revising-an-unreachable-assignment) | 20/22 | — | 67,536 | Primary 15/15, recovery 1/2 and target control 1/1. Exposed second Wine 3/3 and stove 0/1. |
 | 251–266 | [Rejected comparison request](verification-31.md#incomplete-qualification-after-a-rejected-request) | 14/16 | — | 42,634 | Primary 14/15. HTTP 400 in Cream Cheese invalidated the gate. The stove regression stopped before contact. |
+| 267–341 | [Frozen comparison and controls](verification-31.md#frozen-results-on-938f809) | 34/75 | — | 802,607 | Adaptive 19/24, assisted 13/24 and minimal 0/24. Target-only control 1/1, exposed placement 1/2. Both transfer streaks failed. |
 
 ## Earlier assisted evaluations
 

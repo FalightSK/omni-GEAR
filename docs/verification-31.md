@@ -2,6 +2,8 @@
 
 This evaluation asks whether the model can select a goal, the controller can act on current measurements and the system can change course without seeing the evaluator's answer. A fixed command recording provides a control. All results refer to simulation.
 
+**Latest matched evaluation** · [Results](#frozen-results-on-938f809) · [Every state](evidence/31n/results.md) · [Costs and timing](#cost-and-timing) · [Transfer failures](#limits-of-transfer) · [Replay coverage](#reproducibility-of-the-75-trials)
+
 ## What counts
 
 | Trial | Main difference | Evidence needed |
@@ -317,3 +319,99 @@ With the two recorded replies and a scripted final choice, the third Cream Chees
 A circular marking on the plate looked like a rim. The requested pinch needs a physical inner wall. An unobstructed depth patch that has already failed that condition can be removed from the rim-grasp choices before comparing the proposed landing. The patch is still available as a landmark or destination. A stale, occluded, conflicting or incomplete depth reading cannot rule out the grasp. Changing the view invalidates the exclusion.
 
 The [new regression](evidence/31m/rim-review.json) repeats the first three model decisions from 31M. The initial destination was a narrow edge. The next proposal corrected the destination but kept the dish. The earlier measurement blocked that proposal without moving the robot or consuming a depth query. A scripted revision chose the deep bowl. The hand withdrew for a fresh view on turn 4 and closed on turn 5. LIBERO accepted the placement in 29 actions and 22 depth queries. This is a development case.
+
+
+## Frozen results on 938f809
+
+The final three-policy evaluation used GPT-6 Luna with a single observation window, no demonstrations and fresh simulator resets. Every task used states 0, 1 and 2. The five primary streaks and all three recovery episodes passed. Neither transfer task met the three-in-a-row requirement. Each qualifying streak stopped at its first failure, then a separate comparison batch collected the remaining states with the same frozen policy. The [state table](evidence/31n/results.md) links all outcomes and failed attempts.
+
+## Matched Luna comparison
+
+The [frozen protocol](evidence/31n/protocol.json) records the policy revision, states, simulator settings and limits. The [complete comparison](evidence/31n/comparison.json) includes all attempts on eight tasks and all three states. The target-only control, earlier revisions and exposed regression trials do not enter the 72-episode table.
+
+| Task | Adaptive | Assisted | Minimal |
+|---|---:|---:|---:|
+| Bowl to plate | 3/3 | 3/3 | 0/3 |
+| Cream cheese to basket | 3/3 | 3/3 | 0/3 |
+| Wine to rack | 3/3 | 3/3 | 0/3 |
+| Box on Box | 3/3 | 1/3 | 0/3 |
+| Color sorting | 3/3 | 3/3 | 0/3 |
+| Shifted pads | 3/3 | 0/3 | 0/3 |
+| Turn on the stove | 0/3 | 0/3 | 0/3 |
+| Signal Select | 1/3 | 0/3 | 0/3 |
+| **Total** | **19/24** | **13/24** | **0/24** |
+
+### Cost and timing
+
+| Policy | Total tokens | Tokens per attempt | Tokens per success | Calls per attempt | Actions per attempt | Elapsed s | Model ms per call | Simulator ms per action |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Adaptive | 134,983 | 5,624.3 | 7,104.4 | 2.71 | 34.04 | 43.31 | 1,751.8 | 981.3 |
+| Assisted | 134,240 | 5,593.3 | 10,326.2 | 2.29 | 28.00 | 29.13 | 1,710.9 | 812.2 |
+| Minimal | 503,504 | 20,979.3 | undefined | 5.67 | 0.96 | 16.08 | 1,908.9 | 1,637.8 |
+
+Tokens per success include the cost of failures. An empty success set has no defined cost per success. Timing values are averages of per-episode means. Concurrent simulator and API workloads affect timing. The model timers cover all 24 attempts for each policy. Simulator timing was available on 24 adaptive, 22 assisted, 12 minimal attempts.
+
+| Successful pairs only | States passed by both | Adaptive tokens per state | Baseline tokens per state |
+|---|---:|---:|---:|
+| Adaptive and assisted | 13 | 2,641.8 | 2,798.8 |
+| Adaptive and minimal | 0 | undefined | undefined |
+
+All initial camera images matched within the preregistered limit. The largest mean absolute pixel difference was 0.00765228 on an 8-bit scale, against a 0.05 threshold. All camera hashes agreed exactly across the three policies for 7 of 24 states. Initial arm poses, scene identities and configured limits matched on every state.
+
+The adaptive policy used **73.2% fewer reported tokens per attempted episode than minimal** under these limits. This result includes every failure. All 24 minimal attempts hit the local token guard. On LIBERO, minimal managed 23 actions across 12 trials. On T701, it completed one request but no command or depth query per trial. For example, the four-camera input reserved 73,757 tokens. The first response used 3,054. The following observation and retained context required a reserve above the remaining 71,946. These reserves protect the hard cap and differ substantially from billed usage. This comparison cannot estimate how often direct control would succeed with a different image budget.
+
+Adaptive spent 743 more tokens overall than assisted, achieved six more successes and used 31.2% fewer tokens per success. On the 13 states both policies passed, adaptive used 5.6% fewer tokens. The five failed adaptive states used 86,215 tokens in total. The three switch attempts alone cost 69,973. Cost estimates cover reported tokens only. Provider pricing, rendering time and hardware are separate considerations.
+
+### Primary tasks and recovery
+
+| Capability | Actions in state order | Calls | Tokens | Physical evidence |
+|---|---|---:|---:|---|
+| [Bowl pickup and placement](evidence/31n/gate31n_a_bowl/bench_summary.json) | 21, 21, 23 | 6 | 7,911 | Release confirmed in all three. Support persistence remained uncertain. |
+| [Cream cheese to basket](evidence/31n/gate31n_a_cheese/bench_summary.json) | 35, 35, 35 | 7 | 10,494 | The revised comparison completed. All three opened, with too little later evidence to confirm persistence. |
+| [Wine to rack](evidence/31n/gate31n_a_wine/bench_summary.json) | 37, 36, 37 | 7 | 10,480 | Native success happened during transport, while still holding the bottle in every case. |
+| [Two-arm sorting](evidence/31n/gate31n_a_sort/bench_summary.json) | 37, 37, 36 | 3 | 4,140 | Both hands released and the controller confirmed persistent support. |
+| [Box on Box](evidence/31n/gate31n_a_box/bench_summary.json) | 45, 47, 46 | 3 | 3,957 | Both hands released. The independent evaluator confirmed stable stacks in order. Local persistence remained uncertain. |
+| [Moving pads](evidence/31n/gate31n_a_drift/bench_summary.json) | 37, 35, 37 | 6 | 10,314 | Both hands kept their loads through replanning. Each trial used the full 24 depth queries. |
+
+The primary set used **36,982 tokens, 26 model requests and 528 actions**. The robot issued release commands in 12 of the 15 successful episodes. Simulator success can precede release or a second measurement of support. Each 3/3 is a short consistency check on three layouts.
+
+| Purple base, state 0 | Orange base, state 2 | Moving pads, state 2 |
+|---|---|---|
+| ![The right hand moves purple first](evidence/31n/base.gif) | ![The left hand moves orange first](evidence/31n/box.gif) | ![The arms redirect after the supports move](evidence/31n/recovery.gif) |
+
+In the [order control](evidence/31n/order-control.json), the starting arm poses and geometry matched. Reversing the instruction changed the first closure at action 5 from robot0 to robot1. Moving only the target in state 4 changed the landing with the same instruction and first hand. State 4 passed in 45 actions and used 1,319 tokens. That additional check stays outside the comparison.
+
+The [disturbance](evidence/31n/gate31n_a_drift/audit.json) shifted one or both destinations by 4 cm during native steps 241–320. In all three trials the driver detected the change before transport and returned the loaded hands to Luna for a placement decision. Luna specified new destinations on the fresh image. Both hands then released with persistent support. The [earlier fixed-command control](evidence/31b/controls.json) passed 3/3 stationary layouts and failed all three shifted versions.
+
+### Limits of transfer
+
+| Turn on the stove, state 0 | Signal Select, state 0 | Signal Select, state 1 |
+|---|---|---|
+| ![Failed switch operation](evidence/31n/switch.gif) | ![The robot lifts the protected cube](evidence/31n/protected.gif) | ![The selected cube is allowed to move](evidence/31n/select.gif) |
+
+**Turn on the stove** was the reserved LIBERO task `libero_goal/7`. It requires operating an articulated fixture. On [state 0](evidence/31n/gate31n_a_hold/choices.json), Luna requested direct control but returned to transfer planning. It considered a package and then proposed the same region as both source and destination. No switch change was established. The run stopped after 28 actions and nine requests. The [other states](evidence/31n/completion31n_a_hold/bench_summary.json) also failed after 32 and 33 actions. A grasp or placement cannot verify actuation. The next capability needs a measured contact direction, incremental motion and a visible change in the fixture.
+
+**Signal Select** was a [preregistered challenge](evidence/31/signal-reservation.json) authored for T701-HT. The installed simulator lacked an independent unused benchmark. The round marker identifies the color to protect. The other cube must be moved onto its matching square. States 0 and 1 change the cue without moving the cubes. State 2 exchanges the sides. The right hand acted every time. The required sides were left, right and left.
+
+| State | Outcome | First prohibited contact or displacement | Largest protected motion | Settled steps on success |
+|---|---|---:|---:|---:|
+| [0](evidence/31n/gate31n_a_signal/audit.json) | Fail | 174 | 69.386 mm | — |
+| [1](evidence/31n/completion31n_a_signal/audit.json) | Pass | None | 0.0047 mm | 48 |
+| [2](evidence/31n/completion31n_a_signal/audit.json) | Fail | 194 | 139.978 mm | — |
+
+In both failures the robot touched the protected cube. The final stop reasons came later. The [scripted control](evidence/31n/selection-control.json) supplied only the correct visual choice. It passed all three layouts in 33, 31 and 33 actions with the other hand idle on every action. The protected cube moved at most 0.0047 mm, with zero robot contact, and the selected cube rested for 30, 48 and 32 steps. This isolates a selection failure on the tested layouts. The existing prompt described every overhead patch as a fixed support even though one was a cue. This is a plausible source of error. A scripted choice does not establish language understanding.
+
+### Separate regression on the exposed stove scene
+
+| Corrected source, state 0 | Wrong destination, state 1 |
+|---|---|
+| ![Bowl reaches the stove after a new survey](evidence/31n/stove.gif) | ![The bowl is carried toward the wrong structure](evidence/31n/transport.gif) |
+
+The [earlier placement task](evidence/31n/regression31n_a_stove/bench_summary.json), `libero_goal/1`, asks for a bowl on the stove. It differs from operating the switch. State 0 passed in 29 actions after rejecting the plate and remeasuring the source. State 1 lifted the bowl but targeted a high structure and stopped in transit after 22 actions. State 2 was skipped under the streak rule. The two trials cost 28,561 tokens and are excluded from the matched comparison.
+
+
+### Reproducibility of the 75 trials
+
+The [decision replay](evidence/31n/reproduction.json) reproduced all 75 outcomes and all 1,608 actions using 268 recorded replies. It includes 72 matched attempts, the target control and two exposed placement trials. The original campaign and these offline replays use separate simulator instances. The latter have no model cost.
+
+Strict sensor replay matched **62 of 63 eligible recordings**. All 27 adaptive trials matched. One [assisted inspection](evidence/31n/gate31n_b_box/replay.json) differed on the initial renders by at most 0.005373 mean intensity units per camera. Its five depth probes, zero actions and failed outcome agreed. The other 12 recordings had no command or completed depth query. They remain marked unavailable. A [separate comparison](evidence/31n/initial-views.json) verified the initial poses and all 48 first camera images against the offline runs, with maximum mean absolute error 0.00687408. That comparison cannot verify a trajectory.

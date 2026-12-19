@@ -1,0 +1,327 @@
+{
+  "revision": "938f8092bd7569943f28fa48919c938b82a92f31",
+  "scope": "Scripted selections on the exposed layouts. No model calls.",
+  "records": [
+    {
+      "state": 0,
+      "script": [
+        {
+          "op": "pick",
+          "arm": "robot1",
+          "region": "E"
+        },
+        {
+          "op": "place",
+          "arm": "robot1",
+          "region": "B"
+        }
+      ],
+      "actions": 33,
+      "command_sha256": "8b648b4f54dc0cbd3eee92a8d2b66e1eac77d7f98ea797dfddd7b8dea1511842",
+      "effects": {
+        "closure": {
+          "state": "uncertain",
+          "age": 20,
+          "consecutive": 3,
+          "ratio": 0.566076
+        },
+        "lift": {
+          "state": "confirmed",
+          "age": 13,
+          "consecutive": 1,
+          "lift_m": 0.0736,
+          "surface_lift_m": 0.0799,
+          "wrist_match": true,
+          "closure": 0.566076,
+          "close_actions": 3
+        },
+        "grip": {
+          "state": "confirmed",
+          "age": 4,
+          "consecutive": 10,
+          "ratio": 0.566069,
+          "wrist_visible": true
+        },
+        "destination": {
+          "state": "confirmed",
+          "age": 11,
+          "consecutive": 3,
+          "shift_widths": 0.0
+        },
+        "release": {
+          "state": "confirmed",
+          "age": 3,
+          "consecutive": 1,
+          "ratio": 0.072653
+        },
+        "support": {
+          "state": "confirmed",
+          "age": 2,
+          "consecutive": 2,
+          "observed": [
+            0.276798,
+            0.102876,
+            0.041704
+          ],
+          "expected_z": 0.0429
+        },
+        "persistence": {
+          "state": "confirmed",
+          "age": 2,
+          "consecutive": 1
+        }
+      },
+      "evaluator": {
+        "success": true,
+        "scene": {
+          "cube_right_pos": [
+            0.2527,
+            -0.2246,
+            0.0198
+          ],
+          "cube_left_pos": [
+            0.2736,
+            0.0988,
+            0.0228
+          ],
+          "selective": {
+            "cue_side": "right",
+            "required_side": "left",
+            "protected": {
+              "max_displacement_m": 4.7e-06,
+              "robot_contact": false,
+              "first_violation_step": null
+            }
+          },
+          "target_right": [
+            0.225,
+            -0.105,
+            0.003
+          ],
+          "target_left": [
+            0.27,
+            0.105,
+            0.003
+          ],
+          "cubes_lifted": 1,
+          "supported_steps": 30,
+          "required_steps": 30
+        }
+      }
+    },
+    {
+      "state": 1,
+      "script": [
+        {
+          "op": "pick",
+          "arm": "robot0",
+          "region": "D"
+        },
+        {
+          "op": "place",
+          "arm": "robot0",
+          "region": "A"
+        }
+      ],
+      "actions": 31,
+      "command_sha256": "d25107346fd83dc58f8037b80c23651f54ba3b0aee762b7cafebc8875c14dffc",
+      "effects": {
+        "closure": {
+          "state": "uncertain",
+          "age": 20,
+          "consecutive": 3,
+          "ratio": 0.566603
+        },
+        "lift": {
+          "state": "confirmed",
+          "age": 15,
+          "consecutive": 1,
+          "lift_m": 0.0689,
+          "surface_lift_m": 0.0711,
+          "wrist_match": true,
+          "closure": 0.566603,
+          "close_actions": 3
+        },
+        "grip": {
+          "state": "confirmed",
+          "age": 4,
+          "consecutive": 12,
+          "ratio": 0.56619,
+          "wrist_visible": true
+        },
+        "destination": {
+          "state": "confirmed",
+          "age": 12,
+          "consecutive": 4,
+          "shift_widths": 0.0
+        },
+        "release": {
+          "state": "confirmed",
+          "age": 3,
+          "consecutive": 1,
+          "ratio": 0.076247
+        },
+        "support": {
+          "state": "confirmed",
+          "age": 2,
+          "consecutive": 2,
+          "observed": [
+            0.226571,
+            -0.104529,
+            0.042853
+          ],
+          "expected_z": 0.0429
+        },
+        "persistence": {
+          "state": "confirmed",
+          "age": 2,
+          "consecutive": 1
+        }
+      },
+      "evaluator": {
+        "success": true,
+        "scene": {
+          "cube_right_pos": [
+            0.208,
+            -0.1051,
+            0.0228
+          ],
+          "cube_left_pos": [
+            0.2408,
+            0.2103,
+            0.0198
+          ],
+          "selective": {
+            "cue_side": "left",
+            "required_side": "right",
+            "protected": {
+              "max_displacement_m": 4.7e-06,
+              "robot_contact": false,
+              "first_violation_step": null
+            }
+          },
+          "target_right": [
+            0.225,
+            -0.105,
+            0.003
+          ],
+          "target_left": [
+            0.27,
+            0.105,
+            0.003
+          ],
+          "cubes_lifted": 1,
+          "supported_steps": 48,
+          "required_steps": 30
+        }
+      }
+    },
+    {
+      "state": 2,
+      "script": [
+        {
+          "op": "pick",
+          "arm": "robot1",
+          "region": "E"
+        },
+        {
+          "op": "place",
+          "arm": "robot1",
+          "region": "A"
+        }
+      ],
+      "actions": 33,
+      "command_sha256": "61f3636441ed4d29a7038922e267cf82c597b78f0e9f09c56ff4482072ec637d",
+      "effects": {
+        "closure": {
+          "state": "uncertain",
+          "age": 22,
+          "consecutive": 3,
+          "ratio": 0.566063
+        },
+        "lift": {
+          "state": "confirmed",
+          "age": 17,
+          "consecutive": 1,
+          "lift_m": 0.0682,
+          "surface_lift_m": 0.0705,
+          "wrist_match": true,
+          "closure": 0.566063,
+          "close_actions": 3
+        },
+        "grip": {
+          "state": "confirmed",
+          "age": 3,
+          "consecutive": 15,
+          "ratio": 0.566929,
+          "wrist_visible": true
+        },
+        "destination": {
+          "state": "confirmed",
+          "age": 14,
+          "consecutive": 4,
+          "shift_widths": 0.0
+        },
+        "release": {
+          "state": "confirmed",
+          "age": 2,
+          "consecutive": 1,
+          "ratio": 0.079568
+        },
+        "support": {
+          "state": "confirmed",
+          "age": 1,
+          "consecutive": 2,
+          "observed": [
+            0.25895,
+            0.106239,
+            0.042793
+          ],
+          "expected_z": 0.0429
+        },
+        "persistence": {
+          "state": "confirmed",
+          "age": 1,
+          "consecutive": 1
+        }
+      },
+      "evaluator": {
+        "success": true,
+        "scene": {
+          "cube_right_pos": [
+            0.2578,
+            -0.2189,
+            0.0198
+          ],
+          "cube_left_pos": [
+            0.2517,
+            0.1069,
+            0.0228
+          ],
+          "selective": {
+            "cue_side": "right",
+            "required_side": "left",
+            "protected": {
+              "max_displacement_m": 4.7e-06,
+              "robot_contact": false,
+              "first_violation_step": null
+            }
+          },
+          "target_right": [
+            0.225,
+            -0.105,
+            0.003
+          ],
+          "target_left": [
+            0.27,
+            0.105,
+            0.003
+          ],
+          "cubes_lifted": 1,
+          "supported_steps": 32,
+          "required_steps": 30
+        }
+      }
+    }
+  ]
+}

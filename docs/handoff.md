@@ -4,8 +4,11 @@ Start with the [progress tracker](plan.md#progress-tracker) and [campaign report
 
 ## Adaptive evaluation
 
+- The [matched run](verification-31.md#matched-luna-comparison) uses `938f809`. The [state table](evidence/31n/results.md) contains all 72 matched attempts. Adaptive passed 19/24, assisted 13/24 and minimal 0/24. Primary consistency and moving-target recovery passed. Both transfer tasks failed their qualifying streaks. All 75 decision replays agreed, including three extra controls. See the [limits of strict replay](verification-31.md#reproducibility-of-the-75-trials).
+- Retire `libero_goal/7` and `t701_signal_select` from future unseen counts. The [scripted isolation test](evidence/31n/selection-control.json) shows that the transfer skill can move the correct cube safely on these layouts. Luna picked the right-hand cube every time, touching the protected cube in states 0 and 2.
+
 - [Steps 25–30](verification-adaptive.md) moved the model's decisions to observed scene changes and manipulation boundaries. The model chooses objects, order, grasp type, support and recovery. The driver measures the path and verifies individual actions. Use `--policy adaptive` to select it. The default remains unchanged.
-- [Step 31D](verification-31.md#first-complete-primary-and-recovery-runs) passed all 15 primary trials, all three shifted targets and the target-only control. The first reserved LIBERO task stopped on the initial grasp check. Retire that ID, `libero_goal/4`, from all later unseen counts. The [nine scripted regressions](verification-31.md#elevated-and-recessed-supports) used reviewed visual selections and cannot replace live evidence.
+- The first three reserved LIBERO tasks became [cabinet](verification-31.md#elevated-and-recessed-supports), [stove](verification-31.md#missing-source-in-a-held-out-scene) and [bottle](verification-31.md#another-scene-with-the-same-demand) regressions. Keep `libero_goal/4`, `libero_goal/1` and `libero_goal/9` out of future unseen counts. The bottle scene repeated the same manipulation as Wine to Rack.
 - The [reservation file](evidence/31/reservation.json) fixes the order of LIBERO candidates. A task becomes exposed once inspected. [Signal Select](evidence/31/signal-reservation.json) was authored here because the installed T701-HT simulator did not include an independent unused task.
 
 ## Earlier baselines
@@ -26,7 +29,7 @@ The [first stacking replay](evidence/23/replay.json) matched all 45 motions. Sta
 
 ## Next experiments
 
-1. Check the matched three-policy results before making a cost claim. A lower estimated reserve does not establish lower usage.
+1. Separate instruction-dependent choices from physical failures. Test protected-object selection on exposed layouts. For articulated fixtures, first demonstrate guarded contact and observation of a state change offline.
 2. Use a separate evaluation of post-release stability for wine. The current LIBERO success data cannot answer that question.
 3. Reserve a new scene and task before looking at images for any further generalization claim. The color pairs in sorting switched sides together. A same-side heuristic could also pass.
 

@@ -1,0 +1,128 @@
+{
+  "revision": "938f8092bd7569943f28fa48919c938b82a92f31",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_object/1",
+      "state": 0,
+      "actions_sha256": "5ce9cd9c205a6cb05a09ac6d89bdd625bbaa3ec49929453b4d3a550bc97d587e",
+      "verified_images": 144,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "prepare_transfer",
+              "arguments": "{\"grasp\":\"top\",\"inspect_thin\":true,\"inclined\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 624,
+            "completion_tokens": 29,
+            "total_tokens": 653
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "transfer",
+              "arguments": "{\"source\":\"G\",\"cue\":\"Small blue rectangular carton with a blue circular logo; this is the cream-cheese package beside the other groceries.\",\"alternative\":\"I\",\"contrast\":\"I is a taller orange-and-red box, while G is the short blue carton.\",\"destination\":\"F\",\"support_cue\":\"Open woven basket with a light liner and a clearly visible rim; F is its overhead match.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1848,
+            "completion_tokens": 91,
+            "total_tokens": 1939
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_object/1",
+      "state": 1,
+      "actions_sha256": "a4e4f0695c6c77986b722c4cdaaa22daadf51356dc5edc4727a3e9062a16b233",
+      "verified_images": 144,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "prepare_transfer",
+              "arguments": "{\"grasp\":\"top\",\"inclined\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 624,
+            "completion_tokens": 23,
+            "total_tokens": 647
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "transfer",
+              "arguments": "{\"source\":\"F\",\"cue\":\"Small blue-and-white rectangular package with a blue oval marking on top; closest rival H is the small orange/yellow carton, not marked with the blue oval.\",\"alternative\":\"H\",\"contrast\":\"H is a taller orange-red/yellow rectangular carton, unlike F’s pale blue box.\",\"destination\":\"E\",\"support_cue\":\"The basket at E has a visibly open rim and deep interior.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1841,
+            "completion_tokens": 96,
+            "total_tokens": 1937
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_object/1",
+      "state": 2,
+      "actions_sha256": "09c5b5b81021febfcbc6f9bf0e7e86ac48baa425b516ec9ac7444d8c3771330e",
+      "verified_images": 144,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "prepare_transfer",
+              "arguments": "{\"grasp\":\"top\",\"inspect_thin\":true,\"inclined\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 624,
+            "completion_tokens": 29,
+            "total_tokens": 653
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "transfer",
+              "arguments": "{\"source\":\"F\",\"destination\":\"E\",\"cue\":\"The small, flat cream-cheese packet with a pale blue oval label; closest rival H is a taller orange-and-red carton with dense printing.\",\"alternative\":\"H\",\"contrast\":\"H is a narrow upright orange-red carton, unlike the short blue-labeled packet.\",\"support_cue\":\"E is the open wicker basket with a visible raised rim.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1845,
+            "completion_tokens": 91,
+            "total_tokens": 1936
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -401,6 +401,33 @@ def test_t701_one_pair_leaves_other_hand_idle(monkeypatch, tmp_path, arm, choice
     assert last["effects"][arm]["persistence"]["state"] == "confirmed"
 
 
+@pytest.mark.parametrize("state,arm,choice", [
+    (0, "robot1", "only E to B"), (1, "robot0", "only D to A"), (2, "robot1", "only E to A"),
+])
+def test_t701_signal_select_with_scripted_selection(monkeypatch, tmp_path, state, arm, choice):
+    """Isolate physical execution after the live cue-selection failure on exposed layouts."""
+    from driver.receipts import commands
+
+    def script(i, messages, tools):
+        assert i == 0
+        return "manipulate", {"frame": _frame(messages), "plan": choice}
+
+    out = tmp_path / "select"
+    run, events, native = run_offline(monkeypatch, out, "t701", "t701_signal_select", state, script, turns=1)
+    assert native["success"] and run["native_success"], events[-2:]
+    scene = native["scene_gt"]
+    assert scene["cubes_lifted"] == 1 and scene["supported_steps"] >= scene["required_steps"]
+    protected = scene["selective"]["protected"]
+    assert protected["first_violation_step"] is None and not protected["robot_contact"]
+    assert protected["max_displacement_m"] <= 0.005
+    idle = "robot1" if arm == "robot0" else "robot0"
+    actions, _ = commands(out)
+    assert 0 < len(actions) <= 40 and all(act[idle] == {} for act in actions)
+    last = next(e for e in reversed(events) if e["type"] == "adaptive_event")
+    for effect in ("lift", "release", "persistence"):
+        assert last["effects"][arm][effect]["state"] == "confirmed"
+
+
 @pytest.mark.parametrize("state", [0, 1, 2])
 def test_libero_comparison_keeps_room_for_a_decision(tmp_path, monkeypatch, state):
     """Exercise the Step 31C stop, including the front and wrist close-ups."""

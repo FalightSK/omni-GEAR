@@ -1,0 +1,86 @@
+{
+  "revision": "938f8092bd7569943f28fa48919c938b82a92f31",
+  "records": [
+    {
+      "env": "t701",
+      "task": "t701_signal_select",
+      "state": 0,
+      "actions_sha256": "80653bef4e4cc46a9b31f66366883c003ac16bc7da863b87a7f62f75d3342494",
+      "verified_images": 156,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "coordinated_transfer_incomplete",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "coordinated_transfer",
+              "arguments": "{\"arrangement\":\"separate\",\"moves\":[{\"arm\":\"robot0\",\"source\":\"D\",\"destination\":\"A\"},{\"arm\":\"robot1\",\"source\":\"E\",\"destination\":\"B\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1348,
+            "completion_tokens": 51,
+            "total_tokens": 1399
+          }
+        }
+      ]
+    },
+    {
+      "env": "t701",
+      "task": "t701_signal_select",
+      "state": 1,
+      "actions_sha256": "80653bef4e4cc46a9b31f66366883c003ac16bc7da863b87a7f62f75d3342494",
+      "verified_images": 156,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "coordinated_transfer_incomplete",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "coordinated_transfer",
+              "arguments": "{\"arrangement\":\"separate\",\"moves\":[{\"arm\":\"robot0\",\"source\":\"D\",\"destination\":\"A\"},{\"arm\":\"robot1\",\"source\":\"E\",\"destination\":\"B\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1348,
+            "completion_tokens": 51,
+            "total_tokens": 1399
+          }
+        }
+      ]
+    },
+    {
+      "env": "t701",
+      "task": "t701_signal_select",
+      "state": 2,
+      "actions_sha256": "beeb849aaea12d79fb4f61e347e4152ac8c08d658ed36612dcf409fcfefd61fb",
+      "verified_images": 156,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "coordinated_transfer_incomplete",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "coordinated_transfer",
+              "arguments": "{\"arrangement\":\"separate\",\"moves\":[{\"arm\":\"robot0\",\"source\":\"D\",\"destination\":\"B\"},{\"arm\":\"robot1\",\"source\":\"E\",\"destination\":\"A\"}]}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1348,
+            "completion_tokens": 51,
+            "total_tokens": 1399
+          }
+        }
+      ]
+    }
+  ]
+}

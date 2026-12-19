@@ -1,0 +1,440 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "t701_signal_select",
+  "reference": null,
+  "policy": "assisted",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "depth_images": false,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 3,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 38.0,
+  "mean_tokens": 1399.0,
+  "mean_vlm_ms": 1599.06,
+  "mean_sim_ms": 20.55,
+  "total_wall_seconds": 48.2,
+  "stop_reasons": {
+    "coordinated_transfer_incomplete": 3
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "t701_signal_select",
+      "dir": "outputs/gate31n_b_signal/leg_01",
+      "success": false,
+      "stop_reason": "coordinated_transfer_incomplete",
+      "model_actions": 38,
+      "native_steps": 760,
+      "wall_seconds": 16.364,
+      "total_tokens": 1399,
+      "mean_vlm_ms": 1521.42,
+      "mean_sim_ms": 18.73,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 8,
+      "requests": 1,
+      "prompt_sha256": "e590af2357566c46704f91e3c9bc7c847ffe5e38286a42eceb4bbe115b0d093d",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "birdview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot1_eye_in_hand",
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 1,
+            "step": 0,
+            "source": null,
+            "destination": null,
+            "cue": null,
+            "alternative": null,
+            "support_cue": null,
+            "contrast": null,
+            "uncertain": null,
+            "candidates": {},
+            "visibility": {},
+            "context_letters": [],
+            "moves": [
+              {
+                "arm": "robot0",
+                "source": "D",
+                "destination": "A"
+              },
+              {
+                "arm": "robot1",
+                "source": "E",
+                "destination": "B"
+              }
+            ],
+            "arrangement": "separate",
+            "lift": {
+              "robot0": {
+                "lift_m": 0.0875,
+                "surface_lift_m": 0.094,
+                "wrist_match": true,
+                "closure": 0.566919,
+                "close_actions": 3
+              },
+              "robot1": {
+                "lift_m": 0.0748,
+                "surface_lift_m": 0.0815,
+                "wrist_match": true,
+                "closure": 0.566079,
+                "close_actions": 3
+              }
+            },
+            "stage": "placement unconfirmed"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "4a9281305ae249a0255cf9039cac8599c70c92d04bb8dcbfa83dac8d7f98d495",
+            "schemas_sha256": "dac6eb5ab4990199e5f5daa84d6efa8b7c2ecca8e878ecef59364afe7e8ca551",
+            "tools": [
+              "observe",
+              "finish",
+              "coordinated_transfer"
+            ],
+            "views": [
+              "agentview",
+              "birdview",
+              "robot0_eye_in_hand",
+              "robot1_eye_in_hand"
+            ],
+            "reserve": 24133,
+            "turn": 1,
+            "total_tokens": 1399
+          }
+        ],
+        "tokens_through_request": 1399,
+        "tokens_after_request": 0,
+        "actions_before_request": 0,
+        "actions_from_request": 38,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "align": 2,
+        "descend": 9,
+        "close": 3,
+        "lift": 7,
+        "transport": 4,
+        "lower": 8,
+        "release": 1,
+        "settle": 4
+      },
+      "phase_turns": {
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "transfer": 1399
+      }
+    },
+    {
+      "leg": 2,
+      "init_state_index": 1,
+      "task": "t701_signal_select",
+      "dir": "outputs/gate31n_b_signal/leg_02",
+      "success": false,
+      "stop_reason": "coordinated_transfer_incomplete",
+      "model_actions": 38,
+      "native_steps": 760,
+      "wall_seconds": 15.96,
+      "total_tokens": 1399,
+      "mean_vlm_ms": 2018.28,
+      "mean_sim_ms": 22.17,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 8,
+      "requests": 1,
+      "prompt_sha256": "e590af2357566c46704f91e3c9bc7c847ffe5e38286a42eceb4bbe115b0d093d",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "birdview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot1_eye_in_hand",
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 1,
+            "step": 0,
+            "source": null,
+            "destination": null,
+            "cue": null,
+            "alternative": null,
+            "support_cue": null,
+            "contrast": null,
+            "uncertain": null,
+            "candidates": {},
+            "visibility": {},
+            "context_letters": [],
+            "moves": [
+              {
+                "arm": "robot0",
+                "source": "D",
+                "destination": "A"
+              },
+              {
+                "arm": "robot1",
+                "source": "E",
+                "destination": "B"
+              }
+            ],
+            "arrangement": "separate",
+            "lift": {
+              "robot0": {
+                "lift_m": 0.0875,
+                "surface_lift_m": 0.094,
+                "wrist_match": true,
+                "closure": 0.566919,
+                "close_actions": 3
+              },
+              "robot1": {
+                "lift_m": 0.0748,
+                "surface_lift_m": 0.0815,
+                "wrist_match": true,
+                "closure": 0.566079,
+                "close_actions": 3
+              }
+            },
+            "stage": "placement unconfirmed"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "4a9281305ae249a0255cf9039cac8599c70c92d04bb8dcbfa83dac8d7f98d495",
+            "schemas_sha256": "dac6eb5ab4990199e5f5daa84d6efa8b7c2ecca8e878ecef59364afe7e8ca551",
+            "tools": [
+              "observe",
+              "finish",
+              "coordinated_transfer"
+            ],
+            "views": [
+              "agentview",
+              "birdview",
+              "robot0_eye_in_hand",
+              "robot1_eye_in_hand"
+            ],
+            "reserve": 24133,
+            "turn": 1,
+            "total_tokens": 1399
+          }
+        ],
+        "tokens_through_request": 1399,
+        "tokens_after_request": 0,
+        "actions_before_request": 0,
+        "actions_from_request": 38,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "align": 2,
+        "descend": 9,
+        "close": 3,
+        "lift": 7,
+        "transport": 4,
+        "lower": 8,
+        "release": 1,
+        "settle": 4
+      },
+      "phase_turns": {
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "transfer": 1399
+      }
+    },
+    {
+      "leg": 3,
+      "init_state_index": 2,
+      "task": "t701_signal_select",
+      "dir": "outputs/gate31n_b_signal/leg_03",
+      "success": false,
+      "stop_reason": "coordinated_transfer_incomplete",
+      "model_actions": 38,
+      "native_steps": 760,
+      "wall_seconds": 15.862,
+      "total_tokens": 1399,
+      "mean_vlm_ms": 1257.49,
+      "mean_sim_ms": 20.76,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 8,
+      "requests": 1,
+      "prompt_sha256": "e590af2357566c46704f91e3c9bc7c847ffe5e38286a42eceb4bbe115b0d093d",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "birdview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot1_eye_in_hand",
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 1,
+            "step": 0,
+            "source": null,
+            "destination": null,
+            "cue": null,
+            "alternative": null,
+            "support_cue": null,
+            "contrast": null,
+            "uncertain": null,
+            "candidates": {},
+            "visibility": {},
+            "context_letters": [],
+            "moves": [
+              {
+                "arm": "robot0",
+                "source": "D",
+                "destination": "B"
+              },
+              {
+                "arm": "robot1",
+                "source": "E",
+                "destination": "A"
+              }
+            ],
+            "arrangement": "separate",
+            "lift": {
+              "robot0": {
+                "lift_m": 0.0788,
+                "surface_lift_m": 0.0845,
+                "wrist_match": true,
+                "closure": 0.56689,
+                "close_actions": 3
+              },
+              "robot1": {
+                "lift_m": 0.0819,
+                "surface_lift_m": 0.0881,
+                "wrist_match": true,
+                "closure": 0.566086,
+                "close_actions": 3
+              }
+            },
+            "stage": "placement unconfirmed"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "4a9281305ae249a0255cf9039cac8599c70c92d04bb8dcbfa83dac8d7f98d495",
+            "schemas_sha256": "dac6eb5ab4990199e5f5daa84d6efa8b7c2ecca8e878ecef59364afe7e8ca551",
+            "tools": [
+              "observe",
+              "finish",
+              "coordinated_transfer"
+            ],
+            "views": [
+              "agentview",
+              "birdview",
+              "robot0_eye_in_hand",
+              "robot1_eye_in_hand"
+            ],
+            "reserve": 24133,
+            "turn": 1,
+            "total_tokens": 1399
+          }
+        ],
+        "tokens_through_request": 1399,
+        "tokens_after_request": 0,
+        "actions_before_request": 0,
+        "actions_from_request": 38,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "align": 2,
+        "descend": 9,
+        "close": 3,
+        "lift": 6,
+        "transport": 5,
+        "lower": 8,
+        "release": 1,
+        "settle": 4
+      },
+      "phase_turns": {
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "transfer": 1399
+      }
+    }
+  ],
+  "phase_actions": {
+    "align": 6,
+    "descend": 27,
+    "close": 9,
+    "lift": 20,
+    "transport": 13,
+    "lower": 24,
+    "release": 3,
+    "settle": 12
+  },
+  "phase_turns": {
+    "transfer": 3
+  },
+  "phase_tokens": {
+    "transfer": 4197
+  },
+  "vary_states": true,
+  "states_complete": true
+}

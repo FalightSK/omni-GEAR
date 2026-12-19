@@ -6,13 +6,29 @@ The model identifies objects in camera views. With `--policy adaptive`, it also 
 
 | Bowl to plate | Cream cheese to basket | Wine to rack |
 |---|---|---|
-| ![Bowl placement](docs/evidence/19i/bowl.gif) | ![Cream cheese placement](docs/evidence/19i/cheese.gif) | ![Wine rack contact](docs/evidence/19i/wine.gif) |
+| ![Bowl placement](docs/evidence/31n/bowl.gif) | ![Cream cheese placement](docs/evidence/31n/cheese.gif) | ![Wine rack contact](docs/evidence/31n/wine.gif) |
 
-All three clips come from GPT-6 Luna on revision `40086a8`. The wine episode ended before release. The [fourth clip and state-by-state report](docs/verification-19i.md) show the previously unseen milk task.
+These recordings show GPT-6 Luna on frozen revision `938f809`. The wine episode ended while the gripper still held the bottle. The [state table](docs/evidence/31n/results.md) separates native success, release and stable support.
 
 ## Verification status | 19 December 2026
 
-The [adaptive evaluation](docs/verification-31.md) checks five manipulation tasks, physical recovery and transfer on a single frozen policy. Revision `4b18406` passed all 15 primary episodes and all three moving-target trials. It stopped before grasping on the first reserved LIBERO task. The [cabinet regression](docs/verification-31.md#elevated-and-recessed-supports) now uses that scene for development. The table below covers earlier assisted runs. Every live trial used the simulator's native verdict and no demonstrations.
+**Adaptive passed 15/15 primary episodes and 3/3 moving-target recoveries.** Both transfer tests fell short. The robot turned on the stove in 0/3 cases and chose the permitted cube in 1/3 Signal Select scenes. Generalization to new manipulation skills remains open.
+
+| Same 24 starting states | Native successes | Tokens per attempt | Tokens per success |
+|---|---:|---:|---:|
+| Adaptive | 19/24 | 5,624 | 7,104 |
+| Assisted | 13/24 | 5,593 | 10,326 |
+| Minimal | 0/24 | 20,979 | Undefined |
+
+The [matched comparison](docs/verification-31.md#matched-luna-comparison) includes every failure and uses the same GPT-6 Luna model, episode limits and initial poses. Minimal hit the token guard in all 24 trials, including 12 before motion. Adaptive spent 0.55% more tokens overall than assisted and completed six more episodes. All results are from simulation.
+
+| Two-arm sorting | Corrected placement after a shift | Failure on a protected cube |
+|---|---|---|
+| ![Luna sorts both cubes](docs/evidence/31n/sort.gif) | ![The controller pauses to revise the destinations](docs/evidence/31n/recovery.gif) | ![The robot moves a cube it should leave alone](docs/evidence/31n/protected.gif) |
+
+### Earlier assisted baselines
+
+The following runs used separate revisions. They remain useful for comparing behavior over time.
 
 | Evaluation | Result | Reported tokens | What the recordings show |
 |---|---:|---:|---|
@@ -29,9 +45,9 @@ The three LIBERO samples use separate table, floor and kitchen scenes. Milk was 
 
 | Place purple first | Place orange first |
 |---|---|
-| ![Luna moves purple first and stacks orange on top](docs/evidence/31c/purple-base.gif) | ![Luna moves orange first and stacks purple on top](docs/evidence/31c/orange-base.gif) |
+| ![Luna moves purple first and stacks orange on top](docs/evidence/31n/base.gif) | ![Luna moves orange first and stacks purple on top](docs/evidence/31n/box.gif) |
 
-These two [adaptive runs](docs/verification-31.md#first-live-freeze) start with the same arrangement. The instruction changes which box must be the base. Luna chose the order in a single call per episode.
+These two [adaptive runs](docs/verification-31.md#primary-tasks-and-recovery) start with the same arrangement. The instruction changes which box must be the base. Luna chose the order in a single call per episode.
 
 The robot must move the requested base to the green square, release it and measure its new position before moving the second box. The [controlled comparisons](docs/verification-23.md#controlled-comparisons) independently swap the colors, goal and order. The [coverage table](docs/testing.md#capability-coverage) explains which tasks test distinct abilities.
 

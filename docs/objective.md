@@ -4,6 +4,8 @@ On 18 December 2026, the [four-task LIBERO gate](verification-19i.md) passed thr
 
 On 19 December, [Box on Box](verification-23.md) introduced a sequential task in which the first object becomes the support for the second. The first Luna gate stopped after one success and a token stop before motion. The [coverage table](testing.md#capability-coverage) distinguishes five primary abilities. Position swaps, new box dimensions and additional seeds measure consistency within an ability.
 
+The [matched evaluation](verification-31.md#matched-luna-comparison) on `938f809` established 15/15 primary successes and 3/3 moving-target recoveries with adaptive control. Selecting a permitted object from a visual cue and actuating an articulated switch remain open transfer problems. Keep the [individual trials](evidence/31n/results.md) distinct from subsequent development on these exposed tasks.
+
 ## Goal statement
 
 Build a clean-room, model-agnostic harness for zero-shot and few-shot closed-loop robot manipulation with MCP as the robot interface. Measure whether the model can choose a strategy, revise it from physical observations and transfer it to new tasks. The [active goals](plan.md#acceptance-criteria) include consistency, recovery, cost and reproducibility.

@@ -1,0 +1,142 @@
+{
+  "revision": "938f8092bd7569943f28fa48919c938b82a92f31",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_90/27",
+      "state": 0,
+      "actions_sha256": "915270def06a29049a1fc1c3eb8134afc8dbd882688fd4542e7a85c9c729fef8",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_incline\",\"pick\":\"side\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 817,
+            "completion_tokens": 31,
+            "total_tokens": 848
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"cue\":\"The upright dark green bottle with a small tan cork is just right of the bowl and left of the metal drawer; birdview G is its small round cork.\",\"alternative\":\"E\",\"contrast\":\"E is the pale mechanical robot arm/hand rather than the small tan cork of the bottle.\",\"under_source\":\"light wood tabletop\",\"place\":\"on_incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1825,
+            "completion_tokens": 98,
+            "total_tokens": 1923
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"cue\":\"The narrow upright dark green wine bottle with a tan cork stands between the bowl and metal drawer; its cork appears as the small round black-and-tan mark at G overhead.\",\"alternative\":\"I\",\"contrast\":\"I is the broad shallow mottled gray bowl, not a narrow bottle with a cork.\",\"under_source\":\"wood tabletop\",\"place\":\"on_incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2079,
+            "completion_tokens": 99,
+            "total_tokens": 2178
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_90/27",
+      "state": 1,
+      "actions_sha256": "6382f047c574d469963f6725465c32a238594102df4d210253c3119d2aeb4f62",
+      "verified_images": 148,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_incline\",\"pick\":\"side\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 817,
+            "completion_tokens": 31,
+            "total_tokens": 848
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"cue\":\"Small dark green upright wine bottle with a tan cork top, standing just above the round bowl\",\"alternative\":\"I\",\"contrast\":\"The alternative I is the broad gray round bowl or dish with no narrow neck or cork top\",\"under_source\":\"Light-colored countertop\",\"place\":\"on_incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1825,
+            "completion_tokens": 85,
+            "total_tokens": 1910
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_90/27",
+      "state": 2,
+      "actions_sha256": "458566d4103035a5563e9d7ec82981487accb49d4fbf513c7f24e1c7200ab474",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_incline\",\"pick\":\"side\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 817,
+            "completion_tokens": 31,
+            "total_tokens": 848
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"cue\":\"G is the lone tall dark green bottle with a small orange cork, centered in front of the robot; the front view shows its bottle neck and body.\",\"alternative\":\"I\",\"contrast\":\"I is the round gray perforated bowl, much wider and shallow rather than tall and bottle-shaped.\",\"under_source\":\"the light-colored kitchen countertop\",\"place\":\"on_incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1825,
+            "completion_tokens": 100,
+            "total_tokens": 1925
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -31,8 +31,19 @@ def test_frozen_recordings_have_one_decision_replay_per_attempt(index):
             assert result["task"] == audit["identity"]["task"] == leg["task"]
             assert result["state"] == trial["state"] == audit["identity"]["init_state_index"]
             assert strict["recording"] == leg["dir"]
-            assert strict["recorded_success"] == trial["success"] == audit["evaluator"]["success"]
-            assert strict["recorded_actions"] == len(audit["commands"]) == leg["model_actions"]
+            assert leg["success"] == trial["success"] == audit["evaluator"]["success"]
+            assert len(audit["commands"]) == leg["model_actions"]
+            if "error" in strict:
+                # A rejected request may leave no physical command or depth probe to replay.
+                # Keep the failed replay visible and verify the separate decision evidence.
+                assert strict == {"recording": leg["dir"], "matched": False,
+                                  "error": "empty or incomplete sensor recording"}
+                assert leg["depth_reads"] == leg["native_steps"] == leg["model_actions"] == 0
+                assert not trial["success"] and trial["verified_images"] and audit["initial_cameras"]
+                assert result["matched"] and result["actions"] == 0
+            else:
+                assert strict["recorded_success"] == trial["success"]
+                assert strict["recorded_actions"] == leg["model_actions"]
             assert digest(audit["commands"]) == trial["actions_sha256"]
             assert sum(t["usage"]["total_tokens"] for t in trial["turns"]) == leg["total_tokens"]
             if result["matched"]:
@@ -110,6 +121,72 @@ def test_held_goal_revisions_follow_measured_shifts_before_transport(path):
             effects = audit["last_effects"][arm]
             assert effects["release"]["state"] == effects["persistence"]["state"] == "confirmed"
             assert effects["support"]["consecutive"] >= 2
+
+
+def test_stationary_replays_preserve_original_views_without_claiming_motion():
+    root = EVIDENCE / "31n"
+    checked = read(root / "initial-views.json")
+    protocol = read(root / "protocol.json")
+    assert checked["revision"] == protocol["revision"]
+    by_name = {item["recording"]: item for item in checked["records"]}
+    assert len(by_name) == len(checked["records"]) == 12
+    for file in root.glob("*/replay.json"):
+        for replay, audit in zip(read(file), read(file.parent / "audit.json"), strict=True):
+            if "error" not in replay:
+                continue
+            row = by_name.pop(replay["recording"])
+            assert not replay["matched"] and not audit["commands"]
+            assert row["state"] == audit["identity"]["init_state_index"]
+            assert row["pose"] == audit["initial_pose_sha256"]
+            cameras = audit["initial_cameras"]
+            assert row["mae"].keys() == cameras.keys() == row["offline_cameras"].keys()
+            for key, error in row["mae"].items():
+                assert 0 <= error <= protocol["max_initial_mae"]
+                if cameras[key] == row["offline_cameras"][key]:
+                    assert error == 0
+    assert not by_name
+
+
+def test_signal_selection_outcomes_include_protected_contacts():
+    root = EVIDENCE / "31n"
+    controls = read(root / "selection-control.json")["records"]
+    assert [c["state"] for c in controls] == [0, 1, 2]
+    trials = []
+    for batch in ("gate31n_a_signal", "completion31n_a_signal"):
+        folder = root / batch
+        choices = read(folder / "choices.json")["records"]
+        for trial, audit in zip(choices, read(folder / "audit.json"), strict=True):
+            scene = audit["evaluator"]["scene"]
+            rule = scene["selective"]
+            protected = rule["protected"]
+            call, = trial["turns"][0]["tool_calls"]
+            plan = next(e for e in audit["events"] if e["type"] == "program")
+            pick, place = plan["steps"]
+            assert call["name"] == "manipulate"
+            assert json.loads(call["arguments"])["plan"] == f"only {pick['region']} to {place['region']}"
+            first = next(k for cmd in audit["commands"] for k, v in cmd.items() if v.get("gripper") == 1)
+            assert first == pick["arm"] == place["arm"]
+            side = {"robot0": "right", "robot1": "left"}[first]
+            assert rule["cue_side"] != rule["required_side"]
+            if protected["first_violation_step"] is not None:
+                assert protected["robot_contact"] and protected["max_displacement_m"] > 0.005
+                assert side == rule["cue_side"] and not trial["success"]
+            else:
+                assert not protected["robot_contact"] and protected["max_displacement_m"] <= 0.005
+                assert side == rule["required_side"] and trial["success"]
+                assert scene["supported_steps"] >= scene["required_steps"] > 0
+            control = controls[trial["state"]]
+            assert control["evaluator"]["success"] and control["actions"] <= 40
+            assert control["effects"]["persistence"]["state"] == "confirmed"
+            expected = "robot0" if rule["required_side"] == "right" else "robot1"
+            assert {s["arm"] for s in control["script"]} == {expected}
+            isolated = control["evaluator"]["scene"]
+            assert isolated["supported_steps"] >= isolated["required_steps"]
+            assert isolated["selective"]["required_side"] == rule["required_side"]
+            assert isolated["selective"]["protected"]["first_violation_step"] is None
+            trials.append((trial["state"], rule["required_side"], side, trial["success"]))
+    assert trials == [(0, "left", "right", False), (1, "right", "right", True),
+                      (2, "left", "right", False)]
 
 
 def test_published_cost_tables_include_all_matching_failures():

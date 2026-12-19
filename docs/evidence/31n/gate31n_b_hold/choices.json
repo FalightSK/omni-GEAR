@@ -1,0 +1,198 @@
+{
+  "revision": "938f8092bd7569943f28fa48919c938b82a92f31",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_goal/7",
+      "state": 0,
+      "actions_sha256": "6a7b3068f2be4150ba1b7aae81dadee79f0aa8427a60cc8016eded5932be8c24",
+      "verified_images": 20,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "token_budget_exhausted",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "prepare_transfer",
+              "arguments": "{\"grasp\":\"manual\",\"inclined\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 618,
+            "completion_tokens": 23,
+            "total_tokens": 641
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "transfer",
+              "arguments": "{\"source\":\"C\",\"destination\":\"C\",\"cue\":\"black circular burner control knob on stove, at the right side of cooktop; rotate/activate knob\",\"uncertain\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5066,
+            "completion_tokens": 48,
+            "total_tokens": 5114
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5175,
+            "completion_tokens": 12,
+            "total_tokens": 5187
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "transfer",
+              "arguments": "{\"source\":\"C\",\"cue\":\"black upright stove control knob just above/right of cooktop\",\"destination\":\"C\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5459,
+            "completion_tokens": 34,
+            "total_tokens": 5493
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "survey",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5554,
+            "completion_tokens": 13,
+            "total_tokens": 5567
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_goal/7",
+      "state": 1,
+      "actions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "verified_images": 4,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "unresolved_occlusion",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "prepare_transfer",
+              "arguments": "{\"grasp\":\"manual\",\"inclined\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 616,
+            "completion_tokens": 23,
+            "total_tokens": 639
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "transfer",
+              "arguments": "{\"source\":\"C\",\"cue\":\"small blue rectangular box beside burner and metal bowl\",\"destination\":\"B\",\"inclined\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5065,
+            "completion_tokens": 37,
+            "total_tokens": 5102
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_goal/7",
+      "state": 2,
+      "actions_sha256": "50d63844c1877d485983c8b14070d850020c45598799179f5057b3b6221db742",
+      "verified_images": 20,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "token_budget_exhausted",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "prepare_transfer",
+              "arguments": "{\"grasp\":\"manual\",\"inclined\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 618,
+            "completion_tokens": 23,
+            "total_tokens": 641
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5067,
+            "completion_tokens": 12,
+            "total_tokens": 5079
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "survey",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5351,
+            "completion_tokens": 13,
+            "total_tokens": 5364
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "transfer",
+              "arguments": "{\"source\":\"D\",\"cue\":\"black stove burner assembly, circular burner on a square light base\",\"alternative\":\"G\",\"contrast\":\"G is a separate round metal bowl, not the stove\",\"destination\":\"K\",\"inclined\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 6454,
+            "completion_tokens": 58,
+            "total_tokens": 6512
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 266 episodes and 2,792,216 tokens. A request error invalidated the third Cream Cheese trial. Both transfer cases remain sealed. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 341 episodes and 3,594,823 tokens. The current allowance accounts for 1,569,948 reported tokens. [31N](verification-31.md#frozen-results-on-938f809) passed primary consistency and recovery. Transfer remains open. All four LIBERO reservations used through `libero_goal/7` and the authored Signal Select challenge are exposed. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -123,6 +123,8 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.25** | Let the model revise a rejected assignment on the current view | [offline passed](verification-31.md#keeping-the-remaining-choices-visible) | Ruff clean, 575 fast, 16 T701 and 2 LIBERO checks. A same-view correction and a return from direct inspection both passed state 1 in 35 actions. No movement before revision. |
 | **31.26** | Check recovery readiness and harden the comparison request | [invalid primary batch](verification-31.md#incomplete-qualification-after-a-rejected-request) | 14/15 primary including an HTTP 400, stove 0/1. Both replay checks matched 15/16, with all 500 commands reproduced. The revised request passed 579 fast checks, Ruff, 3 LIBERO and 2 T701 checks. |
 | **31.27** | Verify rim grasps before comparing the landing | [offline passed](verification-31.md#checking-the-grasp-before-the-destination) | Ruff clean, 593 fast, 8 LIBERO and 2 T701 checks. The plate was rejected before movement using existing depth. Scripted correction passed in 29 actions with 22 depth reads. |
+| **31.28** | Freeze 938f809, rerun the five tasks, recover and open both transfer cases | [transfer failed](verification-31.md#frozen-results-on-938f809) | 15/15 primary, 3/3 recovery and 1/1 changed target. Both first transfer attempts failed. Including separate completion states, switch 0/3 and Signal Select 1/3. Exposed bowl to stove 1/2. |
+| **31.29** | Compare three policies on all 24 states and isolate the selection problem | [matched comparison](verification-31.md#matched-luna-comparison) | Luna adaptive 19/24, assisted 13/24, minimal 0/24. 75/75 decision replays, 62/63 eligible strict replays, 12 initial-view checks. Ruff clean, 598 fast checks. Scripted Signal Select 3/3 and both single-arm controls passed. |
 
 ## Persistent goal
 

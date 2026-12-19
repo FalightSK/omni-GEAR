@@ -1,0 +1,928 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_object/1",
+  "reference": null,
+  "policy": "minimal",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "depth_images": true,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 3,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 2.3,
+  "mean_tokens": 39289.7,
+  "mean_vlm_ms": 1504.0,
+  "mean_sim_ms": 919.82,
+  "total_wall_seconds": 63.3,
+  "stop_reasons": {
+    "token_budget_exhausted": 3
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "libero_object/1",
+      "dir": "outputs/gate31n_m_cheese/leg_01",
+      "success": false,
+      "stop_reason": "token_budget_exhausted",
+      "model_actions": 1,
+      "native_steps": 10,
+      "wall_seconds": 17.179,
+      "total_tokens": 39567,
+      "mean_vlm_ms": 1361.0,
+      "mean_sim_ms": 945.25,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 4,
+      "requests": 10,
+      "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [],
+        "requests": [
+          {
+            "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 27135,
+            "turn": 1,
+            "total_tokens": 2138
+          },
+          {
+            "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 29863,
+            "turn": 2,
+            "total_tokens": 2908
+          },
+          {
+            "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 31821,
+            "turn": 3,
+            "total_tokens": 3222
+          },
+          {
+            "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 32605,
+            "turn": 4,
+            "total_tokens": 3390
+          },
+          {
+            "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 33389,
+            "turn": 5,
+            "total_tokens": 3558
+          },
+          {
+            "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 34882,
+            "turn": 6,
+            "total_tokens": 4035
+          },
+          {
+            "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 36491,
+            "turn": 7,
+            "total_tokens": 4563
+          },
+          {
+            "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 37681,
+            "turn": 8,
+            "total_tokens": 4928
+          },
+          {
+            "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 38857,
+            "turn": 9,
+            "total_tokens": 5287
+          },
+          {
+            "prompt_sha256": "6b1fb0a94c6c1987fc6e9e84965a3d8ba7e1df9b107ec3eb0efad0f955068203",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 39798,
+            "turn": 10,
+            "total_tokens": 5538
+          }
+        ],
+        "tokens_through_request": 39567,
+        "tokens_after_request": 0,
+        "actions_before_request": 1,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "direct": 1
+      },
+      "phase_turns": {
+        "other": 1,
+        "observe": 2,
+        "localize": 6,
+        "direct": 1
+      },
+      "phase_tokens": {
+        "other": 2138,
+        "observe": 8446,
+        "localize": 23696,
+        "direct": 5287
+      }
+    },
+    {
+      "leg": 2,
+      "init_state_index": 1,
+      "task": "libero_object/1",
+      "dir": "outputs/gate31n_m_cheese/leg_02",
+      "success": false,
+      "stop_reason": "token_budget_exhausted",
+      "model_actions": 4,
+      "native_steps": 40,
+      "wall_seconds": 23.082,
+      "total_tokens": 39244,
+      "mean_vlm_ms": 1473.56,
+      "mean_sim_ms": 923.82,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 3,
+      "requests": 11,
+      "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [],
+        "requests": [
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 27138,
+            "turn": 1,
+            "total_tokens": 2133
+          },
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 29096,
+            "turn": 2,
+            "total_tokens": 2445
+          },
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 30594,
+            "turn": 3,
+            "total_tokens": 2922
+          },
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 31866,
+            "turn": 4,
+            "total_tokens": 3285
+          },
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 32529,
+            "turn": 5,
+            "total_tokens": 3416
+          },
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 33313,
+            "turn": 6,
+            "total_tokens": 3616
+          },
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 34580,
+            "turn": 7,
+            "total_tokens": 3977
+          },
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 35241,
+            "turn": 8,
+            "total_tokens": 4108
+          },
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 35311,
+            "turn": 9,
+            "total_tokens": 4002
+          },
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 36813,
+            "turn": 10,
+            "total_tokens": 4477
+          },
+          {
+            "prompt_sha256": "e95868a40a5fa06b64513141f8e4dbef4ba335051dfb0d5a37f31e6673df4714",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 38079,
+            "turn": 11,
+            "total_tokens": 4863
+          }
+        ],
+        "tokens_through_request": 39244,
+        "tokens_after_request": 0,
+        "actions_before_request": 4,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "direct": 4
+      },
+      "phase_turns": {
+        "observe": 3,
+        "localize": 4,
+        "direct": 4
+      },
+      "phase_tokens": {
+        "observe": 9395,
+        "localize": 13971,
+        "direct": 15878
+      }
+    },
+    {
+      "leg": 3,
+      "init_state_index": 2,
+      "task": "libero_object/1",
+      "dir": "outputs/gate31n_m_cheese/leg_03",
+      "success": false,
+      "stop_reason": "token_budget_exhausted",
+      "model_actions": 2,
+      "native_steps": 20,
+      "wall_seconds": 23.079,
+      "total_tokens": 39058,
+      "mean_vlm_ms": 1677.44,
+      "mean_sim_ms": 890.38,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 4,
+      "requests": 11,
+      "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [],
+        "requests": [
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 27143,
+            "turn": 1,
+            "total_tokens": 2134
+          },
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 29102,
+            "turn": 2,
+            "total_tokens": 2446
+          },
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 29886,
+            "turn": 3,
+            "total_tokens": 2614
+          },
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 31392,
+            "turn": 4,
+            "total_tokens": 3092
+          },
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 32230,
+            "turn": 5,
+            "total_tokens": 3283
+          },
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 33188,
+            "turn": 6,
+            "total_tokens": 3534
+          },
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 34168,
+            "turn": 7,
+            "total_tokens": 3777
+          },
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 35064,
+            "turn": 8,
+            "total_tokens": 4030
+          },
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 36562,
+            "turn": 9,
+            "total_tokens": 4505
+          },
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 37517,
+            "turn": 10,
+            "total_tokens": 4756
+          },
+          {
+            "prompt_sha256": "7e0327a10f0f117c618d7be788577a76220403a5389a9956a38474aa1d6c8f37",
+            "schemas_sha256": "479c03a5d1a1ce0fc9baccf076195b52131ff488d90679a6466edfd29b2b7011",
+            "tools": [
+              "observe",
+              "act",
+              "status",
+              "read_depth",
+              "get_briefing",
+              "finish"
+            ],
+            "views": [
+              "birdview",
+              "agentview",
+              "robot0_eye_in_hand",
+              "robot0_eye_in_hand_depth",
+              "birdview"
+            ],
+            "reserve": 38180,
+            "turn": 11,
+            "total_tokens": 4887
+          }
+        ],
+        "tokens_through_request": 39058,
+        "tokens_after_request": 0,
+        "actions_before_request": 2,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "direct": 2
+      },
+      "phase_turns": {
+        "observe": 3,
+        "localize": 5,
+        "direct": 3
+      },
+      "phase_tokens": {
+        "observe": 10424,
+        "localize": 17754,
+        "direct": 10880
+      }
+    }
+  ],
+  "phase_actions": {
+    "direct": 7
+  },
+  "phase_turns": {
+    "other": 1,
+    "observe": 8,
+    "localize": 15,
+    "direct": 8
+  },
+  "phase_tokens": {
+    "other": 2138,
+    "observe": 28265,
+    "localize": 55421,
+    "direct": 32045
+  },
+  "vary_states": true,
+  "states_complete": true
+}

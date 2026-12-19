@@ -2,7 +2,9 @@
 
 ## Current verification checkpoint
 
-[Step 19I](verification-19i.md) covers twelve consecutive Luna successes on one LIBERO policy and a separate SOL success. [Step 20](verification-20.md) covers three autonomous Luna sorting runs on the simulated reBot T701-HT. Only live model decisions with native simulator results count toward a streak. The [campaign report](rollout-report.md) preserves the earlier attempts.
+The [adaptive evaluation](verification-31.md) tests five primary tasks, three recovery episodes and two transfer cases. The [matched comparison](#matched-comparisons) uses the same 24 task and state combinations for each of three driver policies. Only live model decisions with native simulator results count toward a streak. [Step 19I](verification-19i.md) and [Step 20](verification-20.md) cover earlier assisted runs in LIBERO and T701-HT. See the [campaign report](rollout-report.md) for all attempts.
+
+The [31N state table](evidence/31n/results.md) reports 19/24 adaptive, 13/24 assisted and 0/24 minimal. Run `pytest tests/unit/test_adaptive_evidence.py -q` for receipt consistency. In the T701 simulator, `pytest tests/sim/test_adaptive_control.py -k "signal_select or one_pair" -q` tests scripted selection with the idle hand, contact and settling checks. The [first-frame audit](evidence/31n/initial-views.json) covers the 12 recordings without a completed action or depth query. They have no strict trajectory result.
 
 Use conda for every tier. See [checkout verification](environment-setup.md#verify-a-checkout-in-wsl2) for the two simulator environments. A clean checkout can run the offline checks without API credentials, local transcripts or previous recordings.
 
@@ -398,6 +400,8 @@ The elevated and recessed support checks use exposed scenes. They supply visual 
 The adaptive cache holds up to 24 distinct depth windows for one sensor snapshot. Hits spend no further depth reads and provide no new evidence of movement. The next action or simulation step expires the cache. A rise during grip settlement permits one more vertical measurement within the bounded lift. Only confirmed motion can authorize transport. A later grip change interrupts transport again.
 
 The [unreachable assignment regression](evidence/31l/repair-review.json) starts with a recorded incorrect decision. One variant requests a new pairing immediately. The other enters direct control and calls `observe` before resuming. Both must stay still until a replacement is proposed, then detect the moving destination and place the held loads within the same depth budget. Run `test_t701_repair_unreachable_assignment` in the T701 simulator environment.
+
+Two single-arm regressions replay a failed decision before providing a scripted replacement. The [comparison test](verification-31.md#isolating-the-comparison) validates the images, role sequence and token reserve after a reinspection request. An exhausted offline reply fixture returns HTTP 409. It cannot reproduce a provider-side rejection. The [landing test](evidence/31m/rim-review.json) checks that measured depth rules out an unsupported rim grasp without spending a query on a new destination.
 
 The decision replay command consumes the recorded provider replies and usage, with the transport replaced by an offline iterator. Use the controller revision recorded in `choices.json` and a new output path. For Step 27, use `676d16e`, which adds the replay utility to the original controller. A policy revision may deliberately reject a previously offered tool. The recorded command hash, native result, consumed replies and driver stop reason must all match for exact reproduction. The separate `pai replay` check verifies the original action trajectory against the simulator.
 

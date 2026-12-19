@@ -1,0 +1,492 @@
+{
+  "revision": "938f8092bd7569943f28fa48919c938b82a92f31",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_object/1",
+      "state": 0,
+      "actions_sha256": "8da91ecdd90a8b4537052a8a79d4e353e6b973123a063ffb719d24259402e34d",
+      "verified_images": 8,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "token_budget_exhausted",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "get_briefing",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2123,
+            "completion_tokens": 15,
+            "total_tokens": 2138
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2896,
+            "completion_tokens": 12,
+            "total_tokens": 2908
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":255,\"y0\":328,\"x1\":291,\"y1\":365}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3182,
+            "completion_tokens": 40,
+            "total_tokens": 3222
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":258,\"y0\":331,\"x1\":290,\"y1\":363}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3350,
+            "completion_tokens": 40,
+            "total_tokens": 3390
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":260,\"y0\":333,\"x1\":290,\"y1\":363}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3518,
+            "completion_tokens": 40,
+            "total_tokens": 3558
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":183,\"y0\":288,\"x1\":211,\"y1\":320}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3995,
+            "completion_tokens": 40,
+            "total_tokens": 4035
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":201,\"y0\":185,\"x1\":228,\"y1\":216}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4523,
+            "completion_tokens": 40,
+            "total_tokens": 4563
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":271,\"y0\":190,\"x1\":300,\"y1\":221}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4888,
+            "completion_tokens": 40,
+            "total_tokens": 4928
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.03,0.03,-0.05]}}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5253,
+            "completion_tokens": 34,
+            "total_tokens": 5287
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 5526,
+            "completion_tokens": 12,
+            "total_tokens": 5538
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_object/1",
+      "state": 1,
+      "actions_sha256": "801664e38617c8cbd2e4bbb704de4b621903d6e183da05821b9f8a6ec87ce9f7",
+      "verified_images": 20,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "token_budget_exhausted",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2121,
+            "completion_tokens": 12,
+            "total_tokens": 2133
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":184,\"y0\":296,\"x1\":208,\"y1\":321}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2405,
+            "completion_tokens": 40,
+            "total_tokens": 2445
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.05,-0.05,-0.05],\"gripper\":0.0}}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2882,
+            "completion_tokens": 40,
+            "total_tokens": 2922
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3273,
+            "completion_tokens": 12,
+            "total_tokens": 3285
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":180,\"y0\":294,\"x1\":208,\"y1\":322}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3376,
+            "completion_tokens": 40,
+            "total_tokens": 3416
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.05,-0.02,-0.05],\"gripper\":0}}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3578,
+            "completion_tokens": 38,
+            "total_tokens": 3616
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3965,
+            "completion_tokens": 12,
+            "total_tokens": 3977
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":180,\"y0\":297,\"x1\":210,\"y1\":331}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4068,
+            "completion_tokens": 40,
+            "total_tokens": 4108
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":185,\"y0\":302,\"x1\":209,\"y1\":326}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3962,
+            "completion_tokens": 40,
+            "total_tokens": 4002
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.05,-0.01,-0.05],\"gripper\":0}}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4439,
+            "completion_tokens": 38,
+            "total_tokens": 4477
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.05,0, -0.05],\"gripper\":0}}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4826,
+            "completion_tokens": 37,
+            "total_tokens": 4863
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_object/1",
+      "state": 2,
+      "actions_sha256": "58f75193aaf86ef732558ebc2b66a28493c36d33429753ee967eb5f6969405ef",
+      "verified_images": 12,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "token_budget_exhausted",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2122,
+            "completion_tokens": 12,
+            "total_tokens": 2134
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":198,\"y0\":182,\"x1\":229,\"y1\":216}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2406,
+            "completion_tokens": 40,
+            "total_tokens": 2446
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":203,\"y0\":187,\"x1\":227,\"y1\":211}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2574,
+            "completion_tokens": 40,
+            "total_tokens": 2614
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[-0.018,-0.081,-0.149],\"gripper\":0.486}}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3051,
+            "completion_tokens": 41,
+            "total_tokens": 3092
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[-0.018,-0.05,-0.05],\"gripper\":0.486}}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3242,
+            "completion_tokens": 41,
+            "total_tokens": 3283
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3522,
+            "completion_tokens": 12,
+            "total_tokens": 3534
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":190,\"y0\":287,\"x1\":210,\"y1\":311}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3737,
+            "completion_tokens": 40,
+            "total_tokens": 3777
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":185,\"y0\":293,\"x1\":205,\"y1\":313}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3990,
+            "completion_tokens": 40,
+            "total_tokens": 4030
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.02,-0.005,-0.05],\"gripper\":0}}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4467,
+            "completion_tokens": 38,
+            "total_tokens": 4505
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4744,
+            "completion_tokens": 12,
+            "total_tokens": 4756
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":182,\"y0\":287,\"x1\":209,\"y1\":314}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4847,
+            "completion_tokens": 40,
+            "total_tokens": 4887
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "revision": "938f8092bd7569943f28fa48919c938b82a92f31",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_goal/1",
+      "state": 0,
+      "actions_sha256": "17fe87c3216b08e1bbcfec1432422a05ed8763607441d7b4e33b609ed5353173",
+      "verified_images": 120,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 815,
+            "completion_tokens": 32,
+            "total_tokens": 847
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"J\",\"destination\":\"C\",\"cue\":\"open silver patterned bowl with mottled interior beside the blue rectangular item\",\"alternative\":\"D\",\"contrast\":\"D is a flatter gray-speckled disc without the bowl's raised curved sides\",\"under_source\":\"wood tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1787,
+            "completion_tokens": 71,
+            "total_tokens": 1858
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"J\",\"destination\":\"D\",\"cue\":\"the small mottled open metal bowl in front of the dark green bottle\",\"alternative\":\"F\",\"contrast\":\"F is a broad white plate with a red rim and concentric border, unlike the bowl's silver textured center and raised sides\",\"under_source\":\"wood tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2023,
+            "completion_tokens": 81,
+            "total_tokens": 2104
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":3,\"source\":\"F\",\"destination\":\"D\",\"cue\":\"the small open silver mottled bowl with a dark, textured interior near the bottle\",\"alternative\":\"H\",\"contrast\":\"H is the larger flat white plate with red concentric rim markings, not the bowl with raised silver sides\",\"under_source\":\"wood tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2195,
+            "completion_tokens": 79,
+            "total_tokens": 2274
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_goal/1",
+      "state": 1,
+      "actions_sha256": "c08f0a2f71187ac76574b25733d60878e37e8fd318551ecd8d801da7dc01e21d",
+      "verified_images": 92,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 815,
+            "completion_tokens": 32,
+            "total_tokens": 847
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"source\":\"F\",\"destination\":\"G\",\"cue\":\"the small round mottled metal bowl with a raised rim, in front of the blue rectangular item and above the red-rimmed plate; it is not the flat plate with concentric rings\",\"contrast\":\"the closest similar alternative is H, the flat red-striped plate: it has a broad flat face and red concentric rim stripes, unlike this bowl's deep mottled metal interior and raised wall\",\"under_source\":\"bare wooden countertop\",\"alternative\":\"H\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1850,
+            "completion_tokens": 119,
+            "total_tokens": 1969
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "take_control",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2559,
+            "completion_tokens": 13,
+            "total_tokens": 2572
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3943,
+            "completion_tokens": 12,
+            "total_tokens": 3955
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "position",
+              "arguments": "{\"frame\":3,\"arm\":\"robot0\",\"offset\":[0.0,-0.03,0.0],\"max_actions\":1}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 4661,
+            "completion_tokens": 40,
+            "total_tokens": 4701
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"birdview\",\"region\":{\"x0\":253,\"y0\":180,\"x1\":284,\"y1\":211}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3695,
+            "completion_tokens": 40,
+            "total_tokens": 3735
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "finish",
+              "arguments": "{\"reason\":\"Cannot safely transport the bowl: the current grip/carry state is uncertain, intended stove path is occluded, and the short displacement probe found no clear reachable route.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 3651,
+            "completion_tokens": 48,
+            "total_tokens": 3699
+          }
+        }
+      ]
+    }
+  ]
+}
