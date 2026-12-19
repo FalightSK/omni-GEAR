@@ -638,31 +638,39 @@ def test_libero_restricted_side_entry(tmp_path, monkeypatch, state):
     assert any(e.get("effect") == "lift" and e.get("state") == "confirmed" for e in events)
 
 
-def test_libero_narrow_landing_detail(tmp_path, monkeypatch):
+@pytest.mark.parametrize("wrong_source", [False, True])
+def test_libero_narrow_landing_detail(tmp_path, monkeypatch, wrong_source):
     """A narrow co-height detail cannot silently replace a broad level landing."""
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2] / "docs/evidence/31j/regression31j_a_stove"
     first = json.loads((root / "choices.json").read_bytes())["records"][0]["turns"]
+    wrong = root.parents[1] / "31m/regression31m_a_stove/choices.json"
+    prior = json.loads(wrong.read_bytes())["records"][0]["turns"] if wrong_source else first
+    revision = 3 if wrong_source else 2
 
     def script(i, messages, tools):
-        if i < 2:
-            call, = first[i]["tool_calls"]
-            return call["name"], call["arguments"]
         if i == 2:
             assert "Narrow edge" in messages[0]["content"]
-        previous = first[1 if i == 2 else 2]["tool_calls"][0]
+        if i < revision:
+            call, = prior[i]["tool_calls"]
+            return call["name"], call["arguments"]
+        if i == revision and wrong_source:
+            assert "No graspable inner wall at F" in str(messages)
+            assert "two small raised patches" not in str(messages)
+        previous = first[1 if i == revision else 2]["tool_calls"][0]
         return "manipulate", {**json.loads(previous["arguments"]), "frame": _frame(messages),
                               "destination": "D"}
 
     run, events, native = run_offline(monkeypatch, tmp_path / "landing", "libero",
-                                      "libero_goal/1", 0, script, turns=4)
+                                      "libero_goal/1", 0, script, turns=revision + 2)
     assert run["native_success"] and native["success"], events[-2:]
-    assert not any(e["type"] in {"act_result", "depth_result"} and e["turn"] == 2 for e in events)
+    assert not any(e["type"] in {"act_result", "depth_result"} and 2 <= e["turn"] <= revision
+                   for e in events)
     assert sum(not e["cached"] for e in events if e["type"] == "depth_result") <= 24
     match, = [e for e in events if e["type"] == "location_recheck"]
     assert match["matches"] == {"source": "F", "destination": "D"}
-    assert match["turn"] == 3
+    assert match["turn"] == revision + 1
     assert all(e["turn"] > match["turn"] for e in events if e["type"] == "act_result"
                and e["phase"] in {"close", "lift", "transport"})
 

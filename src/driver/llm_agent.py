@@ -2805,6 +2805,9 @@ async def _measure_candidate(ctx, tag, centers, thin):
         "shape": kind, "height_m": height,
         "window_px": region["x1"]-region["x0"]+1,
     }
+    if (ctx.adaptive and ctx.adaptive.pick == "top_rim" and kind in ("flat", "low")
+            and adaptive.unsupported_rim(data, ctx.grounding.step)):
+        ctx.adaptive.rejected_rims.add(tag)
     top = xyz(data.get("closest_3d"))
     arm = ctx.grounding.heights.get("robot0")
     if arm and top and kind not in ("occluded", "structure"):
@@ -3362,7 +3365,8 @@ async def _execute_contact(ctx, call_id, args):
         if widths[dest] < 0.5 * widths[largest]:
             return finish(f"Selected a narrow edge. Inspect the broader supporting surface {largest}.")
     if ctx.adaptive and source in ctx.adaptive.rejected_rims:
-        return finish("No graspable inner wall at this location. Rephrasing cannot change the depth.")
+        return finish(f"No graspable inner wall at {source}. Recheck the source against the visible "
+                      "rims. Keep the destination if correct or change strategy.")
     if dialogue.compact_receiver(ctx, source, dest):
         ctx.adaptive.small_receiver = dest
         ctx.log({"type": "selection_deferred", "turn": ctx.turns, "source": source,

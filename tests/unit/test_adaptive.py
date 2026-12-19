@@ -13,6 +13,19 @@ from driver.grounding import Grounding
 pytestmark = pytest.mark.unit
 
 
+@pytest.mark.parametrize("change", [
+    {}, {"camera": "agentview"}, {"step": 8}, {"outcome": "rejected"}, {"warning": "clipped_edge_box"},
+    {"surface": {"state": "occluded"}}, {"surface": {"state": "measured", "agreement": "conflict"}},
+    {"center_on_robot": True}, {"closest_on_robot": True}, {"geom_hint": {}},
+    {"geom_hint": {"height_span_m": 0.02, "concave_rim": True}},
+    {"raised_ring": {"radius_m": 0.04}}, {"tilted_ring": {"radius_m": 0.04}},
+])
+def test_rim_rejection_needs_complete_current_observation(change):
+    measured = dict(step=10, camera="birdview", outcome="completed", surface={"state": "measured"},
+                    geom_hint={"height_span_m": 0.02})
+    assert adaptive.unsupported_rim({**measured, **change}, 10) == (not change)
+
+
 @pytest.mark.parametrize("condition", ["steady", "drift", "outdated", "same", "occluded", "camera",
                                        "duplicate", "absent", "ambiguous", "unmeasured"])
 def test_recheck_is_a_new_observation_of_the_old_location(condition):

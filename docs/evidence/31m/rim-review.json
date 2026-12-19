@@ -1,0 +1,105 @@
+{
+  "scope": "Scripted selection after the first three recorded replies in the 31M stove regression. Simulator and MCP execution only.",
+  "task": "libero_goal/1",
+  "state": 0,
+  "native": true,
+  "actions": 29,
+  "depth": 22,
+  "first_action_turn": 4,
+  "first_closure_turn": 5,
+  "events": [
+    {
+      "type": "assistant",
+      "turn": 1,
+      "command": "inspect_scene",
+      "frame": 1,
+      "place": "on_surface",
+      "pick": "top_rim",
+      "between": false
+    },
+    {
+      "type": "index_extension",
+      "turn": 1,
+      "frame": 2,
+      "added": [
+        "J"
+      ],
+      "step": 10
+    },
+    {
+      "type": "assistant",
+      "turn": 2,
+      "command": "manipulate",
+      "frame": 2,
+      "source": "F",
+      "destination": "C",
+      "cue": "shallow white bowl with red concentric rim, matching the bowl visible in the front view",
+      "alternative": "J",
+      "contrast": "J is a mottled silver-gray textured bowl, while F is white with red rings",
+      "under_source": "tabletop"
+    },
+    {
+      "type": "assistant",
+      "turn": 3,
+      "command": "manipulate",
+      "frame": 2,
+      "source": "F",
+      "destination": "D",
+      "cue": "white shallow bowl with red concentric rings around its rim, the empty dish in front of the green bottle",
+      "alternative": "J",
+      "contrast": "J is the visibly dark silver mottled bowl; F has a white interior and red rings",
+      "under_source": "tabletop"
+    },
+    {
+      "type": "transfer_result",
+      "stage": "No graspable inner wall at F. Recheck the source against the visible rims. Keep the destination if correct or change strategy.",
+      "turn": 3,
+      "actions": 0
+    },
+    {
+      "type": "assistant",
+      "turn": 4,
+      "command": "manipulate",
+      "frame": 2,
+      "source": "J",
+      "destination": "D",
+      "cue": "metal bowl with mottled speckled interior at J, distinct from red-rimmed flat plate at F",
+      "alternative": "F",
+      "contrast": "F is a flat white plate with a red rim, not a deep mottled metal bowl",
+      "under_source": "wooden countertop"
+    },
+    {
+      "type": "transfer_result",
+      "stage": "path_survey",
+      "turn": 4,
+      "actions": 0
+    },
+    {
+      "type": "location_recheck",
+      "turn": 4,
+      "step": 40,
+      "matches": {
+        "source": "F",
+        "destination": "D"
+      }
+    },
+    {
+      "type": "assistant",
+      "turn": 5,
+      "command": "manipulate",
+      "frame": 3,
+      "source": "F",
+      "destination": "D",
+      "cue": "bowl at F has a deep, crimped reflective metal interior with dark speckles",
+      "alternative": "H",
+      "contrast": "H is a flat white plate with concentric red rims, unlike the deep textured bowl",
+      "under_source": "wooden tabletop"
+    },
+    {
+      "type": "transfer_result",
+      "stage": "episode ended",
+      "turn": 5,
+      "actions": 26
+    }
+  ]
+}

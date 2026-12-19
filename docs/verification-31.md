@@ -310,3 +310,10 @@ Across 16 attempts, 14 passed. The 29 replies used 42,634 tokens. [Decision repl
 After an explicit comparison, the adaptive driver presents the latest images and the current measurements in one self-contained observation. The original tool calls remain in the recording. The driver now saves the status, role sequence, tool and image profile and recognized error fields on a rejected request. It discards free text and unknown fields. There is no automatic retry.
 
 With the two recorded replies and a scripted final choice, the third Cream Cheese state passed in 35 actions. All three comparison tests passed offline. They validate image decoding, the required views and the completion reserve. These do not establish why the provider rejected the earlier request.
+
+
+## Checking the grasp before the destination
+
+A circular marking on the plate looked like a rim. The requested pinch needs a physical inner wall. An unobstructed depth patch that has already failed that condition can be removed from the rim-grasp choices before comparing the proposed landing. The patch is still available as a landmark or destination. A stale, occluded, conflicting or incomplete depth reading cannot rule out the grasp. Changing the view invalidates the exclusion.
+
+The [new regression](evidence/31m/rim-review.json) repeats the first three model decisions from 31M. The initial destination was a narrow edge. The next proposal corrected the destination but kept the dish. The earlier measurement blocked that proposal without moving the robot or consuming a depth query. A scripted revision chose the deep bowl. The hand withdrew for a fresh view on turn 4 and closed on turn 5. LIBERO accepted the placement in 29 actions and 22 depth queries. This is a development case.

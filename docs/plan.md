@@ -122,6 +122,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.24** | Qualify the revised approach and check transfer readiness | [20/22](verification-31.md#revising-an-unreachable-assignment) | Primary 15/15, recovery 1/2 and changed target 1/1. Exposed Wine 3/3 and stove 0/1. At 67,536 tokens, choice replay 22/22, strict 21/22. An unreachable initial assignment ended the recovery streak before movement. |
 | **31.25** | Let the model revise a rejected assignment on the current view | [offline passed](verification-31.md#keeping-the-remaining-choices-visible) | Ruff clean, 575 fast, 16 T701 and 2 LIBERO checks. A same-view correction and a return from direct inspection both passed state 1 in 35 actions. No movement before revision. |
 | **31.26** | Check recovery readiness and harden the comparison request | [invalid primary batch](verification-31.md#incomplete-qualification-after-a-rejected-request) | 14/15 primary including an HTTP 400, stove 0/1. Both replay checks matched 15/16, with all 500 commands reproduced. The revised request passed 579 fast checks, Ruff, 3 LIBERO and 2 T701 checks. |
+| **31.27** | Verify rim grasps before comparing the landing | [offline passed](verification-31.md#checking-the-grasp-before-the-destination) | Ruff clean, 593 fast, 8 LIBERO and 2 T701 checks. The plate was rejected before movement using existing depth. Scripted correction passed in 29 actions with 22 depth reads. |
 
 ## Persistent goal
 

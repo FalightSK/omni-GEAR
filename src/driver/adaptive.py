@@ -69,6 +69,18 @@ def obscured(ground, sample, blocked, measured):
     return len(blocked) >= 2 and 2*len(blocked) > measured
 
 
+def unsupported_rim(sample, step):
+    """A resolved, unobstructed depth patch must support the requested inner-wall grasp."""
+    surface = sample.get("surface") or {}
+    hint = sample.get("geom_hint") or {}
+    return bool(step is not None and sample.get("step") == step and sample.get("camera") == "birdview"
+                and sample.get("outcome") == "completed" and surface.get("state") == "measured"
+                and surface.get("agreement") != "conflict" and not sample.get("warning")
+                and not (sample.get("center_on_robot") or sample.get("closest_on_robot"))
+                and "height_span_m" in hint and not hint.get("concave_rim")
+                and not sample.get("raised_ring") and not sample.get("tilted_ring"))
+
+
 def uncovered_windows(coarse, strong):
     """Look for split components whose centers have no existing label."""
     for patch in strong.values():
