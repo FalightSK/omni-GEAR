@@ -259,6 +259,24 @@ def revision(ctx, frame):
                   }, ("frame", "destinations"))
 
 
+def comparison_view(messages):
+    """Present a completed comparison as a self-contained observation, without old calls."""
+    if len(messages) < 4:
+        return messages
+    ask, answer, view = messages[-3:]
+    calls = ask.get("tool_calls") or []
+    if (ask["role"] != "assistant" or len(calls) != 1 or answer["role"] != "tool"
+            or calls[0]["function"]["name"] != "compare"
+            or not answer.get("tool_call_id") or calls[0].get("id") != answer["tool_call_id"]
+            or view["role"] != "user" or not isinstance(view.get("content"), list)
+            or not any(p.get("text", "").startswith("All current letters.") for p in view["content"])):
+        return messages
+    # The comparison contains the current measurements, visibility and reason for inspection.
+    # Keep the original assistant and tool pair in the transcript, never in the next wire request.
+    note = {"type": "text", "text": "Requested comparison. " + answer["content"]}
+    return [messages[0], {**view, "content": [*view["content"], note]}]
+
+
 def decision(ctx, instruction, messages, schemas):
     state = ctx.adaptive
     state.menu.clear()
@@ -348,6 +366,8 @@ def decision(ctx, instruction, messages, schemas):
             choices.insert(0, schema("inspect_scene", tool["description"], {**args, "frame": frame},
                                      ("frame", "place", "pick", "between")))
         elif ctx.grasp_plan in ("top", "side"):
+            if ctx.recovery.refresh_used:
+                messages = comparison_view(messages)
             letter = {"type": "string", "enum": list(ctx.visual_regions)}
             fields = {
                 "frame": frame, "source": letter,

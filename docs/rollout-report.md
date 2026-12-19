@@ -22,6 +22,7 @@ Episodes 57–72 used 159,965 tokens. These trials tested separate revisions, so
 | 187–206 | [Landing and interrupted transport](verification-31.md#selecting-a-destination-with-both-hands-loaded) | 18/20 | — | 65,100 | Primary 15/15, recovery 2/3 and target control 1/1. The exposed stove task failed after the correct bowl was identified. Transfer stayed sealed. |
 | 207–228 | [Held revisions and restricted approach](verification-31.md#another-scene-with-the-same-demand) | 20/22 | — | 67,289 | Primary 15/15, recovery 3/3 and target control 1/1. Exposed stove 0/1, second wine layout 1/2. The latter repeated a primary demand. |
 | 229–250 | [Reach and support](verification-31.md#revising-an-unreachable-assignment) | 20/22 | — | 67,536 | Primary 15/15, recovery 1/2 and target control 1/1. Exposed second Wine 3/3 and stove 0/1. |
+| 251–266 | [Rejected comparison request](verification-31.md#incomplete-qualification-after-a-rejected-request) | 14/16 | — | 42,634 | Primary 14/15. HTTP 400 in Cream Cheese invalidated the gate. The stove regression stopped before contact. |
 
 ## Earlier assisted evaluations
 

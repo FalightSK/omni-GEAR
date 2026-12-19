@@ -247,6 +247,24 @@ def test_http_error_retains_episode_usage(episode):
     assert summary["driver_stop_reason"] == "chat_http_400" and summary["total_tokens"] == 123
 
 
+@pytest.mark.parametrize("invalid", [True, False])
+async def test_provider_error_drops_free_text_and_unknown_fields(invalid):
+    import httpx
+
+    secret = "do-not-log"
+    error = {"type": "invalid_request_error", "message": secret,
+             "param": "messages[3].content[1].image_url.url", "code": "invalid_image"}
+    if invalid:
+        error.update(code=secret, param="input." + secret, type=[secret])
+    transport = httpx.MockTransport(lambda _: httpx.Response(400, json={"error": error}))
+    async with httpx.AsyncClient(transport=transport) as client:
+        with pytest.raises(driver.ChatRejected) as info:
+            await driver._chat(client, "https://example.com/v1", "gpt-6-luna", "", [], [], 256)
+    assert secret not in str(info.value)
+    assert info.value.details == ({} if invalid else {k: error[k] for k in ("code", "type", "param")})
+    assert driver.ChatRejected(httpx.Response(400, text=secret)).details == {}
+
+
 @pytest.mark.parametrize("single", [False, True])
 def test_native_end_interrupts_batch_and_next_turn(episode, single):
     run, calls = episode

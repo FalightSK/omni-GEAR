@@ -1,0 +1,88 @@
+{
+  "revision": "469436e077120c80e0befbd40d445d88bdf88937",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_goal/1",
+      "state": 0,
+      "actions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "verified_images": 4,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "unresolved_selection",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 815,
+            "completion_tokens": 32,
+            "total_tokens": 847
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"F\",\"destination\":\"C\",\"cue\":\"shallow white bowl with red concentric rim, matching the bowl visible in the front view\",\"alternative\":\"J\",\"contrast\":\"J is a mottled silver-gray textured bowl, while F is white with red rings\",\"under_source\":\"tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1786,
+            "completion_tokens": 77,
+            "total_tokens": 1863
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"F\",\"destination\":\"D\",\"cue\":\"white shallow bowl with red concentric rings around its rim, the empty dish in front of the green bottle\",\"alternative\":\"J\",\"contrast\":\"J is the visibly dark silver mottled bowl; F has a white interior and red rings\",\"under_source\":\"tabletop\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2028,
+            "completion_tokens": 81,
+            "total_tokens": 2109
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"F\",\"destination\":\"I\",\"cue\":\"flat white shallow dish with red concentric rings around the edge\",\"alternative\":\"J\",\"contrast\":\"J is a deep-looking mottled metallic bowl, not the white red-ringed dish\",\"under_source\":\"tabletop\",\"place\":\"on_surface\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2286,
+            "completion_tokens": 76,
+            "total_tokens": 2362
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"F\",\"destination\":\"H\",\"cue\":\"shallow white plate with a red concentric rim, seen clearly in the front camera, beside the green bottle\",\"alternative\":\"J\",\"contrast\":\"J is the dark mottled metal bowl; the source is the white red-rimmed plate\",\"under_source\":\"wooden tabletop\",\"place\":\"on_surface\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2707,
+            "completion_tokens": 89,
+            "total_tokens": 2796
+          }
+        }
+      ]
+    }
+  ]
+}

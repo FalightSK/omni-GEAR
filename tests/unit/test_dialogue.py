@@ -37,6 +37,29 @@ def test_image_menu_preserves_both_orders_and_both_assignments(ctx):
     assert menus(("x", "y"), recolored) == ctx.adaptive.menu
 
 
+def test_only_a_completed_comparison_can_replace_the_history():
+    from driver.dialogue import comparison_view
+
+    call = {"id": "a", "function": {"name": "compare"}}
+    parts = [{"type": "text", "text": "All current letters."}]
+    messages = [
+        {"role": "system", "content": "Pick"},
+        {"role": "assistant", "tool_calls": [call]},
+        {"role": "tool", "tool_call_id": "a", "content": "measurements"},
+        {"role": "user", "content": parts},
+    ]
+    brief = comparison_view(messages)
+    assert [m["role"] for m in brief] == ["system", "user"]
+    assert len(parts) == 1 and brief[-1]["content"][0] == parts[0]
+    assert "measurements" in brief[-1]["content"][-1]["text"]
+    assert comparison_view(messages[:-1]) == messages[:-1]
+    messages[2]["tool_call_id"] = "b"
+    assert comparison_view(messages) == messages
+    messages[2]["tool_call_id"] = "a"
+    call["function"]["name"] = "manipulate"
+    assert comparison_view(messages) == messages
+
+
 def test_menu_never_authorizes_hidden_or_partial_steps(ctx):
     name = next(iter(ctx.adaptive.menu))
     with pytest.raises(Interrupted):

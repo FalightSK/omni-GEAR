@@ -404,16 +404,24 @@ def test_t701_one_pair_leaves_other_hand_idle(monkeypatch, tmp_path, arm, choice
 @pytest.mark.parametrize("state", [0, 1, 2])
 def test_libero_comparison_keeps_room_for_a_decision(tmp_path, monkeypatch, state):
     """Exercise the Step 31C stop, including the front and wrist close-ups."""
+    import base64
+    import io
     from pathlib import Path
+
+    from PIL import Image
 
     root = Path(__file__).resolve().parents[2] / "docs/evidence"
     choices = json.loads((root / "19i/recorded-choices.json").read_bytes())
     previous = next(c for c in choices if c["task"] == "libero_object/1" and c["state"] == state)
     move = _selection(previous["transfer"])
+    recorded = json.loads((root / "31m/gate31m_a_cheese/choices.json").read_bytes())["records"][2]
     first = json.loads((root / "31c/gate31c_a_cheese/choices.json").read_bytes())["records"][0]
     first_calls = [turn["tool_calls"][0] for turn in first["turns"]]
 
     def script(i, messages, tools):
+        if i < 2 and state == 2:
+            call, = recorded["turns"][i]["tool_calls"]
+            return call["name"], call["arguments"]
         if not i:
             return "inspect_scene", {"frame": _frame(messages), "pick": "top_label",
                                      "place": "inside_container", "between": False}
@@ -426,6 +434,14 @@ def test_libero_comparison_keeps_room_for_a_decision(tmp_path, monkeypatch, stat
         view = json.dumps(messages)
         assert "All current letters." in view and "Front crops by current letter." not in view
         assert "Wrist detail" in view
+        if state:
+            assert [m["role"] for m in messages] == ["system", "user"]
+            assert "Requested comparison" in view and "current_candidates" in view
+            for part in messages[-1]["content"]:
+                if part["type"] == "image_url":
+                    data = part["image_url"]["url"].split(",", 1)[1]
+                    with Image.open(io.BytesIO(base64.b64decode(data, validate=True))) as image:
+                        image.verify()
         return "manipulate", {"frame": _frame(messages), **move}
 
     run, events, native = run_offline(monkeypatch, tmp_path / "review", "libero",

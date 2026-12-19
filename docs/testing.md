@@ -397,6 +397,8 @@ The elevated and recessed support checks use exposed scenes. They supply visual 
 
 The adaptive cache holds up to 24 distinct depth windows for one sensor snapshot. Hits spend no further depth reads and provide no new evidence of movement. The next action or simulation step expires the cache. A rise during grip settlement permits one more vertical measurement within the bounded lift. Only confirmed motion can authorize transport. A later grip change interrupts transport again.
 
+The [unreachable assignment regression](evidence/31l/repair-review.json) starts with a recorded incorrect decision. One variant requests a new pairing immediately. The other enters direct control and calls `observe` before resuming. Both must stay still until a replacement is proposed, then detect the moving destination and place the held loads within the same depth budget. Run `test_t701_repair_unreachable_assignment` in the T701 simulator environment.
+
 The decision replay command consumes the recorded provider replies and usage, with the transport replaced by an offline iterator. Use the controller revision recorded in `choices.json` and a new output path. For Step 27, use `676d16e`, which adds the replay utility to the original controller. A policy revision may deliberately reject a previously offered tool. The recorded command hash, native result, consumed replies and driver stop reason must all match for exact reproduction. The separate `pai replay` check verifies the original action trajectory against the simulator.
 
 ```bash

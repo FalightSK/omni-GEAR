@@ -4,7 +4,7 @@
 
 The [LIBERO verification](verification-19i.md) passed on `40086a8`. Luna scored 12/12 with no incorrect closures or false success claims. All three wine episodes ended before release. SOL scored 1/1 on its separate milk check. [Two-arm sorting](verification-20.md) passed 3/3 on `d5907fe` in the reBot T701-HT simulator.
 
-**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 250 episodes and 2,749,582 tokens. Adaptive passed the 15 primary trials. Recovery stopped on an unreachable assignment in state 1. Both reserved tasks remain sealed. The 50-action exception applies only to Box on Box.
+**Checkpoint on 19 December 2026.** The [campaign ledger](evidence/paid-episodes.csv) contains 266 episodes and 2,792,216 tokens. A request error invalidated the third Cream Cheese trial. Both transfer cases remain sealed. The 50-action exception applies only to Box on Box.
 
 The [roadmap](roadmap.md) remains a frozen historical archive.
 
@@ -121,6 +121,7 @@ The [roadmap](roadmap.md) remains a frozen historical archive.
 | **31.23** | Show remeasured locations after the hand clears an obstruction | [offline passed](verification-31.md#remembering-the-place-without-reusing-a-command) | Ruff clean, 572 fast, 15 LIBERO and 4 T701 checks. The remeasured bowl location changed from J to F. The landing stayed D. The revised approach passed both recorded layouts and all six primary Wine and exposed Milk checks. |
 | **31.24** | Qualify the revised approach and check transfer readiness | [20/22](verification-31.md#revising-an-unreachable-assignment) | Primary 15/15, recovery 1/2 and changed target 1/1. Exposed Wine 3/3 and stove 0/1. At 67,536 tokens, choice replay 22/22, strict 21/22. An unreachable initial assignment ended the recovery streak before movement. |
 | **31.25** | Let the model revise a rejected assignment on the current view | [offline passed](verification-31.md#keeping-the-remaining-choices-visible) | Ruff clean, 575 fast, 16 T701 and 2 LIBERO checks. A same-view correction and a return from direct inspection both passed state 1 in 35 actions. No movement before revision. |
+| **31.26** | Check recovery readiness and harden the comparison request | [invalid primary batch](verification-31.md#incomplete-qualification-after-a-rejected-request) | 14/15 primary including an HTTP 400, stove 0/1. Both replay checks matched 15/16, with all 500 commands reproduced. The revised request passed 579 fast checks, Ruff, 3 LIBERO and 2 T701 checks. |
 
 ## Persistent goal
 

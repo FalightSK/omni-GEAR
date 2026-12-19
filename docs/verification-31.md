@@ -295,3 +295,18 @@ Across 22 trials, [decision replay](evidence/31l/reproduction.json) reproduced a
 ## Keeping the remaining choices visible
 
 The [offline reproduction](evidence/31l/repair-review.json) starts with the recorded unreachable assignment. A scripted correction finished in 35 actions, both when made immediately and after entering direct control, inspecting and returning to the menu. Both variants used 24 depth reads and interrupted transport at step 400. Reselecting the moving support changed the second placement by 37.94 mm. No action ran before a new assignment was chosen. The [rule](decisions.md#d-096---return-to-the-current-choices-after-a-reach-rejection) excludes only a measured conflict. The two scripts test the control path, not the model's choice.
+
+
+## Incomplete qualification after a rejected request
+
+[31M](evidence/31m/protocol.json) passed Bowl, Wine, Color Sorting and Box on Box 3/3 each. [Cream Cheese](evidence/31m/gate31m_a_cheese/bench_summary.json) passed states 0 and 1. In state 2 Luna asked to compare a package after the seven inspection actions. The provider rejected the next request with HTTP 400. The failed episode used 2,722 reported tokens before the rejection. The original driver retained the status but no error category, so the exact reason is unknown. This invalidates the streak. We kept every attempt, halted qualification and left both transfer tasks sealed.
+
+The [exposed stove scene](evidence/31m/regression31m_a_stove/choices.json) stopped before contact. The model corrected the landing from C to D but insisted on a shallow white dish with painted rings. Its chosen grasp required an inner wall. The driver challenged the placement before it checked whether the chosen source could support the proposed grasp.
+
+Across 16 attempts, 14 passed. The 29 replies used 42,634 tokens. [Decision replay](evidence/31m/reproduction.json) matched all 500 commands, with 15/16 exact episode matches. The offline reply fixture ran out at the third Cream Cheese request and returned the replay sentinel 409. This is different from the original 400 and counts as a mismatch. Strict replay matched 15/16. The [stove result](evidence/31m/regression31m_a_stove/replay.json) differed at initial rendering, with a mean difference of 0.0000051 in the front image. All native outcomes agreed.
+
+## Isolating the comparison
+
+After an explicit comparison, the adaptive driver presents the latest images and the current measurements in one self-contained observation. The original tool calls remain in the recording. The driver now saves the status, role sequence, tool and image profile and recognized error fields on a rejected request. It discards free text and unknown fields. There is no automatic retry.
+
+With the two recorded replies and a scripted final choice, the third Cream Cheese state passed in 35 actions. All three comparison tests passed offline. They validate image decoding, the required views and the completion reserve. These do not establish why the provider rejected the earlier request.

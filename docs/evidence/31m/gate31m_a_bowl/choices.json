@@ -1,0 +1,128 @@
+{
+  "revision": "469436e077120c80e0befbd40d445d88bdf88937",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 0,
+      "actions_sha256": "9e13b1cdd775cbdb93852b57eea32be719bbc59cf998caf583dae4935714159e",
+      "verified_images": 88,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 829,
+            "completion_tokens": 32,
+            "total_tokens": 861
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"E between A and H\",\"destination\":\"H\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1771,
+            "completion_tokens": 30,
+            "total_tokens": 1801
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 1,
+      "actions_sha256": "4dd4954f76779340b8ef989f19c5d656678886a2a4fb56effe25471def512318",
+      "verified_images": 88,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 826,
+            "completion_tokens": 32,
+            "total_tokens": 858
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"E between B and H\",\"destination\":\"H\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1754,
+            "completion_tokens": 30,
+            "total_tokens": 1784
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 2,
+      "actions_sha256": "fdee5520f8c02029575aab9044d0ca75b6c526038d9aedf01f9db11ddd2c354a",
+      "verified_images": 96,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 828,
+            "completion_tokens": 32,
+            "total_tokens": 860
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"D between B and G\",\"destination\":\"G\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1726,
+            "completion_tokens": 30,
+            "total_tokens": 1756
+          }
+        }
+      ]
+    }
+  ]
+}

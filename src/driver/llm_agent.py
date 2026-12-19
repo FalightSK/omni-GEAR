@@ -556,6 +556,38 @@ def _sol_reply(data):
     }
 
 
+class ChatRejected(RuntimeError):
+    """Keep a failed request diagnosable without copying a provider response into a run."""
+
+    def __init__(self, response):
+        super().__init__(f"chat failed (status {response.status_code})")
+        self.details = {}
+        try:
+            body = response.json()
+        except ValueError:
+            return
+        error = body.get("error") if isinstance(body, dict) else None
+        if not isinstance(error, dict):
+            return
+        # Fields outside this vocabulary can contain input, credentials or gateway HTML.
+        for key in ("code", "type"):
+            value = error.get(key)
+            if isinstance(value, str) and value in {
+                "invalid_request_error", "invalid_value", "invalid_type", "invalid_image",
+                "unsupported_parameter", "unsupported_value", "context_length_exceeded",
+                "invalid_tool_calls", "invalid_function_parameters", "invalid_json_schema",
+                "invalid_prompt", "content_filter", "rate_limit_exceeded", "server_error",
+            }:
+                self.details[key] = value
+        field = error.get("param")
+        if isinstance(field, str) and re.fullmatch(
+            r"(?:messages|input|tools|max_completion_tokens|max_tokens|model|reasoning_effort)"
+            r"(?:\[\d{1,4}\]|\.(?:content|function|arguments|name|tool_calls|tool_call_id|image_url|url|"
+            r"parameters|type|properties|id)){0,10}", field
+        ):
+            self.details["param"] = field
+
+
 async def _chat(
     client: httpx.AsyncClient,
     base_url: str,
@@ -582,7 +614,7 @@ async def _chat(
         timeout=300.0,
     )
     if resp.status_code != 200:
-        raise RuntimeError(f"chat failed (status {resp.status_code}): {resp.text[:300]}")
+        raise ChatRejected(resp)
     try:
         data = resp.json()
         return _sol_reply(data) if sol else data
@@ -4449,6 +4481,10 @@ async def run_llm_episode(
                         if not str(exc).startswith("chat failed (status "):
                             raise
                         driver_stop = "chat_http_" + str(exc).split("status ")[1].split(")")[0]
+                        _log({"type": "chat_error", "turn": turns, "reason": driver_stop,
+                              "request": request_profile(pruned, request_tools, reserve),
+                              "roles": [m["role"] for m in pruned],
+                              "error": exc.details if isinstance(exc, ChatRejected) else {}})
                         break
                     except asyncio.TimeoutError:
                         driver_stop = "wall_clock_budget_exhausted"
