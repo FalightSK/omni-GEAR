@@ -28,7 +28,7 @@ The last four columns describe adaptive control. A release command records the r
 | Turn on the stove | 1 | [Fail · 22,051](completion31n_a_hold/bench_summary.json) | [Fail · 5,741](gate31n_b_hold/bench_summary.json) | [Fail · 36,564](gate31n_m_hold/bench_summary.json) | 8 / 32 | Yes | Yes | ? |
 | Turn on the stove | 2 | [Fail · 19,219](completion31n_a_hold/bench_summary.json) | [Fail · 17,596](gate31n_b_hold/bench_summary.json) | [Fail · 39,082](gate31n_m_hold/bench_summary.json) | 7 / 33 | No | ? | ? |
 | Signal Select | 0 | [Fail · 11,454](gate31n_a_signal/bench_summary.json) | [Fail · 1,399](gate31n_b_signal/bench_summary.json) | [Fail · 3,067](gate31n_m_signal/bench_summary.json) | 5 / 16 | No | ? | ? |
-| Signal Select | 1 | [Pass · 1,472](completion31n_a_signal/bench_summary.json) | [Fail · 1,399](gate31n_b_signal/bench_summary.json) | [Fail · 3,064](gate31n_m_signal/bench_summary.json) | 1 / 31 | Yes | ? | ? |
+| Signal Select | 1 | [Pass · 1,472](completion31n_a_signal/bench_summary.json) | [Fail · 1,399](gate31n_b_signal/bench_summary.json) | [Fail · 3,064](gate31n_m_signal/bench_summary.json) | 1 / 31 | Yes | Yes | Yes |
 | Signal Select | 2 | [Fail · 4,788](completion31n_a_signal/bench_summary.json) | [Fail · 1,399](gate31n_b_signal/bench_summary.json) | [Fail · 3,067](gate31n_m_signal/bench_summary.json) | 3 / 40 | Yes | ? | ? |
 
 ## Failed attempts
