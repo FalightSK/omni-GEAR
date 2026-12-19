@@ -3906,7 +3906,13 @@ async def _adaptive_call(ctx, name, call_id, args):
     prior = len(ctx.messages)
     frame = policy.frame
     try:
-        if name == "take_control":
+        if policy.single_rule is not None and name != "manipulate":
+            raise adaptive.Interrupted("Confirm a compatible single-object plan or finish.")
+        if name == "select_one":
+            policy.begin(ctx, args.get("frame"), ctx.recovery.remaining)
+            dialogue.one_attempt(ctx, name, args)
+            stage = dialogue.select_one(ctx, args)
+        elif name == "take_control":
             policy.manual = True
             stage = ("Direct controls enabled. The survey is current. Use resume_selection "
                      "to return to the measured choices." if policy.can_resume(ctx) else
@@ -4623,7 +4629,7 @@ async def run_llm_episode(
                             handler = DRIVER_MACRO_HANDLERS.get(name)
                         if ctx.adaptive and name in offered and name in (
                             "act", "position", "cancel", "manipulate", "inspect_scene",
-                            "place_held", "take_control", "compare", "resume_selection",
+                            "place_held", "take_control", "compare", "resume_selection", "select_one",
                         ):
                             if await _adaptive_call(ctx, name, call_id, args):
                                 driver_stop = ctx.recovery.stop_reason

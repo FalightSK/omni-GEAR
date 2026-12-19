@@ -4,7 +4,7 @@ import pytest
 
 from driver.adaptive import Interrupted, State
 from driver.coordinated import Region
-from driver.dialogue import expand, menus, one_attempt, redirect
+from driver.dialogue import check_color_constraints, expand, menus, one_attempt, redirect
 from driver.monitor import Load
 from driver.program import Program
 
@@ -26,10 +26,9 @@ def ctx():
 def test_image_menu_preserves_both_orders_and_both_assignments(ctx):
     assert len(ctx.adaptive.menu) == 10
     for plan in ctx.adaptive.menu:
-        rules = {}
-        if plan.startswith("only"):
-            rules = {"source_color": "unrestricted", "placement_color": "unrestricted"}
-        expanded = expand(ctx, {"frame": 2, "plan": plan, **rules})
+        ctx.adaptive.single_rule = ({"source_color": "unrestricted", "placement_color": "unrestricted"}
+                                    if plan.startswith("only") else None)
+        expanded = expand(ctx, {"frame": 2, "plan": plan})
         goal = Program.parse(ctx, expanded)
         assert goal.dependency == plan.startswith("first")
         assert goal.simultaneous == plan.startswith("together")
@@ -85,7 +84,7 @@ def test_single_rejected_assignment_expires_with_the_image(ctx):
     state.paired_retry = (state.generation, ctx.paired_regions.copy())
     blocked = "together C to A, D to B"
     state.blocked_plans.add(blocked)
-    all_plans = set(state.menu)
+    all_plans = {k for k in state.menu if not k.startswith("only")}
     tools = plan_tools(ctx.grounding.limits)
 
     def available():
@@ -554,27 +553,75 @@ def test_model_declares_the_relation_and_keeps_its_choice(ctx):
                 plan = f"only {key} to {dest}"
                 args = {"frame": 2, "plan": plan, "placement_color": "same",
                         "source_color": "same as A" if same else "different from A"}
-                assert expand(ctx, args)["steps"] == original[plan]
+                ctx.adaptive.single_rule = {"source_color": args["source_color"], "placement_color": "same"}
+                choice = {"frame": 2, "plan": plan}
+                assert expand(ctx, choice)["steps"] == original[plan]
+                ctx.adaptive.single_rule["placement_color"] = "different"
                 with pytest.raises(Interrupted, match="Color check"):
-                    expand(ctx, {**args, "placement_color": "different"})
+                    expand(ctx, choice)
+                ctx.adaptive.single_rule = {"source_color": "different from A" if same else "same as A",
+                                            "placement_color": "same"}
                 with pytest.raises(Interrupted, match="Color check"):
-                    expand(ctx, {**args, "source_color": "different from A" if same else "same as A"})
+                    expand(ctx, choice)
 
 
 @pytest.mark.parametrize("rule", [None, {}, [], "same as C", "different from absent", "same as Z", 0])
 def test_one_object_requires_a_current_overhead_reference_or_explicit_opt_out(ctx, rule):
     with pytest.raises(Interrupted, match="source_color"):
-        expand(ctx, {"frame": 2, "plan": "only C to B", "source_color": rule, "placement_color": "same"})
+        check_color_constraints(ctx.paired_regions, ctx.adaptive.menu["only C to B"],
+                                {"source_color": rule, "placement_color": "same"})
     with pytest.raises(Interrupted, match="placement_color"):
-        expand(ctx, {"frame": 2, "plan": "only C to B", "source_color": "unrestricted"})
+        check_color_constraints(ctx.paired_regions, ctx.adaptive.menu["only C to B"],
+                                {"source_color": "unrestricted"})
 
 
 def test_uncertain_evidence_cannot_confirm_either_relation(ctx):
     ctx.paired_regions["A"] = Region("birdview", (4, 4, 30, 30), 25)
     for rule in ("same as A", "different from A"):
         with pytest.raises(Interrupted, match="uncertain"):
-            expand(ctx, {"frame": 2, "plan": "only C to B",
-                         "source_color": rule, "placement_color": "unrestricted"})
+            check_color_constraints(ctx.paired_regions, ctx.adaptive.menu["only C to B"],
+                                    {"source_color": rule, "placement_color": "unrestricted"})
     with pytest.raises(Interrupted, match="one object"):
-        expand(ctx, {"frame": 2, "plan": "together C to A, D to B",
-                     "source_color": "same as A", "placement_color": "same"})
+        check_color_constraints(ctx.paired_regions, ctx.adaptive.menu["together C to A, D to B"],
+                                {"source_color": "same as A", "placement_color": "same"})
+
+
+def test_select_one_locks_the_model_rule_until_the_decision_ends(ctx):
+    from driver.dialogue import decision, select_one
+    from driver.program import plan_tools
+
+    state = ctx.adaptive
+    ctx.holding_likely = False
+    ctx.grounding.heights = {}
+    ctx.recovery = SimpleNamespace(remaining=40, depth_left=24)
+    ctx.paired_regions["B"] = Region("birdview", (5, 4, 35, 30), 70)
+    ctx.paired_regions["D"] = Region("y_eye_in_hand", (4, 4, 30, 30), 71)
+    tools = plan_tools(ctx.grounding.limits)
+
+    def offered():
+        _, choices = decision(ctx, "Move one item", [{"role": "system", "content": ""}], tools)
+        return {t["function"]["name"]: t["function"]["parameters"] for t in choices}
+
+    assert "select_one" in offered()
+    with pytest.raises(Interrupted):
+        expand(ctx, {"frame": 2, "plan": "only C to A"})
+    args = {"frame": 2, "reference": "A", "instruction": "protect matching color",
+            "placement_color": "same"}
+    for bad in ({"reference": "C"}, {"reference": "none"}, {"instruction": "move"}, {"plan": "only D to B"}):
+        with pytest.raises(Interrupted):
+            select_one(ctx, {**args, **bad})
+    select_one(ctx, args)
+    for _ in range(2):
+        choices = offered()
+        assert choices.keys() <= {"manipulate", "finish"}
+        assert choices["manipulate"]["properties"]["plan"]["enum"] == ["only D to B"]
+        with pytest.raises(Interrupted):
+            select_one(ctx, {**args, "instruction": "move matching color"})
+        with pytest.raises(Interrupted):
+            expand(ctx, {"frame": 2, "steps": [{"op": "pick", "arm": "x", "region": "C"}]})
+        with pytest.raises(Interrupted):
+            expand(ctx, {"frame": 2, "plan": "only C to A"})
+    assert expand(ctx, {"frame": 2, "plan": "only D to B"})["steps"][0]["arm"] == "y"
+    state.refresh(ctx.grounding)
+    assert state.single_rule is None and not state.menu
+    assert "select_one" in offered()

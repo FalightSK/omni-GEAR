@@ -198,6 +198,7 @@ class State:
     monitor: Monitor = field(default_factory=Monitor)
     manual: bool = False
     menu: dict = field(default_factory=dict)
+    single_rule: dict | None = None
     blocked_plans: set[str] = field(default_factory=set)
     paired_retry: tuple | None = None
     postconditions: dict = field(default_factory=dict)
@@ -242,6 +243,7 @@ class State:
         self.small_receiver = self.slope = None
         self.alternatives.clear()
         self.menu.clear()
+        self.single_rule = None
         self.relations.clear()
         self.frame += 1
         self.generation = ground.generation
@@ -266,6 +268,7 @@ class State:
             raise Interrupted("Goal expired")
 
     def cancel(self):
+        self.single_rule = None
         self.survey = None
         self.paired_retry = None
         self.generation = self.stop_at = None

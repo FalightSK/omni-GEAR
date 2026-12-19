@@ -130,6 +130,40 @@ def check_color_constraints(index, steps, args):
                               "No movement. Recheck the letters and the instruction or inspect directly.")
 
 
+def select_one(ctx, args):
+    """Bind a model-declared relation to this view. This decision cannot issue motion."""
+    state = ctx.adaptive
+    if (state.manual or state.single_rule is not None or ctx.holding_likely
+            or set(args) != {"frame", "reference", "instruction", "placement_color"}):
+        raise Interrupted("Declare one visual rule on the current view.")
+    ref, rule, placement = (args[k] for k in ("reference", "instruction", "placement_color"))
+    if ref == "none" and rule == "unrestricted":
+        source = "unrestricted"
+    elif ref in supports(ctx) and rule in ("move matching color", "protect matching color"):
+        source = f"same as {ref}" if rule == "move matching color" else f"different from {ref}"
+    else:
+        raise Interrupted("Choose a current reference and its role, or none and unrestricted.")
+    if placement not in ("unrestricted", "same", "different"):
+        raise Interrupted("Describe the landing relative to the object.")
+    state.single_rule = {"source_color": source, "placement_color": placement}
+    state.menu.clear()
+    return "No motion yet. Check the declared rule and confirm a compatible plan or finish."
+
+
+def single_options(index, options, rule):
+    """Exclude contradictions and ambiguous matches without authorizing a grasp."""
+    compatible = {}
+    for name, steps in options.items():
+        if len(steps) != 2:
+            continue
+        try:
+            check_color_constraints(index, steps, rule)
+        except Interrupted:
+            continue
+        compatible[name] = steps
+    return compatible
+
+
 def confirm_place(ctx):
     state = ctx.adaptive
     return bool(ctx.grasp_plan == "side" or state.slope or state.small_receiver)
@@ -216,15 +250,20 @@ def compact_receiver(ctx, source, dest):
 def expand(ctx, args):
     """Expand only the grammar offered to the model on this exact request."""
     state = ctx.adaptive
+    if state.single_rule is not None:
+        if (set(args) != {"frame", "plan"} or not isinstance(args["plan"], str)
+                or args["plan"] not in state.menu or len(state.menu[args["plan"]]) != 2):
+            raise Interrupted("Confirm an available single-object plan without changing the rule.")
+        steps = state.menu[args["plan"]]
+        check_color_constraints(ctx.paired_regions, steps, state.single_rule)
+        return {"frame": args["frame"], "steps": steps}
     if state.manual:
         return args
     if state.menu:
-        if ("frame" not in args or set(args) - {"frame", "plan", "source_color", "placement_color"}
-                or not isinstance(args.get("plan"), str) or args["plan"] not in state.menu):
-            raise Interrupted("Choose one of the current plans or request direct control.")
-        steps = state.menu[args["plan"]]
-        check_color_constraints(ctx.paired_regions, steps, args)
-        return {"frame": args["frame"], "steps": steps}
+        if (set(args) != {"frame", "plan"} or not isinstance(args["plan"], str)
+                or args["plan"] not in state.menu or len(state.menu[args["plan"]]) == 2):
+            raise Interrupted("Choose a current plan. Use select_one first for a single object.")
+        return {"frame": args["frame"], "steps": state.menu[args["plan"]]}
     if len(ctx.grounding.limits) == 1 and ctx.grasp_plan:
         if not {"frame", "source", "destination"} <= args.keys() or "steps" in args:
             raise Interrupted("Select the source and support by their current letters.")
@@ -384,37 +423,52 @@ def decision(ctx, instruction, messages, schemas):
         prompt = ("The previous goal was interrupted. Check the hand and the visible evidence. "
                   "Use take_control for a different safe action or finish.")
     elif len(hands) == 2 and ctx.paired_regions:
-        state.menu = menus(hands, ctx.paired_regions)
+        options = menus(hands, ctx.paired_regions)
         for blocked in state.blocked_plans:
-            state.menu.pop(blocked, None)
-        if not state.menu:
+            options.pop(blocked, None)
+        if state.single_rule is not None:
+            state.menu = single_options(ctx.paired_regions, options, state.single_rule)
+            choices = [tools["finish"]] if "finish" in tools else []
+            prompt = (
+                f"Your single-object rule is {state.single_rule}. Compare it with the instruction. "
+                "Check the current wrist and overhead images. Confirm a compatible plan using "
+                "manipulate only if both the source and landing are correct. Otherwise finish."
+            )
+        elif not options:
             return messages, schemas
-        prompt = (
-            "Choose one complete manipulation plan matching the whole instruction, using manipulate now. "
-            "Wrist letters show possible objects. Overhead letters can be destinations or visual clues. "
-            "Read the images to tell them apart. "
-            "For one object on another, identify the bottom object first. Move it onto the fixed "
-            "support before stacking the other on it. For independent placements choose together "
-            "and match each object to its destination. "
-            "For ONE item choose an 'only' plan. Read the reference in the instruction first. "
-            "Set source_color to the requested relation to its overhead letter. If that color must "
-            "remain untouched, the source must differ from it. Set placement_color relative to the "
-            "selected object. Use unrestricted for unspecified relations. Leave both rules out for "
-            "two objects. Use take_control for other tasks. "
-            f"Measured wrist colors versus overhead patches: {color_evidence(ctx.paired_regions)}."
-        )
+        else:
+            state.menu = {k: v for k, v in options.items() if len(v) != 2}
+            prompt = (
+                "How many objects must MOVE? For ONE, use select_one first. Read the instruction "
+                "to decide whether a visual reference identifies an object to MOVE or to PROTECT. "
+                "Choose the reference by its shape and position in the overhead image. "
+                "For TWO, use manipulate. Move the bottom object first for stacking. "
+                "For independent placements choose together and match both wrist objects to their "
+                "overhead destinations. Use take_control for other tasks."
+            )
+            if len(state.menu) < len(options):
+                choices.insert(0, schema(
+                    "select_one", "For a single object, identify the rule before choosing a hand. No motion.",
+                    {"frame": frame,
+                     "reference": {"type": "string", "enum": [*supports(ctx), "none"],
+                                   "description": "Overhead clue that determines which object to move."},
+                     "instruction": {"type": "string", "enum": [
+                         "move matching color", "protect matching color", "unrestricted"],
+                         "description": "Which instruction applies to the color of the clue? "
+                                        "Choose unrestricted with none if no clue is specified."},
+                     "placement_color": {"type": "string", "enum": ["same", "different", "unrestricted"],
+                                         "description": "Landing color relative to the object being moved."}},
+                    ("frame", "reference", "instruction", "placement_color"),
+                ))
         if state.blocked_plans:
             prompt += (" The previous assignment violated reach or separation. No object moved. "
-                       "Compare each wrist to the overhead destinations again on this image. "
-                       "Choose another compatible assignment with manipulate, or finish if none fits. "
-                       "Repeating observe will give the same image.")
-        choices.insert(0, schema(
-            "manipulate", "Choose an exact ordered sequence from the visual alternatives.",
-            {"frame": frame,
-             "source_color": {"type": "string", "enum": ["unrestricted", *source_rules(ctx.paired_regions)]},
-             "placement_color": {"type": "string", "enum": ["unrestricted", "same", "different"]},
-             "plan": {"type": "string", "enum": list(state.menu)}}, ("frame", "plan")
-        ))
+                       "Choose another compatible assignment or finish if none fits.")
+        if state.menu:
+            prompt += f" Measured wrist colors versus overhead patches: {color_evidence(ctx.paired_regions)}."
+            choices.insert(0, schema(
+                "manipulate", "Choose an exact ordered sequence from the visual alternatives.",
+                {"frame": frame, "plan": {"type": "string", "enum": list(state.menu)}}, ("frame", "plan")
+            ))
     elif len(hands) == 1 and ctx.visual_regions and "inspect_scene" in tools:
         if not ctx.grasp_plan and not ctx.actions:
             prompt = (

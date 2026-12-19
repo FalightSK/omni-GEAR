@@ -609,3 +609,10 @@ Impact. No candidate is picked automatically. Full orderings and direct control 
 Decision. Apply the existing fixed-view size tolerance to projected bounding-box area as well as width and height.
 Why. A same-color patch with less than half the area could match both span limits and interrupt an otherwise visible placement.
 Impact. Only one plausible patch can confirm continued tracking. A missing match, similar duplicate or inconclusive displacement still prevents initial transport. No controller access to task identities or object poses.
+
+
+## D-099 - Separate a single-object rule from authorization to move
+
+Decision. Use a motionless select_one decision before offering single-object transfers in the paired menu. The model declares a current reference, whether to move or protect its color and a placement relation. It must then choose a compatible plan on the same observation or finish.
+Why. A model could state one relation but choose a conflicting hand, then bypass the rejection through direct control. The full editor cannot supersede an active single-object instruction.
+Impact. During confirmation, deny manual mode and incompatible proposals. Validate the relation again immediately before execution. New observations invalidate the pending rule. No change to MCP, baseline schemas or the single-arm path. A wrongly declared rule can still fail.
