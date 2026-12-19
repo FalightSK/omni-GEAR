@@ -114,3 +114,15 @@ def test_stopped_hand_cannot_translate_sideways_in_manual_recovery(ctx):
     assert guard.before(ctx, None, {"a": {"delta_pos": [0.02, 0, 0.01]}})
     ctx.adaptive.cancelled = True
     assert guard.before(ctx, None, {"a": {"gripper": 0}})
+
+
+@pytest.mark.parametrize("side", [28, 52])
+def test_tracking_rejects_a_different_footprint_even_if_both_spans_fit(region, side):
+    other = Region("birdview", (90, 100, side, side), region.hue)
+    assert location(region, [other]) == ("uncertain", None)
+    assert location(region, [other, region]) == ("confirmed", 0.0)
+    shifted = Region("birdview", (40, 40, 40, 40), region.hue)
+    assert location(region, [other, shifted]) == ("contradicted", 0.5)
+    # Small render differences are still plausible, so an actual duplicate blocks transport.
+    near_size = Region("birdview", (90, 100, 36, 42), region.hue)
+    assert location(region, [near_size, region]) == ("uncertain", None)

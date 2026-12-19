@@ -22,6 +22,8 @@ Each primary task needs a distinct decision or physical skill and a way to detec
 
 The [Signal Select challenge](evidence/31/signal-reservation.json) tests a protected object and a conditional rule. A round light identifies the color that must stay untouched. Move only the other cube to its matching square. Two trials change only the light. The third swaps the color layout. Document this authored task separately from independent benchmark transfer.
 
+The [opposite-rule control](../configs/tasks/regression/matching_signal.yaml) keeps the same geometry, layout indices, palette, cue and acceptance thresholds. The instruction requires moving the matching color. Require opposite first closures, an idle protected hand, no protected contact, at most 5 mm of protected displacement, and at least 30 settled simulation steps. A correct action on one version cannot pass the other. Count the two instructions as a single conditional selection capability. The original 31N recordings remain exposed.
+
 The shared-tray task checks basic motion and the simulator interface. Unequal parcels stress grip and visual verification within sorting. Milk tests transfer to another item in the cream-cheese scene family. Keep these as regression or transfer checks and exclude them from the count of distinct abilities. The historical four-task LIBERO gate still includes milk.
 
 For Box on Box, contrast the same scene with reversed instructions, then change only the target and check that the placement follows it. Treat the eight combinations as one task. The scripted simulator tier supplies correct label choices. It measures manipulation and scoring. Only live model trials measure recognition and instruction following.

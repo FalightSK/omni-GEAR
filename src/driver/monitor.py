@@ -36,7 +36,10 @@ def location(reference, regions):
         if region.camera != reference.camera or coordinated._hue_gap(reference.hue, region.hue) > 13:
             continue
         u, v, a, b = region.box
-        if not (0.65*w <= a <= 1.35*w and 0.65*h <= b <= 1.35*h):
+        # Both axes can look plausible while the overall footprint halves.
+        # Apply the same scale tolerance to the area in this fixed view.
+        if not (0.65*w <= a <= 1.35*w and 0.65*h <= b <= 1.35*h
+                and 0.65*w*h <= a*b <= 1.35*w*h):
             continue
         distances.append(math.hypot((u-x+(a-w)*0.5)/w, (v-y+(b-h)*0.5)/h))
     if len(distances) != 1:

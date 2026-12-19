@@ -26,7 +26,8 @@ def run_offline(monkeypatch, out, env, task, state, script, *, limit=40, turns=6
             "scene_gt", "center_geom", "closest_geom", "target_center", "cube_right", "task_name",
             "init_state_index", "base_ready_at", "matching_pad_colors_rgb", "native_success",
             "pad_motion", "first_step", "offsets_xy_m", "shifted_pads",
-            "cue_side", "required_side", "first_violation_step", "wrong_order", "signal_select",
+            "cue_side", "required_side", "first_violation_step", "wrong_order",
+            "signal_select", "matching_signal",
         ))
         available = {t["function"]["name"] for t in tools}
         assert available.isdisjoint({"coordinated_transfer", "transfer", "prepare_transfer"})
@@ -387,7 +388,8 @@ def test_t701_one_pair_leaves_other_hand_idle(monkeypatch, tmp_path, arm, choice
 
     def script(i, messages, tools):
         assert i == 0
-        return "manipulate", {"frame": _frame(messages), "plan": choice}
+        return "manipulate", {"frame": _frame(messages), "plan": choice,
+                              "source_color": "unrestricted", "placement_color": "same"}
 
     out = tmp_path / "partial"
     run, events, native = run_offline(monkeypatch, out, "t701", "t701_sort_pads", 0, script, turns=1)
@@ -401,19 +403,27 @@ def test_t701_one_pair_leaves_other_hand_idle(monkeypatch, tmp_path, arm, choice
     assert last["effects"][arm]["persistence"]["state"] == "confirmed"
 
 
-@pytest.mark.parametrize("state,arm,choice", [
-    (0, "robot1", "only E to B"), (1, "robot0", "only D to A"), (2, "robot1", "only E to A"),
-])
-def test_t701_signal_select_with_scripted_selection(monkeypatch, tmp_path, state, arm, choice):
+@pytest.mark.parametrize("match", [False, True])
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_t701_signal_select_with_scripted_selection(monkeypatch, tmp_path, state, match):
     """Isolate physical execution after the live cue-selection failure on exposed layouts."""
     from driver.receipts import commands
 
+    if match:
+        task, rule = "regression/matching_signal", "same as C"
+        choice = ["only D to A", "only E to B", "only D to B"][state]
+    else:
+        task, rule = "t701_signal_select", "different from C"
+        choice = ["only E to B", "only D to A", "only E to A"][state]
+    arm = "robot0" if choice.startswith("only D") else "robot1"
+
     def script(i, messages, tools):
         assert i == 0
-        return "manipulate", {"frame": _frame(messages), "plan": choice}
+        return "manipulate", {"frame": _frame(messages), "plan": choice,
+                              "source_color": rule, "placement_color": "same"}
 
     out = tmp_path / "select"
-    run, events, native = run_offline(monkeypatch, out, "t701", "t701_signal_select", state, script, turns=1)
+    run, events, native = run_offline(monkeypatch, out, "t701", task, state, script, turns=1)
     assert native["success"] and run["native_success"], events[-2:]
     scene = native["scene_gt"]
     assert scene["cubes_lifted"] == 1 and scene["supported_steps"] >= scene["required_steps"]
@@ -748,3 +758,26 @@ def test_libero_missing_rim(tmp_path, monkeypatch, state):
     assert all(e["turn"] == last for e in events if e["type"] == "act_result"
                and e["phase"] in {"close", "lift", "transport", "release"})
     assert sum(not e["cached"] for e in events if e["type"] == "depth_result") <= 24
+
+
+@pytest.mark.parametrize("state,wrong,correct", [
+    (0, "only D to A", "only E to B"), (2, "only D to B", "only E to A"),
+])
+def test_t701_signal_select_rejects_conflicting_choice_before_contact(
+        monkeypatch, tmp_path, state, wrong, correct):
+    """Replay the wrong selections, then let a scripted model revise them on the same image."""
+    def script(i, messages, tools):
+        assert "manipulate" in tools and _frame(messages) == 1
+        if i:
+            assert "Color check for D and C is same, requested different" in messages[0]["content"]
+        return "manipulate", {"frame": 1, "plan": wrong if not i else correct,
+                              "source_color": "different from C", "placement_color": "same"}
+
+    out = tmp_path / "revised"
+    run, events, native = run_offline(monkeypatch, out, "t701", "t701_signal_select", state, script, turns=2)
+    assert native["success"] and run["native_success"], events[-2:]
+    first = next(e for e in events if e["type"] == "adaptive_event")
+    assert first["actions"] == 0 and "Color check" in first["stage"]
+    program, = [e for e in events if e["type"] == "program"]
+    assert program["turn"] == 2 and program["steps"][0]["arm"] == "robot1"
+    assert native["scene_gt"]["selective"]["protected"]["first_violation_step"] is None

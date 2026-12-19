@@ -7,7 +7,7 @@ import time
 
 from driver.adaptive import Interrupted, schema
 from driver.adaptive import prompt as control_prompt
-from driver.coordinated import separate
+from driver.coordinated import _hue_gap, separate
 from driver.grounding import between_candidates
 from driver.program import PLACES, placement
 
@@ -73,6 +73,61 @@ def menus(arms, index):
     if len(choices) > 24:
         return {}
     return choices
+
+
+def shade_relation(a, b):
+    """Compare only the observed saturated patches. Leave a band for lighting differences."""
+    gap = _hue_gap(a.hue, b.hue)
+    if gap <= 10:
+        return "same"
+    if gap >= 24:
+        return "different"
+    return "uncertain"
+
+
+def color_evidence(index):
+    """Describe all pairs uniformly. A similar shade cannot identify a destination or a role."""
+    overhead = [k for k, r in index.items() if r.camera == "birdview"]
+    rows = []
+    for key, source in index.items():
+        if key in overhead:
+            continue
+        comparisons = [f"{shade_relation(source, index[k])} {k}" for k in overhead]
+        rows.append(f"{key}: " + ", ".join(comparisons))
+    return ". ".join(rows)
+
+
+def source_rules(index):
+    rules = {}
+    for key, region in index.items():
+        if region.camera == "birdview":
+            rules[f"same as {key}"] = (key, "same")
+            rules[f"different from {key}"] = (key, "different")
+    return rules
+
+
+def check_color_constraints(index, steps, args):
+    """Reject contradictions before a depth query. Never substitute another object."""
+    source = args.get("source_color")
+    placement = args.get("placement_color")
+    if len(steps) != 2:
+        if any(args.get(k, "unrestricted") != "unrestricted" for k in ("source_color", "placement_color")):
+            raise Interrupted("Color rules here apply to one object. Recheck the number of objects.")
+        return
+    rules = source_rules(index)
+    if (not isinstance(source, str) or (source != "unrestricted" and source not in rules)
+            or placement not in ("same", "different", "unrestricted")):
+        raise Interrupted("For one object specify source_color and placement_color. "
+                          "Use unrestricted only for an unspecified relation.")
+    x, y = (step["region"] for step in steps)
+    checks = [] if source == "unrestricted" else [rules[source]]
+    if placement != "unrestricted":
+        checks.append((y, placement))
+    for key, required in checks:
+        observed = shade_relation(index[x], index[key])
+        if observed != required:
+            raise Interrupted(f"Color check for {x} and {key} is {observed}, requested {required}. "
+                              "No movement. Recheck the letters and the instruction or inspect directly.")
 
 
 def confirm_place(ctx):
@@ -164,10 +219,12 @@ def expand(ctx, args):
     if state.manual:
         return args
     if state.menu:
-        if (set(args) != {"frame", "plan"} or not isinstance(args["plan"], str)
-                or args["plan"] not in state.menu):
+        if ("frame" not in args or set(args) - {"frame", "plan", "source_color", "placement_color"}
+                or not isinstance(args.get("plan"), str) or args["plan"] not in state.menu):
             raise Interrupted("Choose one of the current plans or request direct control.")
-        return {"frame": args["frame"], "steps": state.menu[args["plan"]]}
+        steps = state.menu[args["plan"]]
+        check_color_constraints(ctx.paired_regions, steps, args)
+        return {"frame": args["frame"], "steps": steps}
     if len(ctx.grounding.limits) == 1 and ctx.grasp_plan:
         if not {"frame", "source", "destination"} <= args.keys() or "steps" in args:
             raise Interrupted("Select the source and support by their current letters.")
@@ -334,11 +391,17 @@ def decision(ctx, instruction, messages, schemas):
             return messages, schemas
         prompt = (
             "Choose one complete manipulation plan matching the whole instruction, using manipulate now. "
-            "Wrist letters are the graspable objects. Birdview letters are fixed supports. "
+            "Wrist letters show possible objects. Overhead letters can be destinations or visual clues. "
+            "Read the images to tell them apart. "
             "For one object on another, identify the bottom object first. Move it onto the fixed "
             "support before stacking the other on it. For independent placements choose together "
-            "and match each object to its destination. Use only for a single requested object. "
-            "Use take_control for other tasks."
+            "and match each object to its destination. "
+            "For ONE item choose an 'only' plan. Read the reference in the instruction first. "
+            "Set source_color to the requested relation to its overhead letter. If that color must "
+            "remain untouched, the source must differ from it. Set placement_color relative to the "
+            "selected object. Use unrestricted for unspecified relations. Leave both rules out for "
+            "two objects. Use take_control for other tasks. "
+            f"Measured wrist colors versus overhead patches: {color_evidence(ctx.paired_regions)}."
         )
         if state.blocked_plans:
             prompt += (" The previous assignment violated reach or separation. No object moved. "
@@ -347,7 +410,10 @@ def decision(ctx, instruction, messages, schemas):
                        "Repeating observe will give the same image.")
         choices.insert(0, schema(
             "manipulate", "Choose an exact ordered sequence from the visual alternatives.",
-            {"frame": frame, "plan": {"type": "string", "enum": list(state.menu)}}, ("frame", "plan")
+            {"frame": frame,
+             "source_color": {"type": "string", "enum": ["unrestricted", *source_rules(ctx.paired_regions)]},
+             "placement_color": {"type": "string", "enum": ["unrestricted", "same", "different"]},
+             "plan": {"type": "string", "enum": list(state.menu)}}, ("frame", "plan")
         ))
     elif len(hands) == 1 and ctx.visual_regions and "inspect_scene" in tools:
         if not ctx.grasp_plan and not ctx.actions:

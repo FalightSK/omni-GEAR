@@ -45,3 +45,22 @@ def test_signal_config_matches_reserved_rule():
     cue = selected["first"]
     assert cfg["signal"]["match"] == (selected["rule"] == "match")
     assert cfg["signal"]["layouts"] == [[0, cue], [0, 1-cue], [1, 1-cue]]
+
+
+def test_matching_signal_reverses_only_the_instruction_and_required_side():
+    from pathlib import Path
+
+    import yaml
+
+    from environments.t701.signal import Signal
+
+    tasks = Path(__file__).resolve().parents[2] / "configs/tasks"
+    original = yaml.safe_load((tasks / "t701_signal_select.yaml").read_bytes())
+    flipped = yaml.safe_load((tasks / "regression/matching_signal.yaml").read_bytes())
+    assert original.pop("task") != flipped.pop("task")
+    assert "different" in original.pop("description") and "same" in flipped.pop("description")
+    for state in range(3):
+        a, b = (Signal.load(config["signal"], state) for config in (original, flipped))
+        assert a.scene == b.scene and a.cue == b.cue == b.active != a.active
+    assert original["signal"].pop("match") is False and flipped["signal"].pop("match") is True
+    assert original == flipped

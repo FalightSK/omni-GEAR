@@ -26,7 +26,10 @@ def ctx():
 def test_image_menu_preserves_both_orders_and_both_assignments(ctx):
     assert len(ctx.adaptive.menu) == 10
     for plan in ctx.adaptive.menu:
-        expanded = expand(ctx, {"frame": 2, "plan": plan})
+        rules = {}
+        if plan.startswith("only"):
+            rules = {"source_color": "unrestricted", "placement_color": "unrestricted"}
+        expanded = expand(ctx, {"frame": 2, "plan": plan, **rules})
         goal = Program.parse(ctx, expanded)
         assert goal.dependency == plan.startswith("first")
         assert goal.simultaneous == plan.startswith("together")
@@ -518,3 +521,60 @@ def test_spatial_decision_offers_only_relevant_fields_and_compatible_landings(ct
     for k in ("C", "E"):
         ctx.measured_candidates[k] = {"shape": "occluded"}
     assert "manipulate" not in request()[1]
+
+
+@pytest.mark.parametrize("a,b,relation", [
+    (254, 3, "same"), (0, 10, "same"), (20, 31, "uncertain"), (255, 22, "uncertain"),
+    (230, 254, "different"), (125, 253, "different"),
+])
+def test_observed_color_is_circular_and_has_an_uncertainty_band(a, b, relation):
+    from driver.dialogue import shade_relation
+
+    x, y = (Region("any", (0, 0, 20, 20), h) for h in (a, b))
+    assert shade_relation(x, y) == shade_relation(y, x) == relation
+
+
+def test_model_declares_the_relation_and_keeps_its_choice(ctx):
+    from dataclasses import replace
+
+    from driver.dialogue import color_evidence
+
+    # Rotate the colors and exchange the wrists. The geometry and allowed plans do not change.
+    original = ctx.adaptive.menu.copy()
+    for offset in (0, 66, 230):
+        for flip in (False, True):
+            hues = [20, 132, *([130, 18] if flip else [18, 130])]
+            for key, hue in zip("ABCD", hues, strict=True):
+                ctx.paired_regions[key] = replace(ctx.paired_regions[key], hue=(hue + offset) % 256)
+            assert menus(("x", "y"), ctx.paired_regions) == original
+            for key in "CD":
+                same = (key == "C") != flip
+                assert f"{key}: {'same' if same else 'different'} A" in color_evidence(ctx.paired_regions)
+                dest = "A" if same else "B"
+                plan = f"only {key} to {dest}"
+                args = {"frame": 2, "plan": plan, "placement_color": "same",
+                        "source_color": "same as A" if same else "different from A"}
+                assert expand(ctx, args)["steps"] == original[plan]
+                with pytest.raises(Interrupted, match="Color check"):
+                    expand(ctx, {**args, "placement_color": "different"})
+                with pytest.raises(Interrupted, match="Color check"):
+                    expand(ctx, {**args, "source_color": "different from A" if same else "same as A"})
+
+
+@pytest.mark.parametrize("rule", [None, {}, [], "same as C", "different from absent", "same as Z", 0])
+def test_one_object_requires_a_current_overhead_reference_or_explicit_opt_out(ctx, rule):
+    with pytest.raises(Interrupted, match="source_color"):
+        expand(ctx, {"frame": 2, "plan": "only C to B", "source_color": rule, "placement_color": "same"})
+    with pytest.raises(Interrupted, match="placement_color"):
+        expand(ctx, {"frame": 2, "plan": "only C to B", "source_color": "unrestricted"})
+
+
+def test_uncertain_evidence_cannot_confirm_either_relation(ctx):
+    ctx.paired_regions["A"] = Region("birdview", (4, 4, 30, 30), 25)
+    for rule in ("same as A", "different from A"):
+        with pytest.raises(Interrupted, match="uncertain"):
+            expand(ctx, {"frame": 2, "plan": "only C to B",
+                         "source_color": rule, "placement_color": "unrestricted"})
+    with pytest.raises(Interrupted, match="one object"):
+        expand(ctx, {"frame": 2, "plan": "together C to A, D to B",
+                     "source_color": "same as A", "placement_color": "same"})

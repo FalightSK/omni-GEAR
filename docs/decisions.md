@@ -595,3 +595,17 @@ Impact. Keep the measured final contact, the two bounded tilt commands, the coll
 Decision. For a two-hand proposal rejected before motion on reach or separation, exclude that exact choice on the current observation. Direct inspection can return to the menu only with the same observation generation, identical regions and no suspected load or active stop.
 Why. The planner rejected an unreachable pairing but repeated inspection alone could not repair the assignment.
 Impact. The model chooses a revision. No arm swap is automatic. New motion invalidates the permission. For single-hand transfers a rejected edge also identifies the adjacent measured patches. No MCP or baseline change.
+
+
+## D-097 - Check the declared relation before moving one hand
+
+Decision. In the adaptive two-hand menu a single pick requires the model to name its source color relation to a current overhead letter and its placement color relation to the selected source. Either can be unrestricted. Compare the observed saturated patches on a circular hue scale. Reject contradictions and ambiguous comparisons before motion.
+Why. Treating every overhead region as a destination erased a distinction between landmarks and supports. The first trial and its cue reversal selected the same hand.
+Impact. No candidate is picked automatically. Full orderings and direct control remain available. A model can still misunderstand or omit a constraint. Identity, task rules and evaluator verdicts stay outside the driver.
+
+
+## D-098 - Check the visible footprint of a tracked support
+
+Decision. Apply the existing fixed-view size tolerance to projected bounding-box area as well as width and height.
+Why. A same-color patch with less than half the area could match both span limits and interrupt an otherwise visible placement.
+Impact. Only one plausible patch can confirm continued tracking. A missing match, similar duplicate or inconclusive displacement still prevents initial transport. No controller access to task identities or object poses.
