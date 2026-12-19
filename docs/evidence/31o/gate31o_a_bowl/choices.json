@@ -1,0 +1,156 @@
+{
+  "revision": "9e844a9e9c86ee6620cbc6f2371a46d8a5e3dadc",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 0,
+      "actions_sha256": "fda0638724716b6cd0881380ab8e36a49843f14d082cfbc18d4de425a1968145",
+      "verified_images": 108,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 829,
+            "completion_tokens": 32,
+            "total_tokens": 861
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"C between A and F\",\"destination\":\"H\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1770,
+            "completion_tokens": 30,
+            "total_tokens": 1800
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":3,\"source\":\"F between C and I\",\"destination\":\"I\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2133,
+            "completion_tokens": 30,
+            "total_tokens": 2163
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 1,
+      "actions_sha256": "c6e6783d5deccf7114b23cb62931b03678809854a16dd010c146b36181ceec39",
+      "verified_images": 108,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 826,
+            "completion_tokens": 32,
+            "total_tokens": 858
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"D between B and F\",\"destination\":\"H\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1750,
+            "completion_tokens": 30,
+            "total_tokens": 1780
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":3,\"source\":\"F between D and I\",\"destination\":\"I\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2125,
+            "completion_tokens": 30,
+            "total_tokens": 2155
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_spatial/0",
+      "state": 2,
+      "actions_sha256": "fdee5520f8c02029575aab9044d0ca75b6c526038d9aedf01f9db11ddd2c354a",
+      "verified_images": 96,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_surface\",\"pick\":\"top_rim\",\"between\":true}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 828,
+            "completion_tokens": 32,
+            "total_tokens": 860
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"D between B and G\",\"destination\":\"G\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1722,
+            "completion_tokens": 30,
+            "total_tokens": 1752
+          }
+        }
+      ]
+    }
+  ]
+}

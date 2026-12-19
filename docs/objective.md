@@ -1,5 +1,7 @@
 # Project Objective
 
+The current priority is to preserve correct ordering while adapting to a changed instruction or destination. In the [latest T701-HT test](verification-31.md#measured-outlines-on-83345e8), the robot recovered from three destination shifts. It still chose the wrong base once and stopped on both opposite signal rules. Requalify each ability on one frozen revision before claiming generalization.
+
 On 18 December 2026, the [four-task LIBERO gate](verification-19i.md) passed three consecutive states for each of three distinct sample scenes and a reserved milk task. Milk tested a new object and instruction within the existing floor scene family. [Two-arm sorting](verification-20.md) then passed three states in the installed reBot T701-HT simulator. Wine placement after release, crossed transfers and physical hardware performance remain unverified.
 
 On 19 December, [Box on Box](verification-23.md) introduced a sequential task in which the first object becomes the support for the second. The first Luna gate stopped after one success and a token stop before motion. The [coverage table](testing.md#capability-coverage) distinguishes five primary abilities. Position swaps, new box dimensions and additional seeds measure consistency within an ability.

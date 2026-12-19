@@ -1,0 +1,60 @@
+[
+  {
+    "recording": "outputs/gate31p_a_match/leg_01",
+    "scope": "observation_and_depth",
+    "identity": {
+      "benchmark": "t701",
+      "task": "regression/matching_signal",
+      "task_name": "The round signal marks the color to move. Move only the cube whose color is the same as the round signal. Put it on the square pad that matches that cube, release it and let it rest. Never touch or move the other cube.",
+      "episode": "regression/matching_signal@seed0",
+      "seed": 0,
+      "init_state_index": 0
+    },
+    "recorded_success": false,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 0,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 0.0,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": {
+      "after_actions": 0,
+      "reason": "initial cameras"
+    },
+    "contact_checks": 1,
+    "contact_differences": 0,
+    "depth_checks": 4,
+    "max_depth_error_m": 0.0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.001735687255859375
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 0.006418863932291667
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": false,
+        "pixel_mae": 9.409586588541667e-05
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": false,
+    "replayed_actions": 0,
+    "matched": false,
+    "config_match": true
+  }
+]

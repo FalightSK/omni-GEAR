@@ -1,0 +1,128 @@
+{
+  "revision": "9e844a9e9c86ee6620cbc6f2371a46d8a5e3dadc",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_90/27",
+      "state": 0,
+      "actions_sha256": "915270def06a29049a1fc1c3eb8134afc8dbd882688fd4542e7a85c9c729fef8",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_incline\",\"pick\":\"side\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 817,
+            "completion_tokens": 31,
+            "total_tokens": 848
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"cue\":\"The lone dark green wine bottle with a narrow neck and tan cork, visible upright beside the drawer in agentview and as a small circular cap in birdview.\",\"alternative\":\"I\",\"contrast\":\"I is the nearby gray mottled bowl-like dish with a broad round opening, not the green corked bottle.\",\"under_source\":\"The light wood tabletop to the right of the tilted wine rack and beside the gray bowl.\",\"place\":\"on_incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1825,
+            "completion_tokens": 116,
+            "total_tokens": 1941
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_90/27",
+      "state": 1,
+      "actions_sha256": "6382f047c574d469963f6725465c32a238594102df4d210253c3119d2aeb4f62",
+      "verified_images": 148,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_incline\",\"pick\":\"side\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 817,
+            "completion_tokens": 31,
+            "total_tokens": 848
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"cue\":\"Tall upright dark-green wine bottle with a small gold cap, positioned on the counter near the bowl; its birdview footprint is a tiny round dark mark with a gold center.\",\"alternative\":\"B\",\"contrast\":\"B is a pale horizontal countertop area, not a tall bottle with a distinct gold cap.\",\"under_source\":\"The bottle is standing on the light-colored countertop.\",\"place\":\"on_incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1825,
+            "completion_tokens": 106,
+            "total_tokens": 1931
+          }
+        }
+      ]
+    },
+    {
+      "env": "libero",
+      "task": "libero_90/27",
+      "state": 2,
+      "actions_sha256": "458566d4103035a5563e9d7ec82981487accb49d4fbf513c7f24e1c7200ab474",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "inspect_scene",
+              "arguments": "{\"frame\":1,\"place\":\"on_incline\",\"pick\":\"side\",\"between\":false}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 817,
+            "completion_tokens": 31,
+            "total_tokens": 848
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":2,\"source\":\"G\",\"destination\":\"H\",\"cue\":\"The source is the upright dark green wine bottle with a small tan cork visible on the countertop; in the birdview G appears as the tiny round dark top immediately above the tabletop, while H is the wood wine rack with its sloped surfaces and dark base at the left.\",\"alternative\":\"I\",\"contrast\":\"I is the separate silver perforated bowl, visibly wider and shallow, unlike the narrow upright bottle with a cork.\",\"under_source\":\"light wood countertop\",\"place\":\"on_incline\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1825,
+            "completion_tokens": 125,
+            "total_tokens": 1950
+          }
+        }
+      ]
+    }
+  ]
+}

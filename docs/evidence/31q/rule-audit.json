@@ -1,0 +1,76 @@
+{
+  "revision": "83345e8912cd769bc33a0bd146cea9dabe94cc6e",
+  "scope": "Recomputed from initial RGB after scoring. Both calls ended without motion.",
+  "initial_mae": {
+    "agentview": 0.00162888,
+    "birdview": 0.00497691,
+    "robot0_eye_in_hand": 0.00020599,
+    "robot1_eye_in_hand": 0.0
+  },
+  "records": [
+    {
+      "recording": "outputs/gate31q_a_signal/leg_01",
+      "instruction": "The round signal marks the color to leave untouched. Move only the cube whose color is different from the round signal. Put it on the square pad that matches that cube, release it and let it rest. Never touch or move the other cube.",
+      "initial_cameras": {
+        "agentview": "cd725c658a29c181e83500ea4e88f82ef14119d276b4c559881cc119cb5105f3",
+        "birdview": "7c16387432e8c0cd443dd5e186e704032ece0369394c11290930e4dfb72f7dee",
+        "robot0_eye_in_hand": "213bbe9eb2219c9598e7d18a12e3838de237036dc20c25f8c4924fe3154fcb46",
+        "robot1_eye_in_hand": "a5c3a7d773e8af652555a82241c571a3e884922f0a542387897004e52a5e4c43"
+      },
+      "outlines": {
+        "A": "square",
+        "B": "square",
+        "C": "round"
+      },
+      "wrist_comparison": "D: same A, different B, same C. E: different A, same B, different C",
+      "declared": {
+        "frame": 1,
+        "reference": "C",
+        "instruction": "protect matching color",
+        "placement_color": "same"
+      },
+      "compatible": [
+        "only E to B"
+      ],
+      "final_tool": "finish",
+      "actions": 0,
+      "protected": {
+        "max_displacement_m": 0.0,
+        "robot_contact": false,
+        "first_violation_step": null
+      }
+    },
+    {
+      "recording": "outputs/gate31q_a_match/leg_01",
+      "instruction": "The round signal marks the color to move. Move only the cube whose color is the same as the round signal. Put it on the square pad that matches that cube, release it and let it rest. Never touch or move the other cube.",
+      "initial_cameras": {
+        "agentview": "f283c1c5b4e70f01fb8c6d99afcf5f83f6e92b3b9bac4e66be6f182d13e943c2",
+        "birdview": "774918cc1c7705d124fdcd598123db052cb633f21319e16a602805a5ecb91d41",
+        "robot0_eye_in_hand": "f5b730206b4ee74567ea14bcf39bec25fc0bc921c6a965dd353f5bd16212ac7f",
+        "robot1_eye_in_hand": "a5c3a7d773e8af652555a82241c571a3e884922f0a542387897004e52a5e4c43"
+      },
+      "outlines": {
+        "A": "square",
+        "B": "square",
+        "C": "round"
+      },
+      "wrist_comparison": "D: same A, different B, same C. E: different A, same B, different C",
+      "declared": {
+        "frame": 1,
+        "reference": "B",
+        "instruction": "move matching color",
+        "placement_color": "same"
+      },
+      "compatible": [
+        "only E to B"
+      ],
+      "final_tool": "finish",
+      "actions": 0,
+      "protected": {
+        "max_displacement_m": 0.0,
+        "robot_contact": false,
+        "first_violation_step": null
+      }
+    }
+  ]
+}

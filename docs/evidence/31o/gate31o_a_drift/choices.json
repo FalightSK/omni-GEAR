@@ -1,0 +1,128 @@
+{
+  "revision": "9e844a9e9c86ee6620cbc6f2371a46d8a5e3dadc",
+  "records": [
+    {
+      "env": "t701",
+      "task": "regression/shifted_pads",
+      "state": 0,
+      "actions_sha256": "eec065996151933b2ccdc84f30712d925beb921fb870e81ca023e82df8bd81c6",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"together C to A, D to B\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1488,
+            "completion_tokens": 30,
+            "total_tokens": 1518
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "place_held",
+              "arguments": "{\"frame\":2,\"destinations\":{\"robot0\":\"A\",\"robot1\":\"B\"}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2026,
+            "completion_tokens": 31,
+            "total_tokens": 2057
+          }
+        }
+      ]
+    },
+    {
+      "env": "t701",
+      "task": "regression/shifted_pads",
+      "state": 1,
+      "actions_sha256": "b9e8e675205d85e5252fbe52e2777c41968b482e78d93f630d60b1a2a8504e36",
+      "verified_images": 144,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"together C to B, D to A\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1488,
+            "completion_tokens": 30,
+            "total_tokens": 1518
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "place_held",
+              "arguments": "{\"frame\":2,\"destinations\":{\"robot0\":\"B\",\"robot1\":\"A\"}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2029,
+            "completion_tokens": 31,
+            "total_tokens": 2060
+          }
+        }
+      ]
+    },
+    {
+      "env": "t701",
+      "task": "regression/shifted_pads",
+      "state": 2,
+      "actions_sha256": "b339c781ea1d2c416270acea43b832a18bee3670e2a97265f2c473a7fa7a8942",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"together C to A, D to B\",\"source_color\":\"unrestricted\",\"placement_color\":\"unrestricted\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1488,
+            "completion_tokens": 42,
+            "total_tokens": 1530
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "place_held",
+              "arguments": "{\"frame\":2,\"destinations\":{\"robot0\":\"B\",\"robot1\":\"A\"}}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 2038,
+            "completion_tokens": 31,
+            "total_tokens": 2069
+          }
+        }
+      ]
+    }
+  ]
+}

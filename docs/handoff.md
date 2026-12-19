@@ -4,6 +4,8 @@ Start with the [progress tracker](plan.md#progress-tracker) and [campaign report
 
 ## Adaptive evaluation
 
+Start with [the current failures](verification-31.md#measured-outlines-on-83345e8) and [next verification](verification-31.md#next-verification). Revision `83345e8` scored 7/10 in the affected T701-HT menu. Preserve the assisted default. The time-limited campaign closed after episode 383 with 1,704,465 reported tokens across 327 paid attempts. New multi-leg runs require a new approval.
+
 - The [matched run](verification-31.md#matched-luna-comparison) uses `938f809`. The [state table](evidence/31n/results.md) contains all 72 matched attempts. Adaptive passed 19/24, assisted 13/24 and minimal 0/24. Primary consistency and moving-target recovery passed. Both transfer tasks failed their qualifying streaks. All 75 decision replays agreed, including three extra controls. See the [limits of strict replay](verification-31.md#reproducibility-of-the-75-trials).
 - Retire `libero_goal/7` and `t701_signal_select` from future unseen counts. The [scripted isolation test](evidence/31n/selection-control.json) shows that the transfer skill can move the correct cube safely on these layouts. Luna picked the right-hand cube every time, touching the protected cube in states 0 and 2.
 

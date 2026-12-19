@@ -211,3 +211,51 @@ def test_published_cost_tables_include_all_matching_failures():
                 assert max(errors.values()) <= protocol["max_initial_mae"]
         a, m = (calculated["summary"][p] for p in ("adaptive", "minimal"))
         assert shown["savings_gate"] == (a["successes"] >= m["successes"] and a["tokens"] < m["tokens"])
+
+
+def test_paired_rule_audit_preserves_both_no_motion_failures():
+    root = EVIDENCE / "31q"
+    pair = read(root / "rule-audit.json")
+    protocol = read(root / "protocol.json")
+    assert pair["revision"] == protocol["revision"]
+    assert max(pair["initial_mae"].values()) <= protocol["max_initial_mae"]
+    expected = [("signal", "round", "left"), ("match", "square", "right")]
+    for row, (variant, shape, side) in zip(pair["records"], expected, strict=True):
+        folder = root / f"gate31q_a_{variant}"
+        assert Path(row["recording"]).parent.name == folder.name
+        audit, = read(folder / "audit.json")
+        trial, = read(folder / "choices.json")["records"]
+        assert row["instruction"] == audit["identity"]["task_name"]
+        assert row["initial_cameras"] == audit["initial_cameras"]
+        assert pair["initial_mae"].keys() == row["initial_cameras"].keys()
+        selection, end = trial["turns"]
+        rule, = selection["tool_calls"]
+        stop, = end["tool_calls"]
+        assert rule["name"] == "select_one" and stop["name"] == row["final_tool"] == "finish"
+        assert json.loads(rule["arguments"]) == row["declared"]
+        assert row["outlines"][row["declared"]["reference"]] == shape
+        assert len(audit["commands"]) == row["actions"] == 0
+        assert not trial["success"] and not audit["evaluator"]["success"]
+        scene = audit["evaluator"]["scene"]["selective"]
+        assert scene["required_side"] == side
+        assert scene["protected"] == row["protected"]
+        assert not scene["protected"]["robot_contact"]
+        assert scene["protected"]["max_displacement_m"] == 0
+
+
+def test_stack_order_is_preserved_when_colors_swap():
+    folder = EVIDENCE / "31q" / "gate31q_a_box"
+    trials = read(folder / "choices.json")["records"]
+    audits = read(folder / "audit.json")
+    results = []
+    for trial, audit in zip(trials, audits, strict=True):
+        first = next(k for cmd in audit["commands"] for k, v in cmd.items() if v.get("gripper") == 1)
+        scene = audit["evaluator"]["scene"]
+        color = scene[{"robot0": "right_color", "robot1": "left_color"}[first]]
+        assert scene["wrong_order"] == (color != scene["base_color"])
+        assert trial["success"] == audit["evaluator"]["success"]
+        if trial["success"]:
+            assert scene["base_ready_at"] < scene["top_lifted_at"]
+            assert scene["supported_steps"] >= scene["required_steps"]
+        results.append((trial["state"], first, scene["wrong_order"], trial["success"]))
+    assert results == [(0, "robot0", False, True), (1, "robot0", True, False)]

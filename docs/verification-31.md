@@ -1,5 +1,7 @@
 # Step 31 | Does the robot change its plan?
 
+**Latest revision** · [7/10 in the T701-HT regression test](#measured-outlines-on-83345e8) · [Last complete primary pass](#selection-and-tracking-on-9e844a9) · [Remaining work](#next-verification)
+
 This evaluation asks whether the model can select a goal, the controller can act on current measurements and the system can change course without seeing the evaluator's answer. A fixed command recording provides a control. All results refer to simulation.
 
 **Latest matched evaluation** · [Results](#frozen-results-on-938f809) · [Every state](evidence/31n/results.md) · [Costs and timing](#cost-and-timing) · [Transfer failures](#limits-of-transfer) · [Replay coverage](#reproducibility-of-the-75-trials)
@@ -420,3 +422,77 @@ Strict sensor replay matched **62 of 63 eligible recordings**. All 27 adaptive t
 ### Offline release checks
 
 The full simulator suite for the frozen implementation passed **217/217** distinct tests, 133 in LIBERO and 84 in the T701-HT environment. The later scripted isolation checks added three distinct T701 scenarios. All three passed alongside the two existing idle-hand controls. The archived results and selection controls passed 598 unit and mock tests with a clean Ruff check.
+
+
+## Selection and tracking on 9e844a9
+
+The paired [control](evidence/31o/protocol.json) reversed the instruction while keeping the two cubes, square pads and round marker in the same places. The evaluator reverses which object must stay untouched. This is one ability measured under two rules. All three original layouts were already exposed. No new LIBERO holdout was opened.
+
+Two checks addressed the first selection failure. The model could declare a color relation before moving one hand. The driver checked that relation against the current wrist and overhead patches. The first offline test on the matching instruction also exposed a tracking problem. A 40 by 44 pixel patch passed the width and height checks for a 60 by 60 destination despite having less than half its projected area. Comparing area as well as both spans recovered that case. The scripted choices then passed all six layouts. A similar duplicate still blocks transport.
+
+| GPT-6 Luna | Result | Actions per attempt | Reported tokens |
+|---|---:|---|---:|
+| Bowl to plate | 3/3 | 26, 26, 23 | 12,229 |
+| Cream cheese to basket | 3/3 | 35, 35, 35 | 10,417 |
+| Wine to rack | 3/3 | 37, 36, 37 | 8,366 |
+| Color sorting | 3/3 | 37, 37, 36 | 4,566 |
+| Box on Box | 3/3 | 45, 47, 46 | 5,981 |
+| Moving pads | 3/3 | 37, 35, 37 | 10,752 |
+| Changed target only | 1/1 | 45 | 3,079 |
+| Protect the matching color | 0/1 | 32 | 14,895 |
+| Move the matching color | 1/2 | 31, 32 | 6,912 |
+
+Primary consistency held at **15/15** for 41,559 tokens. The [order and target control](evidence/31o/order-control.json) also passed. Both selective streaks failed. The whole round used 77,197 tokens for 22 episodes. The 31N matched comparison is unchanged.
+
+- In [protect the matching color](evidence/31o/gate31o_a_signal/choices.json), Luna correctly stated that the source must differ from C, then selected D, which had the same hue as C. The first check rejected that choice before any motion. Luna requested direct control and submitted the same D to A transfer through the full editor. The editor lost the constraint. The protected cube moved 153.7743 mm.
+- In [move the matching color](evidence/31o/gate31o_a_match/choices.json), state 0 passed. On state 1 Luna again asked for a different color even though the instruction requested a match. The proposed motion agreed with that incorrect rule. The evaluator recorded protected contact on step 174 in both failed episodes. The model's verbal assertion of success did not affect scoring.
+
+These failures require separate checks for interpreting the instruction and applying it to a motion. A color consistency check cannot establish that the model understood the instruction.
+
+
+## Separate rule and motion decisions
+
+Revision `02de174` separated selecting a visual rule from issuing motion. A `select_one` call never moves the robot. Once the model selects a role for the reference, only compatible single-item plans and finish are available until the decision ends. The submitted plan is checked again before execution. All 26 targeted simulator checks passed offline. The [protocol](evidence/31p/protocol.json) covers the affected paired menu.
+
+| Luna adaptive | Native result | Reported tokens | Observation |
+|---|---:|---:|---|
+| [Protect matching color](evidence/31p/gate31p_a_signal/choices.json) | 1/2 | 6,115 | State 0 correctly selected the other color. State 1 selected a square as the reference and stopped before motion. |
+| [Move matching color](evidence/31p/gate31p_a_match/choices.json) | 0/1 | 4,997 | A joint assignment failed reach checks. The subsequent single-item decision used the wrong reference and stopped. |
+| [Color sorting](evidence/31p/gate31p_a_sort/choices.json) | 1/2 | 6,295 | The rejected pairing in state 1 led to an inappropriate single-object rule. |
+| [Box on Box](evidence/31p/gate31p_a_box/choices.json) | 1/2 | 2,872 | State 1 required purple first. The right hand moved orange first. The evaluator latched wrong order. |
+| [Moving pads](evidence/31p/gate31p_a_drift/choices.json) | 3/3 | 12,456 | Both hands kept their loads until the new placements were confirmed. |
+
+Luna passed **6/10** attempts for 32,735 tokens. Both selective failures stopped without protected contact. They count as failures. Sorting and stacking regressed relative to 31O. The [decision replays](evidence/31p/reproduction.json) reproduced 10/10 verdicts and all 274 actions. Strict replay matched 7/9 eligible recordings. Two stopped inspections differed on the initial render. One other attempt ended without a physical command or completed depth read. No new LIBERO task or external transfer was tested in this round.
+
+
+## Measured outlines on 83345e8
+
+The latest opt-in driver measures the outline on raw camera pixels before drawing labels. It compares the observed mask with a disk and a rectangle and can return an uncertain result. The model still chooses the reference, rule, order and motion. The [frozen protocol](evidence/31q/protocol.json) rechecks the affected T701-HT tasks on exposed layouts. Every row is a separate streak, stopped at its first failure.
+
+| Luna adaptive | Result | Bounded actions | Reported tokens |
+|---|---:|---|---:|
+| [Color sorting](evidence/31q/gate31q_a_sort/bench_summary.json) | 3/3 | 37, 37, 36 | 4,587 |
+| [Box on Box](evidence/31q/gate31q_a_box/bench_summary.json) | 1/2 | 45, 50 | 2,928 |
+| [Moving pads](evidence/31q/gate31q_a_drift/bench_summary.json) | 3/3 | 37, 35, 37 | 10,761 |
+| [Protect matching color](evidence/31q/gate31q_a_signal/choices.json) | 0/1 | 0 | 3,147 |
+| [Move matching color](evidence/31q/gate31q_a_match/choices.json) | 0/1 | 0 | 3,162 |
+| **Total** | **7/10** | **314** | **24,585** |
+
+| Correct base first, state 0 | Wrong order, state 1 | Both destinations moved, state 2 |
+|---|---|---|
+| ![Purple moved to the target before the other box](evidence/31q/base.gif) | ![Orange moved first and the evaluator rejected the stack](evidence/31q/order.gif) | ![The loaded hands redirect to the shifted pads](evidence/31q/drift.gif) |
+
+**Order.** On the second [stacking attempt](evidence/31q/gate31q_a_box/choices.json), the right hand moved orange first. The instruction required purple first. A visibly stable stack could not undo that violation. State 2 was skipped.
+
+**Selection.** The [paired camera audit](evidence/31q/rule-audit.json) found square A, square B and round C on both initial views. The protect trial chose C and identified the correct E to B transfer in its finish explanation. The model issued no motion command. The reverse trial chose square B as the signal. Both trials stopped without contact or displacement of the protected object. Neither completed the transfer. Executing prose from a finish request would violate the model's control over motion.
+
+**Reproduction.** The [31Q replays](evidence/31q/reproduction.json) reproduced all ten decisions and 314 actions. Strict replay matched all eight eligible trajectories. The two remaining runs had no action or completed depth read. The earlier [31O replays](evidence/31o/reproduction.json) matched all 22 decisions and all 22 strict trajectories. Those attempts used 47 replies and 787 actions.
+
+**Release decision.** Keep assisted as the default. The 15/15 primary streak was last demonstrated on 31O. The 31Q menu still regresses on ordered stacking and selective transfer. None of these rounds establishes fresh transfer or qualifies the current revision on the whole suite.
+
+## Next verification
+
+1. Replay the two opposite instructions on matched views. Test selection of the reference and source separately from issuing a motion. Keep finish terminal and log a missing motion as a failure.
+2. Test the selected base against the first commanded grasp while varying left/right assignment, color and final pad independently. Keep semantic labels and evaluator checks outside the controller.
+3. Establish contact, direction of travel and repeated visible progress for articulated controls in simulation. Require release and persistent support for a physical placement claim.
+4. Freeze a new candidate before repeating the primary, disturbance and paired policy gates. Reserve unused transfer cases separately. Include failures, idle episodes and skipped states in the report.

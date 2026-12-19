@@ -1,0 +1,59 @@
+{
+  "revision": "02de174c33892c7c8584c1c7dbbc6179be806c03",
+  "records": [
+    {
+      "env": "t701",
+      "task": "t701_box_on_box",
+      "state": 0,
+      "actions_sha256": "043ce3e959e13b1e21da4c1ac9c3b65e04af36d94377d41ec97b33abe34da5e6",
+      "verified_images": 184,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"first B to A, then C on B\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1406,
+            "completion_tokens": 30,
+            "total_tokens": 1436
+          }
+        }
+      ]
+    },
+    {
+      "env": "t701",
+      "task": "t701_box_on_box",
+      "state": 1,
+      "actions_sha256": "d91f61f6e27b0d922588a1700f3bff758dcf3131b952cf597f9c64f47b7f8c75",
+      "verified_images": 204,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"first B to A, then C on B\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1406,
+            "completion_tokens": 30,
+            "total_tokens": 1436
+          }
+        }
+      ]
+    }
+  ]
+}

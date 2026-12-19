@@ -12,6 +12,10 @@ These recordings show GPT-6 Luna on frozen revision `938f809`. The wine episode 
 
 ## Verification status | 19 December 2026
 
+**Latest controller** · [ReBot T701-HT results and recordings](docs/verification-31.md#measured-outlines-on-83345e8) on `83345e8` show 7/10 successes. Sorting and recovering from moved pads each passed 3/3. One stack used the wrong base and both signal trials stopped before motion. Adaptive remains opt-in. The last complete primary pass was on [9e844a9](docs/verification-31.md#selection-and-tracking-on-9e844a9).
+
+### Matched comparison on 938f809
+
 **Adaptive passed 15/15 primary episodes and 3/3 moving-target recoveries.** Both transfer tests fell short. The robot turned on the stove in 0/3 cases and chose the permitted cube in 1/3 Signal Select scenes. Generalization to new manipulation skills remains open.
 
 | Same 24 starting states | Native successes | Tokens per attempt | Tokens per success |

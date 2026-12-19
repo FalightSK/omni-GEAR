@@ -2,6 +2,23 @@
 
 **19 December 2026 · Current checkpoint**
 
+The six-hour campaign used **1,704,465 reported tokens in 327 paid episodes**, including every failure, or 5.68% of the 30 million ceiling. The [ledger](evidence/paid-episodes.csv) covers episodes 57–383 plus the 56 earlier attempts.
+
+The [latest T701-HT tests](verification-31.md#measured-outlines-on-83345e8) on `83345e8` passed 7/10. Sorting and moving pads each passed 3/3, stacking passed 1/2, and both opposite signal rules stopped before motion. See the [last full primary pass](verification-31.md#selection-and-tracking-on-9e844a9) for the earlier 15/15 streak. The matched results below belong to a separate freeze.
+
+## Six-hour acceptance review
+
+| Goal | Evidence | Status |
+|---|---|---|
+| Model controls the order and target | [Reversal and target checks](verification-31.md#frozen-results-on-938f809) changed the first grasp or destination. The latest [swapped-color case](verification-31.md#measured-outlines-on-83345e8) kept the same first hand and failed. | Demonstrated on an earlier revision. Regression open. |
+| Three successes per primary task | [31O](verification-31.md#selection-and-tracking-on-9e844a9) passed 15/15. The later 31Q trial stopped stacking after 1/2. | Earlier pass only. Wine release remains unverified. |
+| Recovery from disturbance | The robot redirected both hands on [3/3 moved-pad trials](evidence/31q/gate31q_a_drift/bench_summary.json). | Passed for this disturbance. |
+| New skill in each simulator | [Stove switch and Signal Select](verification-31.md#limits-of-transfer) scored 0/3 and 1/3. Signal Select was authored for this project. | Failed. Both tasks are now exposed. |
+| Lower cost at equal or better success | [Matched 31N comparison](verification-31.md#matched-luna-comparison) includes every failed attempt. Adaptive used 73.2% fewer tokens than minimal and 0.55% more than assisted. | Passed against minimal. |
+| Reproducibility | [31N replay](verification-31.md#reproducibility-of-the-75-trials) matched all 75 decisions and 62/63 eligible strict recordings. [31Q](evidence/31q/reproduction.json) reproduced all ten decisions. | One strict comparison mismatch on 31N. |
+
+The campaign included 326 GPT-6 Luna episodes and [one SOL stacking diagnostic](evidence/25/sol/bench_summary.json). Across 141 benchmark summaries, 252 attempts reached native success and 75 did not. These are development totals across different revisions, tasks and policies. They cannot estimate the final policy's success rate. The 327 attempted episodes had a combined configured ceiling of 24,507,000 tokens. Every recorded attempt stayed within its action, wall-time and token limits. No physical robot was used.
+
 ## What the robot can do
 
 On frozen revision `938f809`, GPT-6 Luna with adaptive control passed **15/15 primary trials** and corrected placement on **3/3 moving targets**. Wine reached the rack while held in every trial. Only the simulator's native predicate counted that as success. The model changed which hand closed first when the stacking instruction reversed. The [full comparison](verification-31.md#matched-luna-comparison) and [per-state records](evidence/31n/results.md) cover every attempt.
@@ -40,6 +57,9 @@ Episodes 57–72 used 159,965 tokens. These trials tested separate revisions, so
 | 229–250 | [Reach and support](verification-31.md#revising-an-unreachable-assignment) | 20/22 | — | 67,536 | Primary 15/15, recovery 1/2 and target control 1/1. Exposed second Wine 3/3 and stove 0/1. |
 | 251–266 | [Rejected comparison request](verification-31.md#incomplete-qualification-after-a-rejected-request) | 14/16 | — | 42,634 | Primary 14/15. HTTP 400 in Cream Cheese invalidated the gate. The stove regression stopped before contact. |
 | 267–341 | [Frozen comparison and controls](verification-31.md#frozen-results-on-938f809) | 34/75 | — | 802,607 | Adaptive 19/24, assisted 13/24 and minimal 0/24. Target-only control 1/1, exposed placement 1/2. Both transfer streaks failed. |
+| 342–363 | [Selection and tracking](verification-31.md#selection-and-tracking-on-9e844a9) | 20/22 | — | 77,197 | Primary 15/15, shifted pads 3/3, changed target 1/1. Both selective streaks failed. |
+| 364–373 | [Separate rule and motion decisions](verification-31.md#separate-rule-and-motion-decisions) | 6/10 | — | 32,735 | Selection failures stopped without contact. Sorting and stacking regressed. |
+| 374–383 | [Measured outlines](verification-31.md#measured-outlines-on-83345e8) | 7/10 | — | 24,585 | Sorting and recovery 6/6. Stacking 1/2. Both selection trials stopped before motion. |
 
 ## Earlier assisted evaluations
 

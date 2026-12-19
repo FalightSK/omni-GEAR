@@ -1,0 +1,305 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "t701_signal_select",
+  "reference": null,
+  "policy": "adaptive",
+  "model": "gpt-6-luna",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 75000,
+  "depth_images": false,
+  "seed": 0,
+  "init_state_index": 0,
+  "legs": 2,
+  "success_rate": 0.5,
+  "successes": 1,
+  "mean_model_actions": 16.5,
+  "mean_tokens": 3057.5,
+  "mean_vlm_ms": 1755.62,
+  "mean_sim_ms": 21.31,
+  "total_wall_seconds": 19.1,
+  "stop_reasons": {
+    "environment_ended": 1,
+    "finished_by_client": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 0,
+      "task": "t701_signal_select",
+      "dir": "outputs/gate31p_a_signal/leg_01",
+      "success": true,
+      "stop_reason": "environment_ended",
+      "model_actions": 33,
+      "native_steps": 660,
+      "wall_seconds": 13.549,
+      "total_tokens": 3022,
+      "mean_vlm_ms": 1529.38,
+      "mean_sim_ms": 21.31,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 9,
+      "requests": 2,
+      "prompt_sha256": "514b9e0e04a258c5e132fcb9f11e791a47d4f20ddd0b089d55f0e437fbcd83ac",
+      "selection": {
+        "native_success": true,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "birdview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot1_eye_in_hand",
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "attempts": [
+          {
+            "turn": 2,
+            "step": 0,
+            "source": "E",
+            "destination": "B",
+            "cue": null,
+            "alternative": null,
+            "support_cue": null,
+            "contrast": null,
+            "uncertain": null,
+            "candidates": {},
+            "visibility": {},
+            "context_letters": [],
+            "frame": 1,
+            "steps": [
+              {
+                "op": "pick",
+                "arm": "robot1",
+                "region": "E"
+              },
+              {
+                "op": "place",
+                "arm": "robot1",
+                "region": "B"
+              }
+            ],
+            "validated": true,
+            "choice": "only E to B",
+            "schedule": [
+              [
+                "pick",
+                [
+                  "robot1"
+                ]
+              ],
+              [
+                "place",
+                [
+                  "robot1"
+                ]
+              ]
+            ],
+            "dependency": false,
+            "lift": {
+              "robot1": {
+                "lift_m": 0.0736,
+                "surface_lift_m": 0.0799,
+                "wrist_match": true,
+                "closure": 0.566076,
+                "close_actions": 3
+              }
+            },
+            "stage": "hands opened"
+          }
+        ],
+        "requests": [
+          {
+            "prompt_sha256": "e886c40397a0bcbc8d45825f559cb3641fadea300e3bcf2680515146c48f9fe7",
+            "schemas_sha256": "89244741c9328cc7130453130d4192071335061e0422d47b4bdf532fd1476a21",
+            "tools": [
+              "manipulate",
+              "select_one",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "birdview",
+              "robot0_eye_in_hand",
+              "robot1_eye_in_hand"
+            ],
+            "reserve": 24775,
+            "turn": 1,
+            "total_tokens": 1588
+          },
+          {
+            "prompt_sha256": "dedddf59c5fa3418cd88caeff8739af51dd122d842a23f556a64a033a881f1e1",
+            "schemas_sha256": "9204843801b59cbd2325eb172b26bc8ead5b429728d03ffc1256291fd1a9d60c",
+            "tools": [
+              "manipulate",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "birdview",
+              "robot0_eye_in_hand",
+              "robot1_eye_in_hand"
+            ],
+            "reserve": 24003,
+            "turn": 2,
+            "total_tokens": 1434
+          }
+        ],
+        "tokens_through_request": 3022,
+        "tokens_after_request": 0,
+        "actions_before_request": 0,
+        "actions_from_request": 33,
+        "release_actions": 1,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {
+        "align": 1,
+        "descend": 9,
+        "close": 3,
+        "lift": 7,
+        "transport": 4,
+        "lower": 5,
+        "release": 1,
+        "settle": 3
+      },
+      "phase_turns": {
+        "other": 1,
+        "transfer": 1
+      },
+      "phase_tokens": {
+        "other": 1588,
+        "transfer": 1434
+      }
+    },
+    {
+      "leg": 2,
+      "init_state_index": 1,
+      "task": "t701_signal_select",
+      "dir": "outputs/gate31p_a_signal/leg_02",
+      "success": false,
+      "stop_reason": "finished_by_client",
+      "model_actions": 0,
+      "native_steps": 0,
+      "wall_seconds": 5.588,
+      "total_tokens": 3093,
+      "mean_vlm_ms": 1981.85,
+      "mean_sim_ms": null,
+      "identity_ok": true,
+      "model_used": "gpt-6-luna",
+      "depth_reads": 0,
+      "requests": 2,
+      "prompt_sha256": "514b9e0e04a258c5e132fcb9f11e791a47d4f20ddd0b089d55f0e437fbcd83ac",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "birdview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot1_eye_in_hand",
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "attempts": [],
+        "requests": [
+          {
+            "prompt_sha256": "cb9e0b5d5f506ce845689423dc04e5e145f18bd2dd6d5f420724ed2bd90c574e",
+            "schemas_sha256": "89244741c9328cc7130453130d4192071335061e0422d47b4bdf532fd1476a21",
+            "tools": [
+              "manipulate",
+              "select_one",
+              "take_control",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "birdview",
+              "robot0_eye_in_hand",
+              "robot1_eye_in_hand"
+            ],
+            "reserve": 24775,
+            "turn": 1,
+            "total_tokens": 1588
+          },
+          {
+            "prompt_sha256": "9972519392f9f4d394e48502a60a0cc636dede8a718b520631dcfb0692e8b5ea",
+            "schemas_sha256": "086d9bdcb66b0675afcb47132978993a3124de2e91cb3020bcf5cf800da28b54",
+            "tools": [
+              "manipulate",
+              "finish"
+            ],
+            "views": [
+              "agentview",
+              "birdview",
+              "robot0_eye_in_hand",
+              "robot1_eye_in_hand"
+            ],
+            "reserve": 24018,
+            "turn": 2,
+            "total_tokens": 1505
+          }
+        ],
+        "tokens_through_request": 3093,
+        "tokens_after_request": 0,
+        "actions_before_request": 0,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown"
+      },
+      "phase_actions": {},
+      "phase_turns": {
+        "other": 2
+      },
+      "phase_tokens": {
+        "other": 3093
+      }
+    }
+  ],
+  "phase_actions": {
+    "align": 1,
+    "descend": 9,
+    "close": 3,
+    "lift": 7,
+    "transport": 4,
+    "lower": 5,
+    "release": 1,
+    "settle": 3
+  },
+  "phase_turns": {
+    "other": 3,
+    "transfer": 1
+  },
+  "phase_tokens": {
+    "other": 4681,
+    "transfer": 1434
+  },
+  "required_per_task": 3,
+  "streak_passed": false
+}

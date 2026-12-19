@@ -1,0 +1,122 @@
+[
+  {
+    "source": "docs/evidence/31q/gate31q_a_box",
+    "task": "t701_box_on_box",
+    "state": 0,
+    "actions": 45,
+    "exact_actions": true,
+    "turns": 1,
+    "exhausted": false,
+    "stop": null,
+    "success": true,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/31q/gate31q_a_box",
+    "task": "t701_box_on_box",
+    "state": 1,
+    "actions": 50,
+    "exact_actions": true,
+    "turns": 1,
+    "exhausted": false,
+    "stop": null,
+    "success": false,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/31q/gate31q_a_drift",
+    "task": "regression/shifted_pads",
+    "state": 0,
+    "actions": 37,
+    "exact_actions": true,
+    "turns": 2,
+    "exhausted": false,
+    "stop": null,
+    "success": true,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/31q/gate31q_a_drift",
+    "task": "regression/shifted_pads",
+    "state": 1,
+    "actions": 35,
+    "exact_actions": true,
+    "turns": 2,
+    "exhausted": false,
+    "stop": null,
+    "success": true,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/31q/gate31q_a_drift",
+    "task": "regression/shifted_pads",
+    "state": 2,
+    "actions": 37,
+    "exact_actions": true,
+    "turns": 2,
+    "exhausted": false,
+    "stop": null,
+    "success": true,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/31q/gate31q_a_match",
+    "task": "regression/matching_signal",
+    "state": 0,
+    "actions": 0,
+    "exact_actions": true,
+    "turns": 2,
+    "exhausted": false,
+    "stop": null,
+    "success": false,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/31q/gate31q_a_signal",
+    "task": "t701_signal_select",
+    "state": 0,
+    "actions": 0,
+    "exact_actions": true,
+    "turns": 2,
+    "exhausted": false,
+    "stop": null,
+    "success": false,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/31q/gate31q_a_sort",
+    "task": "t701_sort_pads",
+    "state": 0,
+    "actions": 37,
+    "exact_actions": true,
+    "turns": 1,
+    "exhausted": false,
+    "stop": null,
+    "success": true,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/31q/gate31q_a_sort",
+    "task": "t701_sort_pads",
+    "state": 1,
+    "actions": 37,
+    "exact_actions": true,
+    "turns": 1,
+    "exhausted": false,
+    "stop": null,
+    "success": true,
+    "matched": true
+  },
+  {
+    "source": "docs/evidence/31q/gate31q_a_sort",
+    "task": "t701_sort_pads",
+    "state": 2,
+    "actions": 36,
+    "exact_actions": true,
+    "turns": 1,
+    "exhausted": false,
+    "stop": null,
+    "success": true,
+    "matched": true
+  }
+]

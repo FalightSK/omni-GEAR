@@ -2,6 +2,8 @@
 
 ## Current verification checkpoint
 
+The [latest targeted check](verification-31.md#measured-outlines-on-83345e8) on `83345e8` covered 12 scripted LIBERO and 27 scripted T701-HT cases. All 39 passed. Live Luna decisions passed 7/10 on T701-HT. The scripted cases supply choices from a test fixture and cannot qualify the model's decision quality.
+
 The [adaptive evaluation](verification-31.md) tests five primary tasks, three recovery episodes and two transfer cases. The [matched comparison](#matched-comparisons) uses the same 24 task and state combinations for each of three driver policies. Only live model decisions with native simulator results count toward a streak. [Step 19I](verification-19i.md) and [Step 20](verification-20.md) cover earlier assisted runs in LIBERO and T701-HT. See the [campaign report](rollout-report.md) for all attempts.
 
 The [31N state table](evidence/31n/results.md) reports 19/24 adaptive, 13/24 assisted and 0/24 minimal. Run `pytest tests/unit/test_adaptive_evidence.py -q` for receipt consistency. In the T701 simulator, `pytest tests/sim/test_adaptive_control.py -k "signal_select or one_pair" -q` tests scripted selection with the idle hand, contact and settling checks. The [first-frame audit](evidence/31n/initial-views.json) covers the 12 recordings without a completed action or depth query. They have no strict trajectory result.

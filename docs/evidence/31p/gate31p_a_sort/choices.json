@@ -1,0 +1,87 @@
+{
+  "revision": "02de174c33892c7c8584c1c7dbbc6179be806c03",
+  "records": [
+    {
+      "env": "t701",
+      "task": "t701_sort_pads",
+      "state": 0,
+      "actions_sha256": "317292cc4ca74445605e89269676a252deef446b937c71765861e4a834f1a00c",
+      "verified_images": 152,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": true,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"together C to A, D to B\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1463,
+            "completion_tokens": 30,
+            "total_tokens": 1493
+          }
+        }
+      ]
+    },
+    {
+      "env": "t701",
+      "task": "t701_sort_pads",
+      "state": 1,
+      "actions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "verified_images": 4,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": null,
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "manipulate",
+              "arguments": "{\"frame\":1,\"plan\":\"together C to A, D to B\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1463,
+            "completion_tokens": 30,
+            "total_tokens": 1493
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "select_one",
+              "arguments": "{\"frame\":1,\"reference\":\"A\",\"instruction\":\"move matching color\",\"placement_color\":\"same\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1630,
+            "completion_tokens": 32,
+            "total_tokens": 1662
+          }
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "finish",
+              "arguments": "{\"reason\":\"The only permitted single-object rule requires the source matching A placed on same-color landing. Measured colors indicate D matches A but is different from B; with the rule requiring same placement color, D cannot be assigned compatibly to either named pad under the available plan, and the prior attempted plan had no effect due to workspace limits.\"}"
+            }
+          ],
+          "content": null,
+          "usage": {
+            "prompt_tokens": 1566,
+            "completion_tokens": 81,
+            "total_tokens": 1647
+          }
+        }
+      ]
+    }
+  ]
+}
