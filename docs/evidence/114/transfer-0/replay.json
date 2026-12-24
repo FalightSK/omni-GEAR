@@ -1,0 +1,66 @@
+[
+  {
+    "scope": "actions",
+    "identity": {
+      "benchmark": "t701",
+      "task": "t701_sort_pads",
+      "task_name": "Pick up both cubes, one with each hand. Place the orange cube on the orange pad and the purple cube on the purple pad. Release both cubes and leave them resting on their pads.",
+      "episode": "t701_sort_pads@seed1/init30",
+      "seed": 1,
+      "init_state_index": 30,
+      "joint_tracking": "limit_aware_v2"
+    },
+    "recorded_success": false,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 14,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 2.4148365394514667e-06,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 22,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      },
+      "robot1_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": false,
+    "replayed_actions": 14,
+    "matched": true,
+    "config_match": true,
+    "pads": {
+      "goal": "right:right",
+      "passed": true,
+      "reason": null,
+      "hold_steps": 500,
+      "required_steps": 500,
+      "max_drift_m": 8.053014224343275e-11,
+      "min_hand_spacing_m": 0.3145712742803583,
+      "max_protected_displacement_m": 6.178524687022041e-06
+    },
+    "recording": "outputs/gate114/transfer-0/leg_01"
+  }
+]

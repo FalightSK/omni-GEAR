@@ -136,3 +136,17 @@ def test_events_are_valid_jsonl(session, tmp_path):
     assert types[-1] == "result"
     seqs = [e["seq"] for e in events]
     assert seqs == sorted(seqs) and len(set(seqs)) == len(seqs)
+
+
+def test_session_forwards_remaining_servo_budget(session, monkeypatch):
+    session.observe()
+    observed = []
+
+    def bounded(targets, remaining, deadline):
+        observed.append((remaining, deadline))
+        return session.backend.execute(targets)
+
+    monkeypatch.setattr(session.backend, "execute_bounded", bounded, raising=False)
+    for _ in range(2):
+        session.act({"arms": {"robot0": {}}})
+    assert observed == [(session.budgets.native_steps-i, session.deadline_monotonic) for i in range(2)]

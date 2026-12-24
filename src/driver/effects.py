@@ -77,6 +77,12 @@ def _wrist_supports_lift(before, after):
     return bool(tracked.sum() >= 6 and tracked.any(0).sum() >= 3 and tracked.any(1).sum() >= 3)
 
 
+def wrist_motion_match(before, after):
+    """Wrist-relative texture or color persists against a moving background."""
+    a, b = _wrist_tiles(before), _wrist_tiles(after)
+    return bool(a and b and (_wrist_supports_lift(a[0], b[0]) or _stable_silhouette(a[1], b[1])))
+
+
 def wrist_probe(encoded, *, prefer_texture=False):
     """Choose a wrist surface near the jaws for a paired before/after depth test."""
     tiles = _wrist_tiles(encoded)

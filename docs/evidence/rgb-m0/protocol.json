@@ -1,0 +1,310 @@
+{
+  "revision": "rgb-m0-1",
+  "cases": [
+    {
+      "task": "t701_sort_pads",
+      "seed": 1,
+      "instruction": "Place the orange cube on the orange pad. Leave the other cube alone.",
+      "probe": "pads",
+      "state": 36
+    },
+    {
+      "task": "t701_sort_pads",
+      "seed": 1,
+      "instruction": "Place the orange cube on the orange pad. Leave the other cube alone.",
+      "probe": "pads",
+      "state": 37
+    },
+    {
+      "task": "t701_sort_pads",
+      "seed": 1,
+      "instruction": "Place the orange cube on the orange pad. Leave the other cube alone.",
+      "probe": "pads",
+      "state": 38
+    },
+    {
+      "task": "libero_goal/8",
+      "seed": 0,
+      "instruction": "Place the bowl on the plate.",
+      "probe": "placement",
+      "state": 27
+    },
+    {
+      "task": "libero_goal/8",
+      "seed": 0,
+      "instruction": "Place the bowl on the plate.",
+      "probe": "placement",
+      "state": 28
+    },
+    {
+      "task": "libero_goal/8",
+      "seed": 0,
+      "instruction": "Place the bowl on the plate.",
+      "probe": "placement",
+      "state": 29
+    },
+    {
+      "task": "libero_90/0",
+      "seed": 0,
+      "instruction": "Close the top drawer of the cabinet.",
+      "probe": "retention",
+      "state": 27
+    },
+    {
+      "task": "libero_90/0",
+      "seed": 0,
+      "instruction": "Close the top drawer of the cabinet.",
+      "probe": "retention",
+      "state": 28
+    },
+    {
+      "task": "libero_90/0",
+      "seed": 0,
+      "instruction": "Close the top drawer of the cabinet.",
+      "probe": "retention",
+      "state": 29
+    },
+    {
+      "task": "libero_object/1",
+      "seed": 0,
+      "instruction": "Place the cream cheese in the basket.",
+      "probe": "placement",
+      "state": 27
+    },
+    {
+      "task": "libero_object/1",
+      "seed": 0,
+      "instruction": "Place the cream cheese in the basket.",
+      "probe": "placement",
+      "state": 28
+    },
+    {
+      "task": "libero_object/1",
+      "seed": 0,
+      "instruction": "Place the cream cheese in the basket.",
+      "probe": "placement",
+      "state": 29
+    }
+  ],
+  "calibration": {
+    "t701_sort_pads": {
+      "agentview": {
+        "pos": [
+          1.06,
+          0.0,
+          0.58
+        ],
+        "image_right_world": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "image_up_world": [
+          -0.338,
+          0.0,
+          0.941
+        ],
+        "fovy_deg": 48.0,
+        "width": 512,
+        "height": 512
+      },
+      "birdview": {
+        "pos": [
+          0.22,
+          0.0,
+          0.98
+        ],
+        "image_right_world": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "image_up_world": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "fovy_deg": 45.0,
+        "width": 512,
+        "height": 512
+      }
+    },
+    "libero_goal/8": {
+      "agentview": {
+        "pos": [
+          0.658613,
+          0.0,
+          1.61035
+        ],
+        "image_right_world": [
+          -0.0,
+          1.0,
+          -0.0
+        ],
+        "image_up_world": [
+          -0.628,
+          0.0,
+          0.778
+        ],
+        "fovy_deg": 45.0,
+        "width": 512,
+        "height": 512
+      },
+      "birdview": {
+        "pos": [
+          -0.2,
+          0.0,
+          3.0
+        ],
+        "image_right_world": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "image_up_world": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "fovy_deg": 45.0,
+        "width": 256,
+        "height": 256
+      }
+    },
+    "libero_90/0": {
+      "agentview": {
+        "pos": [
+          0.658613,
+          0.0,
+          1.61035
+        ],
+        "image_right_world": [
+          -0.0,
+          1.0,
+          -0.0
+        ],
+        "image_up_world": [
+          -0.628,
+          0.0,
+          0.778
+        ],
+        "fovy_deg": 45.0,
+        "width": 512,
+        "height": 512
+      },
+      "birdview": {
+        "pos": [
+          -0.2,
+          0.0,
+          3.0
+        ],
+        "image_right_world": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "image_up_world": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "fovy_deg": 45.0,
+        "width": 256,
+        "height": 256
+      }
+    },
+    "libero_object/1": {
+      "agentview": {
+        "pos": [
+          0.896577,
+          1e-06,
+          0.65
+        ],
+        "image_right_world": [
+          -0.0,
+          1.0,
+          -0.0
+        ],
+        "image_up_world": [
+          -0.529,
+          -0.0,
+          0.849
+        ],
+        "fovy_deg": 45.0,
+        "width": 512,
+        "height": 512
+      },
+      "birdview": {
+        "pos": [
+          -0.2,
+          0.0,
+          3.0
+        ],
+        "image_right_world": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "image_up_world": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "fovy_deg": 45.0,
+        "width": 256,
+        "height": 256
+      }
+    }
+  },
+  "units": "m, world, top-left pixel centers",
+  "modes": [
+    "G",
+    "L",
+    "R"
+  ],
+  "models": {
+    "gpt-6-luna": [
+      "none",
+      0.1,
+      0.01,
+      0.5
+    ],
+    "gpt-6.1-sol": [
+      "low",
+      2.0,
+      0.1,
+      10.0
+    ]
+  },
+  "price_units": "effort, standard USD per 1M uncached input, cached input, output including reasoning. No paid cache writes.",
+  "sources": [
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models/gpt-6.1-sol"
+  ],
+  "prompt": "Follow the user instruction using current RGB and robot feedback. Choose your own points and actions. Treat relative or unavailable measurements as nonmetric. Use only supported clearances. Inspect measured effects before changing strategy. Report completion only with evidence. Ask for clarification or stop if blocked.",
+  "max_tokens": 100000,
+  "actions": 40,
+  "seconds": 180,
+  "completion": 4096,
+  "image_window": 1,
+  "conditions": [
+    "A Luna direct",
+    "B Luna reach",
+    "C SOL direct",
+    "D SOL reach"
+  ],
+  "tracking": "T701 limit_aware_v2 only. LIBERO native control.",
+  "scoring": "Step 115 matched independent audits. Pad target is side of orange cube at reset. Record native separately. No substitutions or retries. Stop campaign on safety, infrastructure, ledger or replay mismatch.",
+  "m2": {
+    "clean_per_sim": 20,
+    "loaded": 10,
+    "mm": 5,
+    "degrees": 5,
+    "estimated_per_sim_per_mode": 40,
+    "approach_mm": 20,
+    "perturbations": "10 nominal, 10 pixel errors up to 1 px per axis, 10 camera translation errors up to 3 mm, 10 timing offsets up to 50 ms on stationary scenes. Range 0.15 to 3 m. 10 extra invalid cases per simulator: stale, occluded, moving, weak parallax, unknown height, missing, scale bias, blocked, unreachable, expired. No unsafe advance."
+  },
+  "compute": "Record device, elapsed inference time and measured energy at local billed rate. Missing local cost blocks M3b cost claim.",
+  "additional_token_ceiling": 10000000,
+  "paid_used": 0
+}

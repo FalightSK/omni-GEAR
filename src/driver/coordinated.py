@@ -280,7 +280,7 @@ async def measure_pick(state, src, read):
     return Pick(pos, [*point[:2], floor + 0.55 * height], floor, height), None
 
 
-async def plan(pairs, proprio, read):
+async def plan(pairs, proprio, read, *, explain=False):
     """Measure the selected regions using only same-frame RGB-D and proprioception."""
     starts, picks, goals, heights = {}, {}, {}, {}
     a = next(iter(pairs))
@@ -303,8 +303,11 @@ async def plan(pairs, proprio, read):
                    < math.dist(picks[a], goals[a]) + math.dist(picks[b], goals[b])):
         goals[a], goals[b] = goals[b], goals[a]
     for arm in pairs:
-        if math.dist(picks[arm][:2], goals[arm][:2]) > 0.25:
-            return None, "destination outside local transfer workspace"
+        distance = math.dist(picks[arm][:2], goals[arm][:2])
+        if distance > 0.25:
+            detail = (f" for {arm}. Measured XY travel {distance:.3f} m exceeds 0.250 m."
+                      if explain else "")
+            return None, "destination outside local transfer workspace" + detail
         goals[arm][2] += heights[arm] * 0.55 + 0.009
     for start, end in ((starts, picks), (picks, goals)):
         if a != b and separate((start[a], end[a]), (start[b], end[b])) < 0.14:
@@ -338,31 +341,38 @@ async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None, pa
             waypoints[phase] = {k: [*p[:2], max(p[2], path_heights.get(k, p[2]))]
                                 for k, p in waypoints[phase].items()}
     closed = dict(carrying or {})
-    stalled = set()
 
     async def travel(phase, grip, step):
         targets = waypoints[phase]
         previous = None
         tolerance = 0.008
-        for _ in range(13):
+        # Inspect the final observation too, without issuing a fourteenth command.
+        for attempt in range(14):
             positions = ground.positions
             if not all(arm in positions for arm in arms):
                 return "missing pose"
             error = max(max(abs(x-y) for x, y in zip(positions[k], targets[k], strict=True))
                         for k in arms)
-            # An off-axis stall can leave the grasp eccentric. Wait for lateral
-            # motion to decay before releasing that load onto a narrow support.
+            # Lateral momentum can move the load during opening even when
+            # the fingers are already inside the destination tolerance.
             braking = phase == "lower" and previous and any(
-                math.dist(positions[k][:2], previous[k][:2]) > tolerance for k in stalled
+                math.dist(positions[k][:2], previous[k][:2]) > tolerance for k in arms
             )
             if error <= tolerance and not braking:
                 return None
+            if attempt == 13:
+                if braking and error <= tolerance:
+                    return "lateral motion still above release tolerance"
+                residual = {
+                    arm: [round(t - p, 5) for t, p in zip(targets[arm], positions[arm], strict=True)]
+                    for arm in arms
+                }
+                return f"waypoint did not converge. Remaining world XYZ offsets (m) {residual}"
             commands = bounded_commands(positions, targets, ground.limits, grip, step, previous)
             if previous and phase == "descend":
                 for arm, target in targets.items():
                     if stalled_approach(positions[arm], target, previous[arm], tolerance):
                         # Unload the fingertips before trying to descend again.
-                        stalled.add(arm)
                         commands["arms"][arm]["delta_pos"][2] = min(
                             tolerance, ground.limits[arm]["max_delta_pos_m"][2]
                         )
@@ -375,7 +385,6 @@ async def execute(pairs, waypoints, ground, act, log, read, *, schedule=None, pa
                     ratio = closure(result, arm)
                     if ratio is None or abs(ratio - closed[arm]) > 0.10:
                         return "unstable grip"
-        return "waypoint did not converge"
 
     async def surfaces():
         return {arm: await wrist_surface(src, ground, read) for arm, (src, _) in pairs.items()}

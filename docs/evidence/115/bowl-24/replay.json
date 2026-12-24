@@ -1,0 +1,608 @@
+[
+  {
+    "recording": "outputs/gate115/bowl-24/leg_01",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "libero",
+      "task": "libero_goal/8",
+      "task_name": "put_the_bowl_on_the_plate",
+      "episode": "libero_goal/8@seed0/init24",
+      "seed": 0,
+      "init_state_index": 24
+    },
+    "recorded_success": true,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 19,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 2.4148365394514667e-06,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 27,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": true,
+    "replayed_actions": 19,
+    "matched": true,
+    "config_match": true,
+    "placement": {
+      "passed": false,
+      "policy_released": false,
+      "samples": [
+        {
+          "phase": "terminal",
+          "actor": "policy",
+          "seconds": 0.0,
+          "goal": true,
+          "min_rise_m": 0.0,
+          "max_closure": 0.968462,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027657690060259567,
+                0.011049793894766676,
+                0.9115333681352729
+              ],
+              "quat": [
+                0.6114714103281308,
+                0.022557136752432254,
+                -0.012824004152128084,
+                0.7908409668513418
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "actor": "evaluator",
+          "seconds": 0.5,
+          "goal": true,
+          "min_rise_m": -0.00019384933909671886,
+          "max_closure": 0.104832,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.02755015891583397,
+                0.011344802137477765,
+                0.9096570331454014
+              ],
+              "quat": [
+                0.6098992390744175,
+                0.05475600463876545,
+                -0.04436635517043689,
+                0.789339169597795
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "withdraw",
+          "actor": "evaluator",
+          "seconds": 1.0,
+          "goal": true,
+          "min_rise_m": 0.03273895764602974,
+          "max_closure": 0.022548,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027550212408505984,
+                0.011344737085979302,
+                0.9096570179634277
+              ],
+              "quat": [
+                0.6098993278624667,
+                0.054755753733331344,
+                -0.04436636761858867,
+                0.7893391176993185
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "withdraw",
+          "actor": "evaluator",
+          "seconds": 1.5,
+          "goal": true,
+          "min_rise_m": 0.06701674086653098,
+          "max_closure": 0.014496,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027550265904251876,
+                0.011344672033152009,
+                0.9096570027418561
+              ],
+              "quat": [
+                0.6098994166543906,
+                0.05475550299759821,
+                -0.04436638009412738,
+                0.7893390657844431
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.6,
+          "goal": true,
+          "min_rise_m": 0.06733344530554519,
+          "max_closure": 0.01328,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027550276603403468,
+                0.011344659022583848,
+                0.9096569996975413
+              ],
+              "quat": [
+                0.60989943441278,
+                0.05475545285043888,
+                -0.044366382589228565,
+                0.7893390554014547
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.65,
+          "goal": true,
+          "min_rise_m": 0.06741384078158741,
+          "max_closure": 0.01271,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.02755028195297949,
+                0.011344652517299512,
+                0.9096569981753839
+              ],
+              "quat": [
+                0.6098994432919752,
+                0.05475542777685878,
+                -0.044366383836778024,
+                0.7893390502099589
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.7,
+          "goal": true,
+          "min_rise_m": 0.06746451878757398,
+          "max_closure": 0.012165,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027550287302555633,
+                0.011344646012015035,
+                0.9096569966532265
+              ],
+              "quat": [
+                0.6098994521711701,
+                0.05475540270327672,
+                -0.04436638508432646,
+                0.7893390450184623
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.75,
+          "goal": true,
+          "min_rise_m": 0.06749589451112037,
+          "max_closure": 0.011643,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.02755029265213193,
+                0.011344639506730383,
+                0.9096569951310688
+              ],
+              "quat": [
+                0.6098994610503652,
+                0.054755377629694665,
+                -0.04436638633187373,
+                0.7893390398269647
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.8,
+          "goal": true,
+          "min_rise_m": 0.06751508277151741,
+          "max_closure": 0.011144,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.02755029800170843,
+                0.011344633001445495,
+                0.9096569936089111
+              ],
+              "quat": [
+                0.609899469929562,
+                0.05475535255611077,
+                -0.04436638757942112,
+                0.7893390346354652
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.85,
+          "goal": true,
+          "min_rise_m": 0.06752672382847336,
+          "max_closure": 0.010666,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.02755030335128515,
+                0.011344626496160366,
+                0.9096569920867531
+              ],
+              "quat": [
+                0.609899478808759,
+                0.054755327482526095,
+                -0.044366388826968174,
+                0.7893390294439645
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.9,
+          "goal": true,
+          "min_rise_m": 0.06753375710045817,
+          "max_closure": 0.010208,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.0275503087008621,
+                0.011344619990874988,
+                0.9096569905645951
+              ],
+              "quat": [
+                0.6098994876879567,
+                0.05475530240894029,
+                -0.04436639007451318,
+                0.7893390242524626
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.95,
+          "goal": true,
+          "min_rise_m": 0.06753800710586755,
+          "max_closure": 0.00977,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027550314050439263,
+                0.011344613485589369,
+                0.9096569890424371
+              ],
+              "quat": [
+                0.6098994965671531,
+                0.05475527733535267,
+                -0.044366391322058774,
+                0.7893390190609607
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.0,
+          "goal": true,
+          "min_rise_m": 0.06754058968887433,
+          "max_closure": 0.009351,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.02755031940001664,
+                0.011344606980303507,
+                0.909656987520279
+              ],
+              "quat": [
+                0.6098995054463506,
+                0.054755252261764746,
+                -0.04436639256960353,
+                0.7893390138694572
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.05,
+          "goal": true,
+          "min_rise_m": 0.06754220605735028,
+          "max_closure": 0.00895,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027550324749594245,
+                0.011344600475017399,
+                0.909656985998121
+              ],
+              "quat": [
+                0.6098995143255499,
+                0.05475522718817486,
+                -0.04436639381714756,
+                0.7893390086779516
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.1,
+          "goal": true,
+          "min_rise_m": 0.06754357898014818,
+          "max_closure": 0.008566,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.02755033009917207,
+                0.01134459396973105,
+                0.9096569844759627
+              ],
+              "quat": [
+                0.6098995232047494,
+                0.05475520211458455,
+                -0.044366395064690055,
+                0.7893390034864451
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.15,
+          "goal": true,
+          "min_rise_m": 0.067544925639621,
+          "max_closure": 0.008199,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027550335448750102,
+                0.011344587464444477,
+                0.9096569829538044
+              ],
+              "quat": [
+                0.6098995320839495,
+                0.05475517704099251,
+                -0.0443663963122325,
+                0.7893389982949374
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.2,
+          "goal": true,
+          "min_rise_m": 0.06754624946007248,
+          "max_closure": 0.007847,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027550340798328354,
+                0.011344580959157656,
+                0.909656981431646
+              ],
+              "quat": [
+                0.6098995409631506,
+                0.054755151967399836,
+                -0.04436639755977393,
+                0.7893389931034277
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.25,
+          "goal": true,
+          "min_rise_m": 0.06754755096694254,
+          "max_closure": 0.007511,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027550346147906826,
+                0.011344574453870588,
+                0.9096569799094876
+              ],
+              "quat": [
+                0.6098995498423523,
+                0.0547551268938058,
+                -0.044366398807314765,
+                0.789338987911917
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.3,
+          "goal": true,
+          "min_rise_m": 0.0675488306522094,
+          "max_closure": 0.007189,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.027550351497485512,
+                0.011344567948583276,
+                0.9096569783873291
+              ],
+              "quat": [
+                0.6098995587215532,
+                0.05475510182021055,
+                -0.04436640005485565,
+                0.7893389827204061
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.35,
+          "goal": true,
+          "min_rise_m": 0.06755008899574833,
+          "max_closure": 0.00688,
+          "bodies": {
+            "akita_black_bowl_1_main": {
+              "xyz": [
+                0.02755035684706442,
+                0.011344561443295714,
+                0.9096569768651704
+              ],
+              "quat": [
+                0.6098995676007534,
+                0.054755076746614485,
+                -0.04436640130239523,
+                0.789338977528895
+              ],
+              "robot_contact": false,
+              "supports": [
+                "plate_1_main"
+              ]
+            }
+          }
+        }
+      ],
+      "status": "measured",
+      "checks": {
+        "policy_released": false,
+        "goal_persisted": true,
+        "open_at_terminal": false,
+        "open_and_clear": true,
+        "no_robot_contact": true,
+        "load_bearing_support": true,
+        "stable": true
+      },
+      "hold_seconds": 0.75,
+      "max_drift_m": 0.0,
+      "max_turn_deg": 0.0
+    }
+  }
+]

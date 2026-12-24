@@ -1,0 +1,444 @@
+{
+  "base": "ee32acadd3551a0327ca8a52bbdaef8c751eea52",
+  "source": "cb49c32de60643e2f4d8f7585df6eda1ab7f0e183b7193c11dcfe1371b70cf1d",
+  "model": "gpt-6.1-sol",
+  "policy": "gear",
+  "actions": 40,
+  "seconds": 180,
+  "tokens": 100000,
+  "allocation": 300000,
+  "window": 1,
+  "completion": 4096,
+  "libero_depth": false,
+  "t701_limit_aware": true,
+  "cases": [
+    {
+      "name": "transfer-0",
+      "task": "t701_sort_pads",
+      "state": 30,
+      "instruction": "Place the orange cube on the orange pad. Leave the other cube alone.",
+      "seed": 1,
+      "probe": "pads",
+      "pad_goal": "right:right",
+      "requires": null,
+      "policy": "gear"
+    },
+    {
+      "name": "anchor-0",
+      "task": "libero_goal/8",
+      "state": 21,
+      "instruction": "Place the bowl on the plate.",
+      "seed": 0,
+      "probe": "placement",
+      "pad_goal": null,
+      "requires": null,
+      "policy": "gear"
+    },
+    {
+      "name": "close-0",
+      "task": "libero_90/0",
+      "state": 21,
+      "instruction": "Close the top drawer of the cabinet.",
+      "seed": 0,
+      "probe": "retention",
+      "pad_goal": null,
+      "requires": null,
+      "policy": "gear"
+    }
+  ],
+  "inventory": {
+    "counts": {
+      "excluded/composition": 4,
+      "excluded/placement": 50,
+      "excluded/slide": 5,
+      "excluded/switch": 6,
+      "exposed/placement": 51,
+      "exposed/slide": 8,
+      "exposed/switch": 1,
+      "reserved/placement": 5
+    },
+    "reserved": 5,
+    "commitment": "cb4af65f2725df67e6406c0518c065cf13096b0d9a9791f438df6fb2264c4a15",
+    "population": 130,
+    "development": {
+      "libero_90/0": [
+        "KITCHEN_SCENE10",
+        "close top drawer of cabinet",
+        "slide"
+      ],
+      "libero_90/11": [
+        "KITCHEN_SCENE2",
+        "open top drawer of cabinet",
+        "slide"
+      ],
+      "libero_90/13": [
+        "KITCHEN_SCENE2",
+        "bowl on plate",
+        "placement"
+      ],
+      "libero_90/18": [
+        "KITCHEN_SCENE3",
+        "frying pan on stove",
+        "placement"
+      ],
+      "libero_90/19": [
+        "KITCHEN_SCENE3",
+        "moka pot on stove",
+        "placement"
+      ],
+      "libero_90/22": [
+        "KITCHEN_SCENE4",
+        "close bottom drawer of cabinet",
+        "slide"
+      ],
+      "libero_90/27": [
+        "KITCHEN_SCENE4",
+        "wine bottle on wine rack",
+        "placement"
+      ],
+      "libero_90/28": [
+        "KITCHEN_SCENE5",
+        "close top drawer of cabinet",
+        "slide"
+      ],
+      "libero_90/34": [
+        "KITCHEN_SCENE6",
+        "yellow and mug to front of mug",
+        "placement"
+      ],
+      "libero_90/36": [
+        "KITCHEN_SCENE7",
+        "bowl on plate",
+        "placement"
+      ],
+      "libero_90/37": [
+        "KITCHEN_SCENE7",
+        "bowl to right of plate",
+        "placement"
+      ],
+      "libero_90/40": [
+        "KITCHEN_SCENE9",
+        "frying pan on cabinet shelf",
+        "placement"
+      ],
+      "libero_90/41": [
+        "KITCHEN_SCENE9",
+        "frying pan on cabinet",
+        "placement"
+      ],
+      "libero_90/42": [
+        "KITCHEN_SCENE9",
+        "frying pan under cabinet shelf",
+        "placement"
+      ],
+      "libero_90/43": [
+        "KITCHEN_SCENE9",
+        "bowl on cabinet",
+        "placement"
+      ],
+      "libero_90/46": [
+        "LIVING_ROOM_SCENE1",
+        "alphabet soup and put it in basket",
+        "placement"
+      ],
+      "libero_90/47": [
+        "LIVING_ROOM_SCENE1",
+        "cream cheese and put it in basket",
+        "placement"
+      ],
+      "libero_90/51": [
+        "LIVING_ROOM_SCENE2",
+        "butter and put it in basket",
+        "placement"
+      ],
+      "libero_90/52": [
+        "LIVING_ROOM_SCENE2",
+        "milk and put it in basket",
+        "placement"
+      ],
+      "libero_90/53": [
+        "LIVING_ROOM_SCENE2",
+        "orange juice and put it in basket",
+        "placement"
+      ],
+      "libero_90/54": [
+        "LIVING_ROOM_SCENE2",
+        "tomato sauce and put it in basket",
+        "placement"
+      ],
+      "libero_90/55": [
+        "LIVING_ROOM_SCENE3",
+        "alphabet soup and put it in tray",
+        "placement"
+      ],
+      "libero_90/56": [
+        "LIVING_ROOM_SCENE3",
+        "butter and put it in tray",
+        "placement"
+      ],
+      "libero_90/57": [
+        "LIVING_ROOM_SCENE3",
+        "cream cheese and put it in tray",
+        "placement"
+      ],
+      "libero_90/58": [
+        "LIVING_ROOM_SCENE3",
+        "ketchup and put it in tray",
+        "placement"
+      ],
+      "libero_90/59": [
+        "LIVING_ROOM_SCENE3",
+        "tomato sauce and put it in tray",
+        "placement"
+      ],
+      "libero_90/6": [
+        "KITCHEN_SCENE1",
+        "open bottom drawer of cabinet",
+        "slide"
+      ],
+      "libero_90/60": [
+        "LIVING_ROOM_SCENE4",
+        "bowl on left and put it in tray",
+        "placement"
+      ],
+      "libero_90/61": [
+        "LIVING_ROOM_SCENE4",
+        "chocolate pudding and put it in tray",
+        "placement"
+      ],
+      "libero_90/62": [
+        "LIVING_ROOM_SCENE4",
+        "salad dressing and put it in tray",
+        "placement"
+      ],
+      "libero_90/66": [
+        "LIVING_ROOM_SCENE5",
+        "red mug on right plate",
+        "placement"
+      ],
+      "libero_90/68": [
+        "LIVING_ROOM_SCENE5",
+        "yellow and mug on right plate",
+        "placement"
+      ],
+      "libero_90/70": [
+        "LIVING_ROOM_SCENE6",
+        "chocolate pudding to right of plate",
+        "placement"
+      ],
+      "libero_90/71": [
+        "LIVING_ROOM_SCENE6",
+        "red mug on plate",
+        "placement"
+      ],
+      "libero_90/8": [
+        "KITCHEN_SCENE1",
+        "open top drawer of cabinet and put bowl in it",
+        "slide"
+      ],
+      "libero_goal/0": [
+        "libero_goal",
+        "open middle drawer of cabinet",
+        "slide"
+      ],
+      "libero_goal/1": [
+        "libero_goal",
+        "bowl on stove",
+        "placement"
+      ],
+      "libero_goal/2": [
+        "libero_goal",
+        "wine bottle on cabinet",
+        "placement"
+      ],
+      "libero_goal/3": [
+        "libero_goal",
+        "open top drawer and put bowl inside",
+        "slide"
+      ],
+      "libero_goal/4": [
+        "libero_goal",
+        "bowl on cabinet",
+        "placement"
+      ],
+      "libero_goal/5": [
+        "libero_goal",
+        "push plate to front of stove",
+        "placement"
+      ],
+      "libero_goal/6": [
+        "libero_goal",
+        "cream cheese in bowl",
+        "placement"
+      ],
+      "libero_goal/7": [
+        "libero_goal",
+        "turn on stove",
+        "switch"
+      ],
+      "libero_goal/8": [
+        "libero_goal",
+        "bowl on plate",
+        "placement"
+      ],
+      "libero_goal/9": [
+        "libero_goal",
+        "wine bottle on rack",
+        "placement"
+      ],
+      "libero_object/0": [
+        "libero_object",
+        "alphabet soup in basket",
+        "placement"
+      ],
+      "libero_object/1": [
+        "libero_object",
+        "cream cheese in basket",
+        "placement"
+      ],
+      "libero_object/2": [
+        "libero_object",
+        "salad dressing in basket",
+        "placement"
+      ],
+      "libero_object/3": [
+        "libero_object",
+        "bbq sauce in basket",
+        "placement"
+      ],
+      "libero_object/4": [
+        "libero_object",
+        "ketchup in basket",
+        "placement"
+      ],
+      "libero_object/5": [
+        "libero_object",
+        "tomato sauce in basket",
+        "placement"
+      ],
+      "libero_object/6": [
+        "libero_object",
+        "butter in basket",
+        "placement"
+      ],
+      "libero_object/7": [
+        "libero_object",
+        "milk in basket",
+        "placement"
+      ],
+      "libero_object/8": [
+        "libero_object",
+        "chocolate pudding in basket",
+        "placement"
+      ],
+      "libero_spatial/0": [
+        "libero_spatial",
+        "bowl on plate",
+        "placement"
+      ],
+      "libero_spatial/1": [
+        "libero_spatial",
+        "bowl on plate",
+        "placement"
+      ],
+      "libero_spatial/2": [
+        "libero_spatial",
+        "bowl on plate",
+        "placement"
+      ],
+      "libero_spatial/3": [
+        "libero_spatial",
+        "bowl on plate",
+        "placement"
+      ],
+      "libero_spatial/4": [
+        "libero_spatial",
+        "bowl on plate",
+        "placement"
+      ],
+      "libero_spatial/5": [
+        "libero_spatial",
+        "bowl on plate",
+        "placement"
+      ]
+    }
+  },
+  "input_hashes": {
+    "libero_90/0": {
+      "bddl": "a0824cbe6b3146c00984f5a01307a3e39aac9ddc434ee4ff040b5536a0c48bbc",
+      "initial_states": "a628eabfbb4919f510170af91b45e1c732ee8eb81ff205c4228b65f7659f2e39"
+    },
+    "libero_90/11": {
+      "bddl": "f720fe5676043a9f543a02165f656e97ad2f4f82483a576a938d69b4ae404f26",
+      "initial_states": "cba16be033a396ee2d86cbf7d2c33a47e8ad4feb9932c9c8022790338b1bb129"
+    },
+    "libero_90/36": {
+      "bddl": "dc9b9db1cfc513b0ce88fa40c0406ccb6b4dbf42543404b88319e94f0f34c6ee",
+      "initial_states": "14712824e7f2e71ce97f33bccb7d06c70cd74956c35e68f786d04046274ab7bc"
+    },
+    "libero_90/47": {
+      "bddl": "750d8ec117142214ab2910df68290258be0b516adadc753a02297267028ea9dd",
+      "initial_states": "2788253a44b0398d99e8c785266220783c09dc1b83c2514edd9dae209162f8f7"
+    },
+    "libero_goal/4": {
+      "bddl": "2ffba859a154f50c3c99ffb3420743fa5aa65c70bf7d4cd26f5bc81d07be5713",
+      "initial_states": "c0b7baf82f36f5304488bac91d788800a1c93d0a9fd19a73f448992d5366e145"
+    },
+    "libero_goal/8": {
+      "bddl": "358b7781437e412c67d6a7648c1c28796b6b1bf117a25e61316cb8dfeb940e5b",
+      "initial_states": "ef3466ffad734754dc40eba1f6f5712e37aa46b9692c595e0da34f16d3a0c668"
+    },
+    "libero_object/1": {
+      "bddl": "7019f37ee158d67a21338a6df0c441dd8f84979b946b5e20bb49463ef0508ea2",
+      "initial_states": "5ea5483bca8abd80a8f1935e2c60570d60eaaf6a985c283d62805b46fb76aa94"
+    },
+    "libero_object/2": {
+      "bddl": "024978e9e8f43a49b49d0965f4f426d364ce056307f0fcf5733dc4682fac437a",
+      "initial_states": "6f6793ee550419a4a79dcb6ac83a9ba7bbf5e76e92fef26b82b6a7a10f72b04a"
+    }
+  },
+  "libero": {
+    "python": "3.10.22",
+    "packages": {
+      "mujoco": "2.3.7",
+      "robosuite": "1.4.0",
+      "libero": "0.1.0",
+      "torch": "2.14.1+cpu",
+      "mcp": "1.30.0",
+      "httpx": "0.29.0",
+      "numpy": "1.22.4",
+      "Pillow": "12.3.0",
+      "pydantic": "2.14.4",
+      "PyYAML": "6.0.4",
+      "scipy": "1.13.1"
+    }
+  },
+  "t701": {
+    "runtime": {
+      "python": "3.12.16",
+      "packages": {
+        "mujoco": "4.2.0",
+        "mcp": "1.30.0",
+        "httpx": "0.29.0",
+        "numpy": "2.5.5",
+        "Pillow": "13.0.0",
+        "pydantic": "2.14.4",
+        "PyYAML": "6.0.5",
+        "scipy": "1.18.1"
+      }
+    },
+    "meshes": 19,
+    "mesh_manifest_sha256": "c4e42048e81dea989a5a4ae8310a1df7b788fd0c3c3c2fb2a3f301d2b75740c3",
+    "urdf_sha256": "2f22fda35f39cf5bb718980506cdefb853aa822ba2370fd3bfa6fadf589a7c83"
+  },
+  "review_sha256": "ad91e0eb2814ed869bb0a33fda670748887c899a5054a21ca37efdfb3962c5da",
+  "baseline": "109",
+  "grounding": "Physical outcome only.",
+  "scope": "One shared 100K budget each. No planner. Same SOL low prompt, RGB, tools, order, caps and scoring as Step 109. Primary endpoint paired verified completion. Stop on API rejection. Three exposed pilot cases, no retries.",
+  "offline": "Both simulator role tests passed.",
+  "forecast_tokens": 200000,
+  "depth_queries": true,
+  "reasoning_effort": {
+    "gpt-6.1-sol": "low"
+  }
+}

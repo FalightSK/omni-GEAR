@@ -115,6 +115,28 @@ class Recovery:
         return {"reason": reason, "next": advice, "actions_left": self.remaining}
 
 
+def grasp_limit(hint, jaw_travel):
+    """Explain the geometric precondition without choosing a target or an approach."""
+    height = hint.get("height_span_m")
+    if height is None or not math.isfinite(height):
+        return "Height evidence missing."
+    if height < .012:
+        return (f"Measured Z span {height} m is below 0.012 m. A window entirely on one "
+                "surface can hide its height. Check the boundary and adjacent support.")
+    if height >= .25:
+        return f"Measured Z span {height} m exceeds the grasp range (<0.25 m). Check mixed depths."
+    if "pinch_z" not in hint:
+        return "Missing pinch height."
+    if hint.get("concave_rim"):
+        return None if hint.get("contact_xyz") else "No measured wall contact point."
+    width = hint.get("span_y_m")
+    if width and jaw_travel is not None and width >= jaw_travel:
+        return (f"Measured Y span {width} m meets or exceeds current jaw gap {jaw_travel} m. "
+                "The gap is not maximum capacity. Check closure and whether the window "
+                "includes unrelated surfaces. Cropping cannot make a physical object narrower.")
+    return None
+
+
 def grasp_scores(hint, jaw_travel, neighbors):
     """Rank existing approaches to ONE target. Sparse widths are lower bounds.
 
@@ -122,14 +144,12 @@ def grasp_scores(hint, jaw_travel, neighbors):
     unchanged, so an oversized patch cannot be rescued by changing pitch.
     Neighbor offsets are in the target frame, aligned with the world axes.
     """
-    height = hint.get("height_span_m", 0)
-    if not 0.012 <= height < 0.25 or "pinch_z" not in hint:
+    if grasp_limit(hint, jaw_travel):
         return {}
+    height = hint["height_span_m"]
     if hint.get("concave_rim"):
-        return {"top": 1.0} if hint.get("contact_xyz") else {}
+        return {"top": 1.0}
     width = hint.get("span_y_m")
-    if width and jaw_travel is not None and width >= jaw_travel:
-        return {}
     # A short body favors vertical entry. Greater aspect ratio favors a
     # lower side contact, unless another patch occupies the staging path.
     aspect = height / max(width or 0.05, 0.04)

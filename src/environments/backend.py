@@ -183,6 +183,12 @@ class EpisodeBackend(ABC):
         """
         raise NotImplementedError("this environment does not provide depth")
 
+    supports_reachability = False
+
+    def check_reachability(self, arm: str, target_xyz: list[float]) -> dict[str, Any]:
+        """Optional fixed-orientation IK estimate. Never moves the robot."""
+        return {"outcome": "unsupported"}
+
     def camera_parameters(self) -> dict[str, Any] | None:
         """v1.3 (D-024): per-camera geometry for the briefing, or None.
 
@@ -192,6 +198,10 @@ class EpisodeBackend(ABC):
         arrives with every read_depth response. The Session merges this
         into briefing.scene.camera_parameters.
         """
+        return None
+
+    def placement_snapshot(self) -> dict[str, Any] | None:
+        """Optional ground truth exclusively for offline replay, never policy feedback."""
         return None
 
     def set_live_frame_callback(  # noqa: B027 - optional hook for real-time video streaming

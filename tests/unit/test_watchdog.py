@@ -65,3 +65,34 @@ def test_normal_finish_stops_watchdog_and_records_sim_ms(tmp_path):
     result = json.loads((out / "result.json").read_text(encoding="utf-8"))
     assert result["telemetry"]["acts"] == 1
     assert result["telemetry"]["mean_sim_ms"] >= 0.0
+
+
+def test_watchdog_during_action_reconciles_accepted_count(tmp_path, monkeypatch):
+    import threading
+
+    session, root = _make_session(tmp_path)
+    session.observe()
+    execute = session.backend.execute
+    started = threading.Event()
+
+    def expire():
+        started.set()
+        session.abort()
+
+    timer = threading.Thread(target=expire)
+
+    def delayed(targets):
+        timer.start()
+        assert started.wait(1)
+        timer.join(.2)
+        return execute(targets)
+
+    monkeypatch.setattr(session.backend, "execute", delayed)
+    session.act({"arms": {"robot0": {"delta_pos": [.01, 0., 0.]}}})
+    timer.join(3)
+    assert not timer.is_alive()
+    result = json.loads((root / "result.json").read_bytes())
+    events = [json.loads(line) for line in (root / "decisions.jsonl").read_bytes().splitlines()]
+    assert result["stop_reason"] == STOP_WATCHDOG
+    assert result["counts"]["act_accepted"] == sum(e["type"] == "act_accepted" for e in events) == 1
+    assert result["budgets"]["model_actions"]["used"] == 1

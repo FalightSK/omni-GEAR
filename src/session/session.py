@@ -18,6 +18,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from control import depthpro
 from control.controller import ActionRejected, validate_action
 from environments.backend import (
     CONTROL_PROTOCOL_VERSION,
@@ -94,8 +95,13 @@ class Session:
         reference: Mapping[str, Any] | None = None,
         on_frames: Callable[[int, dict[str, bytes]], None] | None = None,
         on_live_rgb: Callable[[int, Mapping[str, Any]], None] | None = None,
+        rgb_control: bool = False,
     ):
         self.backend = backend
+        self.rgb_control = rgb_control
+        if rgb_control and (backend.observation_profile.depth or backend.observation_profile.depth_image
+                            or reference or briefing):
+            raise ValueError("RGB control requires an isolated RGB observation profile")
         self.budgets = budgets
         self.emitter = emitter
         self.sink = sink
@@ -117,7 +123,10 @@ class Session:
         self.active = True
         self.stop_reason: str | None = None
         self.last_observation: Observation | None = None
+        self._ik_remaining = 24
         self._finish_lock = threading.Lock()
+        self._action_lock = threading.Lock()
+        self._aborting = threading.Event()
         self._frame_listeners: list[Callable[[int, dict[str, bytes]], None]] = (
             [on_frames] if on_frames is not None else []
         )
@@ -144,7 +153,11 @@ class Session:
     # -- handshake ----------------------------------------------------------
     def handshake_payload(self) -> dict[str, Any]:
         return {
-            "protocol_version": CONTROL_PROTOCOL_VERSION,
+            "protocol_version": "pai-control-v2" if self.rgb_control else CONTROL_PROTOCOL_VERSION,
+            **({"sensing": {"mode": "L" if depthpro.enabled() else "G",
+                            "method": "depthpro2_b" if depthpro.enabled() else "relative_ee_height",
+                            "coordinate_frame": self.backend.observation_profile.frame,
+                            "max_views": 1}} if self.rgb_control else {}),
             "identity": dict(self.backend.identity),
             "control_profile": profile_to_dict(self.backend.control_profile),
             "observation_profile": obs_profile_to_dict(self.backend.observation_profile),
@@ -196,12 +209,22 @@ class Session:
 
     def abort(self, reason: str = STOP_WATCHDOG, detail: str | None = None) -> None:
         """Fail-closed termination invoked by watchdog or external cancellation."""
-        self._finish(reason, client_reason=detail)
+        self._aborting.set()
+        # Let an already dispatched servo tick publish its receipt before taking
+        # the final snapshot. Bound this wait so a hung backend cannot silence the watchdog.
+        acquired = self._action_lock.acquire(timeout=2.0)
+        try:
+            self._finish(reason, client_reason=detail)
+        finally:
+            if acquired:
+                self._action_lock.release()
 
     # -- observation pipeline ---------------------------------------------------
-    def _capture(self) -> tuple[Observation, dict[str, Any], dict[str, bytes]]:
+    def _capture(self, *, view_transform=None) -> tuple[Observation, dict[str, Any], dict[str, bytes]]:
         """Observe from the backend, persist frames, notify live listeners."""
         obs = self.backend.observe()
+        if view_transform is not None:
+            view_transform(obs)
         pngs: dict[str, bytes] = self.renderer(obs.frames) if self.renderer else {}
         saved: dict[str, dict[str, Any]] | None = None
         if self.sink is not None and pngs:
@@ -217,12 +240,12 @@ class Session:
         return obs, saved or {}, pngs
 
     # -- tools -----------------------------------------------------------------
-    def observe(self) -> dict[str, Any]:
+    def observe(self, *, view_transform=None) -> dict[str, Any]:
         """Capture an observation without advancing simulation."""
         import base64
 
         self._touch_watchdog()
-        obs, saved, pngs = self._capture()
+        obs, saved, pngs = self._capture(view_transform=view_transform)
         self.last_observation = obs
         self.counts["observe"] += 1
         self.emitter.publish(
@@ -239,7 +262,13 @@ class Session:
         }
 
     def act(self, action: Mapping[str, Any]) -> dict[str, Any]:
-        """Validate and execute a bounded action; returns model-facing feedback."""
+        """Serialize an in-flight command and its receipt with watchdog finalization."""
+        with self._action_lock:
+            if self._aborting.is_set() and self.active:
+                return self._reject("episode_ended", detail="termination pending")
+            return self._act(action)
+
+    def _act(self, action: Mapping[str, Any]) -> dict[str, Any]:
         import base64
 
         self._touch_watchdog()
@@ -274,7 +303,12 @@ class Session:
             )
 
         t_sim = time.monotonic()
-        result = self.backend.execute(targets)
+        bounded = getattr(self.backend, "execute_bounded", None)
+        if bounded is None:
+            result = self.backend.execute(targets)
+        else:
+            result = bounded(targets, self.budgets.native_steps - self.native_steps_used,
+                             self.deadline_monotonic)
         sim_ms = round((time.monotonic() - t_sim) * 1000.0, 2)
         self._sim_ms_samples.append(sim_ms)
         self.model_actions_used += 1
@@ -324,6 +358,8 @@ class Session:
                 "action": {k: dict(v) for k, v in (action.get("arms") or {}).items()},
                 "arms": arms_feedback,
                 "outcome": feedback["outcome"],
+                **({"contact_parts_during_action": obs.proprio["contact_parts_during_action"]}
+                   if "contact_parts_during_action" in obs.proprio else {}),
                 "cameras": saved,
                 "budgets": self.budgets_snapshot(),
             },
@@ -356,6 +392,21 @@ class Session:
                 pass
         self.emitter.publish("status", {"active": self.active, "stop_reason": self.stop_reason})
         return payload
+
+    def check_reachability(self, arm, target_xyz):
+        if not self.active or time.monotonic() >= self.deadline_monotonic:
+            return {"outcome": "episode_ended"}
+        if self.last_observation is None:
+            return {"outcome": "observe_first"}
+        if (arm not in self.backend.control_profile.arm_ids
+                or not isinstance(target_xyz, list) or len(target_xyz) != 3
+                or any(type(v) not in (int, float) or not -10 <= v <= 10 for v in target_xyz)):
+            return {"outcome": "invalid_target_or_arm"}
+        if not self._ik_remaining:
+            return {"outcome": "query_limit"}
+        self._ik_remaining -= 1
+        result = self.backend.check_reachability(arm, target_xyz)
+        return {**result, "step": self.last_observation.step, "queries_left": self._ik_remaining}
 
     def read_depth(self, camera: str, region: Mapping[str, Any]) -> dict[str, Any]:
         """v1.1 (D-019): bounded depth query from the saved observation.

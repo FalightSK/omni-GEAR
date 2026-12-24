@@ -5,13 +5,15 @@ from pathlib import Path
 import pytest
 
 from driver.comparison import compare
-from driver.receipts import digest, read
+from driver.receipts import digest
+from recorded_data import ROOT as EVIDENCE
+from recorded_data import adaptive_cases
+from recorded_data import recorded as read
 
 pytestmark = pytest.mark.unit
-EVIDENCE = Path(__file__).resolve().parents[2] / "docs" / "evidence"
 
 
-@pytest.mark.parametrize("index", sorted(EVIDENCE.glob("31*/reproduction.json")), ids=lambda p: p.parent.name)
+@pytest.mark.parametrize("index", adaptive_cases("31*/reproduction.json"), ids=lambda p: p.parent.name)
 def test_frozen_recordings_have_one_decision_replay_per_attempt(index):
     root = index.parent
     revision = read(root / "protocol.json")["revision"]
@@ -19,7 +21,7 @@ def test_frozen_recordings_have_one_decision_replay_per_attempt(index):
     rows = read(index)
     replay = {(Path(row["source"]).name, row["state"]): row for row in rows}
     assert len(replay) == len(rows) > 0
-    for summary in root.glob("*/bench_summary.json"):
+    for summary in adaptive_cases(f"{root}/*/bench_summary.json"):
         folder = summary.parent
         choices = read(folder / "choices.json")
         assert choices["revision"] == revision
@@ -52,7 +54,7 @@ def test_frozen_recordings_have_one_decision_replay_per_attempt(index):
     assert not replay
 
 
-@pytest.mark.parametrize("path", sorted(EVIDENCE.glob("31*/order-control.json")), ids=lambda p: p.parent.name)
+@pytest.mark.parametrize("path", adaptive_cases("31*/order-control.json"), ids=lambda p: p.parent.name)
 def test_changed_instruction_changes_first_closure_and_changed_target_moves_the_base(path):
     root = path.parent
     task = root.name + "_a_box"
@@ -90,7 +92,7 @@ def test_changed_instruction_changes_first_closure_and_changed_target_moves_the_
     assert shifted[base][1] - start[base][1] == pytest.approx(dy, abs=0.01)
 
 
-@pytest.mark.parametrize("path", sorted(EVIDENCE.glob("31*/gate*_a_drift/audit.json")),
+@pytest.mark.parametrize("path", adaptive_cases("31*/gate*_a_drift/audit.json"),
                          ids=lambda p: p.parent.parent.name)
 def test_held_goal_revisions_follow_measured_shifts_before_transport(path):
     trials = read(path.parent / "choices.json")["records"]
@@ -130,7 +132,7 @@ def test_stationary_replays_preserve_original_views_without_claiming_motion():
     assert checked["revision"] == protocol["revision"]
     by_name = {item["recording"]: item for item in checked["records"]}
     assert len(by_name) == len(checked["records"]) == 12
-    for file in root.glob("*/replay.json"):
+    for file in adaptive_cases(f"{root}/*/replay.json"):
         for replay, audit in zip(read(file), read(file.parent / "audit.json"), strict=True):
             if "error" not in replay:
                 continue
@@ -189,11 +191,12 @@ def test_signal_selection_outcomes_include_protected_contacts():
                       (2, "left", "right", False)]
 
 
-def test_published_cost_tables_include_all_matching_failures():
-    for path in EVIDENCE.glob("31*/comparison.json"):
+def test_published_cost_tables_include_all_matching_failures(monkeypatch):
+    monkeypatch.setattr("driver.comparison.read", read)
+    for path in adaptive_cases("31*/comparison.json"):
         root = path.parent
         protocol = read(root / "protocol.json")
-        reports = [p.parent for p in root.glob("*/bench_summary.json")
+        reports = [p.parent for p in adaptive_cases(f"{root}/*/bench_summary.json")
                    if p.parent.name.startswith(("gate", "completion"))]
         calculated = compare(protocol, reports)
         shown = read(path)

@@ -14,9 +14,11 @@ import io
 import json
 import queue
 import threading
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -118,12 +120,16 @@ class SimBridgeServer:
         budgets: Mapping[str, float] | None = None,
         host: str = "127.0.0.1",
         port: int = 8795,
+        persistent: bool = False,
+        owner: ThreadPoolExecutor | None = None,
     ):
         self.backend = backend
         self.briefing = dict(briefing) if briefing else None
         self.budgets = dict(budgets) if budgets else {}
         self.host = host
         self.requested_port = port
+        self.persistent = persistent
+        self.owner = owner
         self._lock = threading.Lock()
         self._live_lock = threading.Lock()
         self._live_queues: set[queue.Queue[bytes]] = set()
@@ -162,7 +168,10 @@ class SimBridgeServer:
                     pass
 
     def start(self) -> str:
+        import secrets
+
         bridge = self
+        prefix = "/" + secrets.token_urlsafe(32) if self.persistent else ""
 
         class Handler(BaseHTTPRequestHandler):
             protocol_version = "HTTP/1.1"
@@ -187,6 +196,9 @@ class SimBridgeServer:
                 return json.loads(raw.decode("utf-8"))
 
             def do_GET(self) -> None:
+                if not self.path.startswith(prefix + "/"):
+                    return self.send_error(404)
+                self.path = self.path[len(prefix):]
                 if self.path == "/live_frames":
                     q: queue.Queue[bytes] = queue.Queue(maxsize=4)
                     with bridge._live_lock:
@@ -217,6 +229,11 @@ class SimBridgeServer:
                                 bridge.backend.set_live_frame_callback(None)
                     return
 
+                if bridge.owner:
+                    return bridge.owner.submit(self._get).result()
+                return self._get()
+
+            def _get(self):
                 try:
                     with bridge._lock:
                         if self.path == "/health":
@@ -235,6 +252,7 @@ class SimBridgeServer:
                                     "briefing": bridge.briefing,
                                     "budgets": bridge.budgets,
                                     "camera_parameters": bridge.backend.camera_parameters(),
+                                    "reachability": bridge.backend.supports_reachability,
                                 },
                             )
                         elif self.path == "/status":
@@ -252,8 +270,19 @@ class SimBridgeServer:
                     self._send_json(500, {"error": str(exc)})
 
             def do_POST(self) -> None:
+                if not self.path.startswith(prefix + "/"):
+                    return self.send_error(404)
+                self.path = self.path[len(prefix):]
                 try:
                     body = self._read_json()
+                    if bridge.owner:
+                        return bridge.owner.submit(self._post, body).result()
+                    return self._post(body)
+                except Exception as exc:
+                    self._send_json(500, {"error": str(exc)})
+
+            def _post(self, body):
+                try:
                     with bridge._lock:
                         if self.path == "/observe":
                             obs = bridge.backend.observe()
@@ -283,7 +312,12 @@ class SimBridgeServer:
                                 )
                                 for arm_id, t in (body.get("targets") or {}).items()
                             }
-                            res = bridge.backend.execute(targets)
+                            bounded = getattr(bridge.backend, "execute_bounded", None)
+                            if bounded is not None and "remaining_steps" in body:
+                                res = bounded(targets, int(body["remaining_steps"]),
+                                              time.monotonic() + float(body["remaining_seconds"]))
+                            else:
+                                res = bridge.backend.execute(targets)
                             self._send_json(
                                 200,
                                 {
@@ -305,6 +339,9 @@ class SimBridgeServer:
                             self._send_json(
                                 200, {"stop": bridge.backend.after_policy_action()}
                             )
+                        elif self.path == "/check_reachability":
+                            self._send_json(200, bridge.backend.check_reachability(
+                                body["arm"], body["target_xyz"]))
                         elif self.path == "/depth_query":
                             try:
                                 out = bridge.backend.depth_query(
@@ -316,7 +353,8 @@ class SimBridgeServer:
                             except NotImplementedError as exc:
                                 self._send_json(501, {"not_implemented": str(exc)})
                         elif self.path == "/close":
-                            bridge.backend.close()
+                            if not bridge.persistent:
+                                bridge.backend.close()
                             self._send_json(200, {"ok": True})
                         else:
                             self._send_json(404, {"error": f"unknown path {self.path}"})
@@ -325,7 +363,7 @@ class SimBridgeServer:
 
         self._server = _BridgeHTTPServer((self.host, self.requested_port), Handler)
         self.port = int(self._server.server_address[1])
-        self.url = f"http://{self.host}:{self.port}"
+        self.url = f"http://{self.host}:{self.port}{prefix}"
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()
         return self.url
@@ -366,6 +404,7 @@ class RemoteBackend(EpisodeBackend):
             k: float(v) for k, v in (hs.get("budgets") or {}).items()
         }
         self._camera_params: dict[str, Any] | None = hs.get("camera_parameters")
+        self.supports_reachability = bool(hs.get("reachability"))
         self._live_cb: Callable[[int, Mapping[str, Any]], None] | None = None
         self._live_stop = threading.Event()
         self._live_thread: threading.Thread | None = None
@@ -462,6 +501,9 @@ class RemoteBackend(EpisodeBackend):
         return Observation(step=int(data["step"]), frames=frames, proprio=data["proprio"])
 
     def execute(self, targets: Mapping[str, ArmTarget]) -> ExecutionResult:
+        return self.execute_bounded(targets, None, None)
+
+    def execute_bounded(self, targets, remaining, deadline):
         payload = {
             "targets": {
                 arm_id: {
@@ -472,6 +514,8 @@ class RemoteBackend(EpisodeBackend):
                 for arm_id, t in targets.items()
             }
         }
+        if remaining is not None:
+            payload.update(remaining_steps=remaining, remaining_seconds=max(0., deadline-time.monotonic()))
         res = self._post_json("/execute", payload)
         arms = {
             aid: ArmFeedback(
@@ -502,6 +546,9 @@ class RemoteBackend(EpisodeBackend):
 
     def after_policy_action(self) -> str | None:
         return self._post_json("/after_policy_action").get("stop")
+
+    def check_reachability(self, arm, target_xyz):
+        return self._post_json("/check_reachability", {"arm": arm, "target_xyz": target_xyz})
 
     def depth_query(self, camera: str, region: dict[str, int]) -> dict[str, Any]:
         return self._post_json("/depth_query", {"camera": camera, "region": region})

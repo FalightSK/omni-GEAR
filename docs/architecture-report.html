@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>omni-GEAR · How the robot moves</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5ee;color:#152f34;font:17px/1.52 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px 5% 48px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+header{border-bottom:1px solid #c5d1cc;padding-bottom:17px}
+small,code,header span{font: bold 13px/1.5 ui-monospace,monospace;color:#08675c}
+small,header span{letter-spacing:.08em;text-transform:uppercase}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(36px,5vw,60px);line-height:1.06;letter-spacing:-.05em;margin:38px 0 16px}
+h2{font-size:clamp(25px,3vw,32px);letter-spacing:-.035em;line-height:1.15;margin:10px 0 15px}
+h3{font-size:21px;margin-bottom:5px}
+p{max-width:70ch}
+.lead{font-size:20px;color:#455e60}
+section{margin-top:34px}
+.loop{background:#14373b;color:white;padding:clamp(20px,4vw,38px);border-radius:20px}
+.loop small,.loop code{color:#a0ebcf}
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:16px;margin:20px 0}
+.flow p{color:#d6e5e4;font-size:16px}
+.arrow{color:#adeccf;font-size:26px}
+.back{border-top:1px solid #497074;padding-top:16px;color:#b4f3d8}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+article,.demo{padding:24px;background:white;border-radius:16px;border:1px solid #dae0dc}
+article code{display:inline-block;padding:4px 10px;background:#dcf5e9;border-radius:6px;margin-bottom:12px}
+article+article code{color:#8b440e;background:#ffebd7}
+article p+p,.demo p+p{margin-top:12px}
+.demo{align-items:center;grid-template-columns:1.2fr 1fr}
+svg{width:100%;display:block;background:#eff5f3;border-radius:12px}
+input{width:100%;accent-color:#087867}
+label{display:block;margin-top:16px;font-weight:bold}
+ol{padding:0;list-style:none;counter-reset:step}
+li{display:flex;gap:14px;padding:12px 0;border-top:1px solid #c5d1cc;counter-increment:step}
+li:before{content:counter(step);color:#08675c;font-weight:bold}
+code{font-size:15px}
+a{color:#00675a;text-underline-offset:4px}
+footer{margin-top:24px;font-size:15px;justify-content:flex-start}
+@media(max-width:720px){.pair,.flow{grid-template-columns:1fr}.arrow{line-height:1;justify-self:start;transform:rotate(90deg)}.flow{gap:10px}.demo{padding:16px}}
+@media print{section,article{break-inside:avoid}body{print-color-adjust:exact}}
+</style>
+<main>
+<header><strong>◈ &nbsp;omni-GEAR</strong><span>RGB control v2 · Simulation</span></header>
+<h1>How the robot follows a command</h1>
+<p class="lead">The model decides what to do. It can hand off a longer move to the controller, then steer the gripper one small step at a time.</p>
+<section class="loop">
+<small>The control loop · One tool per turn</small>
+<div class="flow">
+<div><h3>1. See</h3><p>The model reads your command, synchronized color images, robot state and remaining budget.</p></div>
+<span class="arrow" aria-hidden="true">→</span>
+<div><h3>2. Choose</h3><p>The model identifies the target, chooses an arm and picks a tool. It predicts what should change.</p></div>
+<span class="arrow" aria-hidden="true">→</span>
+<div><h3>3. Check</h3><p>The controller enforces limits. After motion, the model compares the new images and measured movement with its prediction.</p></div>
+</div>
+<div class="back">↩ &nbsp; If the result looks wrong, the model can change its view, adjust the move or stop.</div>
+</section>
+<section>
+<small>Two ways to move</small>
+<h2>Who steers the arm?</h2>
+<div class="pair">
+<article><code>reach</code><h3>Reaching · Controller steers</h3>
+<p>The model chooses an XYZ destination in open space. The controller takes up to 12 small steps in one request, holding the same grip and orientation.</p>
+<p><b>Why use it?</b> Fewer model calls during travel. A change in contact stops the move.</p></article>
+<article><code>act</code><h3>Operating · Model steers</h3>
+<p>The model requests one small change in position, rotation or grip. It can align, close, lift or correct a slip without knowing the object’s exact XYZ.</p>
+<p><b>Why use it?</b> The model can check the result after each small move near contact.</p></article>
+</div>
+<p style="margin-top:14px">The model can switch between these tools at any time. It can also use direct control for the entire task.</p>
+</section>
+<section>
+<small>Camera directions · T701 overhead example</small>
+<h2>Which way should the hand move?</h2>
+<article><h3>← −Y &nbsp; · &nbsp; +Y → &nbsp; · &nbsp; ↑ −X &nbsp; · &nbsp; +X ↓</h3>
+<p>If the cube appears below the hand in this overhead view, increasing X moves the hand toward it. Each camera gets its own direction labels, updated as the wrist turns.</p>
+<p>The labels give direction only. The model chooses how far to move. For example, from X = 0.24 m, a +0.01 m step would aim for X = 0.25 m.</p></article>
+</section>
+<section class="pair demo">
+<div><small>Optional sensing · Try the slider</small>
+<h2>How far above the target?</h2><p><a href="height-query.html">Explore all 15 recorded height queries →</a></p>
+<p>With <code>estimate_position</code>, the model uses a wrist or overhead view to suggest a rough target height. The controller subtracts that range from the robot’s measured hand reference height.</p>
+<p>In this example, the model thinks the top of the cube is <b>25–45 mm</b> above the table.</p>
+<label for="height">Hand reference height · <output id="value">106</output> mm</label>
+<input id="height" type="range" min="50" max="145" value="106">
+<p><strong>Estimated vertical gap · <output id="gap" aria-live="polite">61–81</output> mm</strong></p>
+</div>
+<div>
+<svg viewBox="0 0 350 230" role="img" aria-label="Side view showing the vertical gap from the hand reference to the estimated cube top">
+<path d="M20 188H330" stroke="#476866" stroke-width="3"/>
+<text x="22" y="211" fill="#355654">Table · 0 mm</text>
+<rect x="82" y="153" width="75" height="35" fill="#dc772c"/>
+<rect x="82" y="143" width="75" height="20" fill="#fdb470" opacity=".8"/>
+<path d="M82 143H227M82 163H227" stroke="#ac5112" stroke-dasharray="4 3"/>
+<text x="234" y="158" fill="#874416">25–45 mm</text>
+<g id="hand" transform="translate(0 82)">
+<path d="M119 -32V-10M68 14V-5H171V14" fill="none" stroke="#15373a" stroke-width="10"/>
+<path d="M119 0H217" stroke="#087867" stroke-dasharray="4 3"/>
+<circle cx="119" cy="0" r="5" fill="#0b967a"/>
+<text x="225" y="4" fill="#07594e">Hand</text></g>
+<path id="bracket" d="M198 82H210V143H198" stroke="#087867" stroke-width="2" fill="none"/>
+</svg>
+<p style="font-size:15px;margin-top:12px">This estimate depends on the model’s guess. It cannot establish safe fingertip clearance. Without a target estimate, the tool reports only the hand height when available.</p>
+</div></section>
+<section>
+<small>Example · One possible strategy</small>
+<h2>“Place the orange cube on the orange pad.”</h2>
+<ol>
+<li><div><b>Find both objects.</b> The model can use <code>observe</code> to inspect all available views and distinguish the cube from the flat pad.</div></li>
+<li><div><b>Approach the cube.</b> The model can request a <code>reach</code> above it, then check horizontal alignment in the wrist image.</div></li>
+<li><div><b>Test the grasp.</b> With separate <code>act</code> calls, lower the hand, close the fingers and lift slightly. Did the cube rise with the hand? If it stayed behind, reconsider the alignment.</div></li>
+<li><div><b>Place and verify.</b> Move over the pad, lower the cube, release and check that it stays on the pad. The model uses <code>finish</code> to report evidence, a blocker or a need for clarification.</div></li>
+</ol>
+<p><b>Who decides success?</b> A separate evaluator checks the task outcome. The model’s own completion claim cannot award a pass.</p>
+</section>
+<section class="loop">
+<small>Verification · 24 December 2026</small>
+<h2>What has actually worked?</h2>
+<p>The earlier online pilot failed its gate and stopped after 24 of 48 planned starts. In a later cube trial, the model spent 27 of 30 turns trying to match points across cameras and never moved the cube.</p>
+<p style="margin-top:14px">The new height tool removes that matching step. Offline tests passed in LIBERO and reBot T701-HT. In the next online trial, Luna used the height estimate and moved the arm. It aimed at X coordinates well short of the cube. Replay confirmed a robot collision and no verified placement.</p>
+<p style="margin-top:14px">With camera direction labels, Luna reached three requested positions. It omitted the idle arm from the final descent command, so the controller rejected it. The cube stayed on the table.</p>
+<p style="margin-top:14px">DepthPro2-B ran separately in episode 892. At one wrist pixel it predicted 605 mm against 130 mm measured in simulation. Luna received no depth predictions and did not grasp the cube. <a style="color:#b4f3d8" href="rollout-report.md#episode-892">See measurements</a></p>
+</section>
+<footer><a href="episode-889.html">Inspect the earlier cube trial ↗</a><a href="architecture.md">Architecture details</a><a href="plan.md">Milestones</a><a href="rollout-report.md">Test results</a></footer>
+</main>
+<script>
+const get = id => document.getElementById(id);
+function update(){
+ const h = Number(get('height').value), y = 188-h;
+ get('value').textContent=h;
+ get('gap').textContent=(h-45)+'–'+(h-25);
+ get('hand').setAttribute('transform','translate(0 '+y+')');
+ get('bracket').setAttribute('d','M198 '+y+'H210V143H198');
+}
+get('height').addEventListener('input',update);
+update();
+</script>
+</html>

@@ -34,6 +34,7 @@ from environments.backend import (
     Observation,
     ObservationProfile,
 )
+from environments.t701.buttons import Buttons, SwitchJudge
 from environments.t701.disturbance import PadMotion
 from environments.t701.signal import Protection, Signal
 from environments.t701.stack import StackJudge, StackLayout
@@ -237,6 +238,9 @@ class T701Backend(EpisodeBackend):
         seed: int = 0,
         horizon: int = 1000,
         steps_per_action: int = 12,
+        limit_aware: bool = False,
+        closed_loop: bool = False,
+        grip_tracking: bool = False,
     ) -> None:
         try:
             import mujoco
@@ -244,6 +248,11 @@ class T701Backend(EpisodeBackend):
             raise ConfigError("mujoco package is required for env 't701'") from exc
 
         self._mj = mujoco
+        self.limit_aware = limit_aware
+        if closed_loop and not limit_aware:
+            raise ValueError("Closed-loop tracking requires joint limits")
+        self.closed_loop = closed_loop
+        self.grip_tracking = grip_tracking
         self.control_profile = control_profile
         self.observation_profile = observation_profile
         self.steps_per_action = max(1, int(steps_per_action))
@@ -261,6 +270,13 @@ class T701Backend(EpisodeBackend):
         index = int(task_cfg.get("init_state_index", 0))
         self._stack = StackLayout.load(task_cfg["stack"], index) if "stack" in task_cfg else None
         self._signal = Signal.load(task_cfg["signal"], index) if "signal" in task_cfg else None
+        self._buttons = Buttons.load(task_cfg["buttons"], index) if "buttons" in task_cfg else None
+        if self._buttons:
+            if self._stack or self._signal or "matching_pad_colors_rgb" in task_cfg:
+                raise ConfigError("Switches require a separate work surface")
+            self._description = self._description.format(
+                first=self._buttons.order[0], second=self._buttons.order[1]
+            )
         if self._signal and ("matching_pad_colors_rgb" not in task_cfg or "pad_motion" in task_cfg
                              or self._stack):
             raise ConfigError("A signal requires separate stationary matching pads")
@@ -321,6 +337,8 @@ class T701Backend(EpisodeBackend):
             "init_state_index": index,
         }
 
+        if limit_aware:
+            self.identity["joint_tracking"] = "limit_aware_v2" if closed_loop else "limit_aware_v1"
         self._model = self._build_model(Path(urdf_path), Path(mesh_dir))
         self._data = mujoco.MjData(self._model)
         self._ik_data = mujoco.MjData(self._model)
@@ -352,11 +370,13 @@ class T701Backend(EpisodeBackend):
                 site_id=self._model.site(cfg.site_name).id,
             )
 
-        self._cube_r_body = self._model.body("cube_right").id
-        self._cube_l_body = self._model.body("cube_left").id
-        self._cube_r_qadr = int(self._model.jnt_qposadr[self._model.joint("cube_right_free").id])
-        self._cube_l_qadr = int(self._model.jnt_qposadr[self._model.joint("cube_left_free").id])
+        if not self._buttons:
+            self._cube_r_body = self._model.body("cube_right").id
+            self._cube_l_body = self._model.body("cube_left").id
+            self._cube_r_qadr = int(self._model.jnt_qposadr[self._model.joint("cube_right_free").id])
+            self._cube_l_qadr = int(self._model.jnt_qposadr[self._model.joint("cube_left_free").id])
         self._pad_pairs = []
+        self._pad_audit = None
         self._carriers = []
         if self._pad_colors is not None:
             for side in ("right", "left"):
@@ -374,12 +394,17 @@ class T701Backend(EpisodeBackend):
             i
             for i in range(self._model.nbody)
             if (mujoco.mj_id2name(self._model, mujoco.mjtObj.mjOBJ_BODY, i) or "")
-            not in ("world", "cube_right", "cube_left", "target_tray", "support_right", "support_left")
+            not in ("world", "cube_right", "cube_left", "target_tray", "support_right",
+                    "support_left", "switch_0", "switch_1")
         }
         self._robot_geom_ids = {
             g for g in range(self._model.ngeom) if int(self._model.geom_bodyid[g]) in robot_bodies
         }
+        # The fixed base and torso are attached to the world, not a moving link.
+        self._robot_geom_ids.update(self._model.geom(name).id for name in
+                                    ("pedestal_mount", "torso_col", "chest_col"))
         self._touching_map: dict[int, str] = {}
+        self._action_contacts: set[str] = set()
         for cfg in _ARM_CONFIGS:
             for gname, label in (
                 (cfg.pad_a, f"{cfg.arm_id}_fingerA"),
@@ -577,7 +602,10 @@ class T701Backend(EpisodeBackend):
         table.rgba = [0.70, 0.60, 0.48, 1.0]
         table.friction = [1.0, 0.02, 0.002]
 
-        if self._stack:
+        if self._buttons:
+            self._buttons.build(wb, mj)
+            colors = None
+        elif self._stack:
             colors = self._stack.colors
             x, y, height = self._stack.target
             pad = wb.add_geom()
@@ -626,10 +654,11 @@ class T701Backend(EpisodeBackend):
                 light.rgba = [*colors[self._signal.cue], 1.0]
                 light.contype = light.conaffinity = 0
 
-        for size, (bname, jname, gname, init_pos, color) in zip(self._sizes, (
+        cubes = () if colors is None else zip(self._sizes, (
             ("cube_right", "cube_right_free", "cube_right_geom", self._cube_r_init, colors[0]),
             ("cube_left", "cube_left_free", "cube_left_geom", self._cube_l_init, colors[1]),
-        ), strict=True):
+        ), strict=True)
+        for size, (bname, jname, gname, init_pos, color) in cubes:
             cb = wb.add_body()
             cb.name = bname
             cb.pos = [float(init_pos[0]), float(init_pos[1]), float(init_pos[2])]
@@ -707,16 +736,20 @@ class T701Backend(EpisodeBackend):
         self._judge = StackJudge(
             m, self._stack, (self._cube_r_init, self._cube_l_init), self._robot_geom_ids
         ) if self._stack else None
+        self._switch_judge = SwitchJudge(
+            m, self._buttons, self._touching_map, self._robot_geom_ids
+        ) if self._buttons else None
         mj.mj_resetData(m, d)
         for arm in self._arms.values():
             for adr, val in zip(arm.qpos_adrs, arm.cfg.q_home, strict=True):
                 d.qpos[adr] = val
             d.qpos[arm.grip_a_adr] = _GRIPPER_MAX_OPEN_M
             d.qpos[arm.grip_b_adr] = -_GRIPPER_MAX_OPEN_M
-        d.qpos[self._cube_r_qadr : self._cube_r_qadr + 3] = self._cube_r_init
-        d.qpos[self._cube_l_qadr : self._cube_l_qadr + 3] = self._cube_l_init
-        for adr, angle in zip((self._cube_r_qadr, self._cube_l_qadr), self._yaw, strict=True):
-            d.qpos[adr+3:adr+7] = [math.cos(angle/2), 0, 0, math.sin(angle/2)]
+        if not self._buttons:
+            d.qpos[self._cube_r_qadr : self._cube_r_qadr + 3] = self._cube_r_init
+            d.qpos[self._cube_l_qadr : self._cube_l_qadr + 3] = self._cube_l_init
+            for adr, angle in zip((self._cube_r_qadr, self._cube_l_qadr), self._yaw, strict=True):
+                d.qpos[adr+3:adr+7] = [math.cos(angle/2), 0, 0, math.sin(angle/2)]
         mj.mj_forward(m, d)
 
         q_goals = {arm.cfg.arm_id: np.asarray(arm.cfg.q_home, dtype=float) for arm in self._arms.values()}
@@ -744,6 +777,29 @@ class T701Backend(EpisodeBackend):
             g = float(np.clip(grip_opens[arm_id], 0.0, _GRIPPER_MAX_OPEN_M))
             d.ctrl[arm.grip_a_act] = g
             d.ctrl[arm.grip_b_act] = -g
+
+    def _track_reference(self, refs, previous) -> None:
+        """Convert joint tracking errors to bounded position actuator setpoints."""
+        m, d = self._model, self._data
+        dt = m.opt.timestep
+        acceleration = np.zeros(m.nv)
+        torque = np.zeros(m.nv)
+        frequency = 60.0  # natural frequency in radians/s
+        for key, arm in self._arms.items():
+            ids = arm.dof_adrs
+            error = refs[key] - d.qpos[arm.qpos_adrs]
+            velocity = (refs[key] - previous[key]) / dt
+            acceleration[ids] = np.clip(
+                frequency**2 * error + 2 * frequency * (.75 * velocity - d.qvel[ids]),
+                -420, 420,
+            )
+        # Bias is already compensated. Account for implicit joint damping at the next tick.
+        self._mj.mj_mulM(m, d, torque, acceleration)
+        for arm in self._arms.values():
+            ids, acts = arm.dof_adrs, arm.act_ids
+            damping = m.dof_damping[ids] * (d.qvel[ids] + dt * acceleration[ids])
+            command = d.qpos[arm.qpos_adrs] + (torque[ids] + damping) / m.actuator_gainprm[acts, 0]
+            d.ctrl[acts] = np.clip(command, *m.actuator_ctrlrange[acts].T)
 
     def _arm_ee_pose(self, arm: _ArmRuntime) -> tuple[np.ndarray, np.ndarray]:
         pos = np.asarray(self._data.site_xpos[arm.site_id], dtype=float).copy()
@@ -787,18 +843,61 @@ class T701Backend(EpisodeBackend):
             Jt = J.T @ np.linalg.inv(J @ J.T + 4e-3 * np.eye(6))
             q_cur = np.array([float(d_ik.qpos[adr]) for adr in arm.qpos_adrs])
             dq = Jt @ err + (np.eye(7) - Jt @ J) @ (0.04 * (q_pref - q_cur))
+            if self.limit_aware:
+                lo, hi = m.jnt_range[arm.jnt_ids].T
+                for _j in arm.jnt_ids:
+                    blocked = ((q_cur >= hi - 1e-7) & (dq > 0)) | ((q_cur <= lo + 1e-7) & (dq < 0))
+                    if not blocked.any():
+                        break
+                    J[:, blocked] = 0
+                    dq = J.T @ np.linalg.solve(J @ J.T + 4e-3*np.eye(6), err)
             mx = float(np.max(np.abs(dq)))
             if mx > 0.12:
                 dq *= 0.12 / mx
             for i, adr in enumerate(arm.qpos_adrs):
                 lo, hi = m.jnt_range[arm.jnt_ids[i]]
                 d_ik.qpos[adr] = float(np.clip(d_ik.qpos[adr] + dq[i], lo, hi))
-        return np.array([float(d_ik.qpos[adr]) for adr in arm.qpos_adrs], dtype=float)
+        goal = np.array([float(d_ik.qpos[adr]) for adr in arm.qpos_adrs], dtype=float)
+        if self.limit_aware:
+            # Bound the change in the joint reference across a servo period. Scale the
+            # vector together so a near-singular solve does not redirect the approach.
+            limit = 4.5 * m.opt.timestep * self.steps_per_action
+            delta = goal - q_seed
+            largest = np.max(np.abs(delta))
+            if largest > limit:
+                return q_seed + delta * (limit / largest)
+        return goal
+
+    supports_reachability = True
+
+    def check_reachability(self, arm, target_xyz):
+        from environments.reachability import probe
+
+        chain = self._arms[arm]
+        return probe(self._model, self._data, chain.site_id, chain.jnt_ids, target_xyz)
+
+    def placement_snapshot(self):
+        from environments.placement import placement_snapshot
+
+        return placement_snapshot(self._model, self._data, self._robot_geom_ids)
+
+    def _sample_contacts(self):
+        """Accumulate robot-side labels only, including transient contacts."""
+        for contact in self._data.contact:
+            if contact.dist > 0:
+                continue
+            a, b = int(contact.geom1), int(contact.geom2)
+            if a in self._robot_geom_ids and b in self._robot_geom_ids:
+                self._action_contacts.add("self_contact")
+            elif a in self._robot_geom_ids or b in self._robot_geom_ids:
+                robot = a if a in self._robot_geom_ids else b
+                self._action_contacts.add(self._touching_map.get(robot, "link"))
 
     def _touching(self) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
         m, d = self._model, self._data
-        for i in range(min(int(d.ncon), 48)):
+        # Filter the complete contact list before applying the sensor output limit.
+        for i in range(int(d.ncon)):
             con = d.contact[i]
             g1, g2 = int(con.geom1), int(con.geom2)
             p1, p2 = self._touching_map.get(g1), self._touching_map.get(g2)
@@ -842,6 +941,12 @@ class T701Backend(EpisodeBackend):
             r.update_scene(self._data, camera=cam.name)
             frames[cam.name] = r.render().copy()
         return frames
+
+    def render_camera_slide(self, camera, right_mm, up_mm):
+        from environments.camera_slide import render_slide
+
+        return render_slide(self._data, self._model.camera(camera).id, right_mm, up_mm,
+                            lambda: self._render_rgb_frames((camera,))[camera])
 
     def camera_parameters(self) -> dict[str, Any] | None:
         self._mj.mj_forward(self._model, self._data)
@@ -922,7 +1027,8 @@ class T701Backend(EpisodeBackend):
         return Observation(
             step=self._native_steps,
             frames=frames,
-            proprio={"arms": arms_prop, "touching": self._touching()},
+            proprio={"arms": arms_prop, "touching": self._touching(),
+                     "contact_parts_during_action": sorted(self._action_contacts)},
         )
 
     def depth_query(self, camera: str, region: dict[str, int]) -> dict[str, Any]:
@@ -1021,9 +1127,41 @@ class T701Backend(EpisodeBackend):
         return stop
 
     def execute(self, targets: Mapping[str, Any]) -> ExecutionResult:
+        return self.execute_bounded(targets, self.native_step_remaining(), math.inf)
+
+    def execute_bounded(self, targets, remaining, deadline):
+        """Re-solve the original absolute targets only while free-space motion converges."""
+        if not self.closed_loop:
+            return self._period(targets, self.steps_per_action)
+        if remaining <= 0:
+            raise RuntimeError("native_step_budget_exhausted")
+        self._mj.mj_forward(self._model, self._data)
+        errors = {key: np.linalg.norm(np.asarray(targets[key].pos) - self._arm_ee_pose(arm)[0])
+                  for key, arm in self._arms.items()}
+        total = 0
+        for period in range(3):
+            result = self._period(targets, remaining-total, deadline, correcting=period > 0)
+            total += result.native_steps
+            self._sample_contacts()
+            if (result.completed or self._action_contacts or total >= remaining
+                    or not self.native_step_remaining() or time.monotonic() >= deadline
+                    or self.ended()):
+                break
+            current = {key: np.linalg.norm(np.asarray(targets[key].pos) - feedback.ee_pos)
+                       for key, feedback in result.arms.items()}
+            if any(error >= .005 and errors[key] - error < .0005 for key, error in current.items()):
+                break
+            errors = current
+        return ExecutionResult(completed=result.completed, arms=result.arms, native_steps=total)
+
+    def _period(self, targets, remaining, deadline=math.inf, *, correcting=False):
         self._mj.mj_forward(self._model, self._data)
         if not self.native_step_remaining():
             raise RuntimeError("native_step_budget_exhausted")
+        self._action_contacts.clear()
+        pads = {item["part"] for item in self._touching()} if self.grip_tracking else set()
+        carrying = {key for key, target in targets.items() if target.gripper is None
+                    and {f"{key}_fingerA", f"{key}_fingerB"} <= pads}
         q_starts: dict[str, np.ndarray] = {}
         q_goals: dict[str, np.ndarray] = {}
         grip_opens: dict[str, float] = {}
@@ -1038,13 +1176,23 @@ class T701Backend(EpisodeBackend):
             t_pos = np.asarray(target.pos, dtype=float)
             t_quat = quat_normalize(np.asarray(target.quat_wxyz, dtype=float))
             rot_cmd_angle = quat_angle_rad(quat_mul(t_quat, _quat_conj(cur_quat)))
-            if prof.orientation_anchor and rot_cmd_angle < 1e-3:
+            if arm_id in carrying and rot_cmd_angle < 1e-3:
+                # A pure translation must not twist a maintained pinch toward an old anchor.
+                t_quat = cur_quat
+            elif prof.orientation_anchor and rot_cmd_angle < 1e-3:
                 if arm.ori_anchor is None:
                     arm.ori_anchor = cur_quat.copy()
                 max_bias = math.radians(prof.orientation_anchor_max_deg)
                 anchor_err = quat_angle_rad(quat_mul(arm.ori_anchor, _quat_conj(cur_quat)))
                 if anchor_err > 1e-3:
                     t_quat = arm.ori_anchor if anchor_err <= max_bias else t_quat
+                    if self.limit_aware and anchor_err > max_bias > 0:
+                        diff = quat_mul(arm.ori_anchor, _quat_conj(cur_quat))
+                        if diff[0] < 0:
+                            diff = -diff
+                        axis = diff[1:] / np.linalg.norm(diff[1:])
+                        correction = np.r_[math.cos(max_bias/2), axis*math.sin(max_bias/2)]
+                        t_quat = quat_mul(correction, cur_quat)
             else:
                 arm.ori_anchor = t_quat.copy()
 
@@ -1059,23 +1207,40 @@ class T701Backend(EpisodeBackend):
             target_positions[arm_id] = t_pos
 
         taken = 0
-        n_sub = self.steps_per_action
+        n_sub = self.steps_per_action * (2 if carrying else 1)
+        previous = q_starts
         for k in range(1, n_sub + 1):
-            if self._native_steps >= self._horizon:
+            if (self._native_steps >= self._horizon or taken >= remaining
+                    or time.monotonic() >= deadline or (correcting and self._action_contacts)):
                 break
+            if carrying and k > 1:
+                touch = {item["part"] for item in self._touching()}
+                if touch != pads or self._action_contacts - pads:
+                    break
             alpha = min(1.0, k / max(1, n_sub - 4))
+            if carrying:
+                t = min(1., k / max(1, n_sub - 10))
+                alpha = t * t * (3 - 2 * t)
             q_refs = {
                 aid: (1.0 - alpha) * q_starts[aid] + alpha * q_goals[aid]
                 for aid in self._arms
             }
             self._apply_ctrl_and_bias(q_refs, grip_opens)
+            if self.limit_aware:
+                self._track_reference(q_refs, previous)
+                previous = q_refs
             if self._disturbance:
                 positions = self._disturbance.xy(self._native_steps+1)
                 self._data.mocap_pos[self._carriers, :2] = positions
                 self._target_r[:2], self._target_l[:2] = positions
             self._mj.mj_step(self._model, self._data)
+            self._sample_contacts()
+            if self._pad_audit is not None:
+                self._pad_audit.tick()
             if self._judge:
                 self._judge.tick(self._data, self._hands_open(), self._native_steps + 1)
+            if self._switch_judge:
+                self._switch_judge.tick(self._data, self._native_steps + 1)
             if self._pad_pairs:
                 if self._protected:
                     # mj_step contacts describe the pre-integration configuration.
@@ -1086,8 +1251,12 @@ class T701Backend(EpisodeBackend):
                 self._supported_steps = self._supported_steps + 1 if self._resting_on_pads() else 0
             self._native_steps += 1
             taken += 1
-            if self._live_frame_cb is not None and (k % 4 == 0 and k < n_sub):
+            # Forward dynamics updates solver state. Keep the live cadence
+            # during headless replay so rendering cannot change the trajectory.
+            if k % 4 == 0 and k < n_sub:
                 self._mj.mj_forward(self._model, self._data)
+                if self._live_frame_cb is None:
+                    continue
                 viewer_obj = getattr(self._live_frame_cb, "__self__", None)
                 prim = (
                     viewer_obj.primary_camera()
@@ -1162,6 +1331,8 @@ class T701Backend(EpisodeBackend):
 
     def ended(self) -> bool:
         self._mj.mj_forward(self._model, self._data)
+        if self._switch_judge:
+            return self._switch_judge.complete
         if self._judge:
             return (self._judge.stack_steps >= self._judge.stack_required
                     and self._judge.stable(self._data, self._hands_open()))
@@ -1190,6 +1361,9 @@ class T701Backend(EpisodeBackend):
             if self.ended()
             else {"success": False, "reason": "in_progress"}
         )
+        if self._switch_judge:
+            out["scene_gt"] = {"switches": self._switch_judge.report()}
+            return out
         cr = np.asarray(self._data.xpos[self._cube_r_body], dtype=float)
         cl = np.asarray(self._data.xpos[self._cube_l_body], dtype=float)
         out["scene_gt"] = {

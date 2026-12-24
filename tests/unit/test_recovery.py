@@ -5,9 +5,24 @@ import json
 import pytest
 
 from driver import llm_agent as driver
-from driver.recovery import Recovery, grasp_scores
+from driver.recovery import Recovery, grasp_limit, grasp_scores
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize("extra,reason", [
+    ({"height_span_m": .0009}, "boundary"),
+    ({"height_span_m": .25}, "mixed depths"),
+    ({"span_y_m": .041}, "current jaw gap"),
+    ({"concave_rim": True}, "wall contact"),
+    ({"height_span_m": .012, "span_y_m": .04}, None),
+    ({"concave_rim": True, "contact_xyz": [0, 0, .03], "span_y_m": .12}, None),
+])
+def test_grasp_feedback_matches_admission(extra, reason):
+    hint = {"pinch_z": .02, "height_span_m": .05, **extra}
+    message = grasp_limit(hint, .041)
+    assert (reason in message) if reason else message is None
+    assert bool(grasp_scores(hint, .041, [])) == (reason is None)
 
 
 def context():
@@ -143,6 +158,31 @@ async def test_ambiguous_transfer_can_inspect_once_but_never_close_without_cue()
     assert driver._identity_issue(ctx, "A", "C", args)
 
 
+async def test_agent_finish_keeps_question_separate_from_verdict(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from recording.progress import Progress, recent
+
+    calls = []
+
+    async def call(name, args):
+        calls.append((name, args))
+        return {"success": False}
+
+    ctx = context()
+    ctx.session = SimpleNamespace(call_tool=call)
+    ctx.adaptive = SimpleNamespace(agent_led=True)
+    path = tmp_path / "progress.jsonl"
+    ctx.log = Progress(path, console=False).record
+    monkeypatch.setattr(driver, "json_text", lambda value: value)
+    assert await driver._handle_finish(ctx, "id", {"reason": "Which object?"})
+    assert calls == [("finish", {"reason": "unverified_model_stop"})]
+    report, stop = recent(path, 0)
+    assert report["type"] == "unverified_report"
+    assert report["detail"] == "Model response (unverified) · Which object?"
+    assert stop["detail"] == "unverified_model_stop"
+
+
 async def test_unconfirmed_finish_cannot_claim_success(monkeypatch):
     calls = []
 
@@ -273,6 +313,25 @@ def test_occlusion_survey_is_one_empty_hand_move_with_budget_for_transfer():
     assert not driver._can_clear_view(ctx)
     ctx.recovery.depth_left, ctx.recovery.refresh_used = 20, True
     assert not driver._can_clear_view(ctx)
+
+
+def test_carry_stride_requires_evidence_and_an_achievable_budget():
+    from types import SimpleNamespace
+
+    path = [(0, 0, .36), (0, .34, .36), (0, .34, .35)]
+    ctx = SimpleNamespace(current_ee_pos=(0, 0, .1), current_gripper_ratio=.84,
+                          effect=SimpleNamespace(carry_supported=True, lift_ratio=.84),
+                          recovery=SimpleNamespace(remaining=19))
+    assert driver._carry_stride(ctx, path) == .05
+    for n in (14, 20):
+        ctx.recovery.remaining = n
+        assert driver._carry_stride(ctx, path) is None
+    ctx.recovery.remaining = 19
+    ctx.current_gripper_ratio = .89
+    assert driver._carry_stride(ctx, path) is None
+    ctx.current_gripper_ratio = .84
+    ctx.effect.carry_supported = False
+    assert driver._carry_stride(ctx, path) is None
 
 
 def test_longer_top_carry_requires_stable_centered_support():

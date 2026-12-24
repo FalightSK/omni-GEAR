@@ -50,6 +50,17 @@ def test_missing_frames_are_unknown(recording):
     assert all(not row["saved"] for row in report["initial_cameras"].values())
 
 
+def test_replay_checks_tactile_events_when_recorded(recording):
+    path = recording / "decisions.jsonl"
+    events = [json.loads(line) for line in path.read_text().splitlines()]
+    event = next(e for e in events if e["type"] == "act_accepted")
+    event["payload"]["contact_parts_during_action"] = ["left_finger"]
+    path.write_text("".join(json.dumps(e) + "\n" for e in events))
+    report = replay_recording(recording)
+    assert not report["matched"] and report["contact_differences"] == 1
+    assert report["first_difference"]["reason"] == "action contacts"
+
+
 @pytest.fixture
 def repeated_view(session, tmp_path):
     """Render a slightly different image at the same step, as can happen with EGL."""
@@ -170,3 +181,84 @@ def test_legacy_gripper_substitutes_only_omissions(session, tmp_path, monkeypatc
     assert commands[1][0]["gripper"] == commands[1][1]["gripper_ratio"]
     replay_recording(tmp_path / "out")
     assert "gripper" not in commands[-1][0]
+
+
+def test_release_probe_never_extends_failed_replay(recording):
+    result = replay_recording(recording, probe_release=True)
+    assert result["matched"] and not result["replayed_success"]
+    assert result["release_probe"] == {"status": "ineligible"}
+    result = replay_recording(recording, probe_placement=True)
+    assert result["matched"] and result["placement"] == {"status": "ineligible", "passed": False}
+    result = replay_recording(recording, probe_retention=True)
+    assert result["matched"] and result["retention"] == {"status": "ineligible", "passed": False}
+    with pytest.raises(ValueError, match="separate disposable"):
+        replay_recording(recording, probe_placement=True, probe_release=True)
+
+
+def test_release_probe_needs_explicit_open_and_reports_transient_goal(session):
+    from types import SimpleNamespace
+
+    from driver.trajectory import _release_probe
+    from environments.backend import ArmFeedback
+
+    current = session.observe()["proprio"]["arms"]
+    arm, = current
+    backend = SimpleNamespace(native_steps=0, control_profile=session.backend.control_profile)
+
+    def execute(targets):
+        backend.native_steps += 1
+        target = targets[arm]
+        return SimpleNamespace(arms={arm: ArmFeedback(arm, True, target.pos,
+                                                     current[arm]["ee_quat_wxyz"], 0.0)})
+
+    backend.native_step_remaining = lambda: 100 - backend.native_steps
+    backend.execute = execute
+    backend.result = lambda: {"success": backend.native_steps != 4, "scene_gt": {
+        "item_pos": [0, 0, 0.001 * backend.native_steps],
+        "item_to_robot0_eef_pos": [0, 0, backend.native_steps]}}
+    cmd = {}
+    events = [{"type": "act_accepted", "payload": {"action": {arm: cmd}}}]
+    assert _release_probe(backend, current, events)["status"] == "no_final_open_command"
+    assert backend.native_steps == 0
+    cmd["gripper"] = 0
+    result = _release_probe(backend, current, events)
+    assert result["withdrawn_open"] and result["hold_steps"] == 20
+    assert result["max_scene_drift_last_10_steps_m"] == 0.01
+    assert result["goal_persisted"] is False
+
+
+@pytest.mark.parametrize("reopens", [False, True])
+def test_retention_probe_reverses_last_horizontal_motion_after_scoring(session, reopens):
+    from types import SimpleNamespace
+
+    from driver.placement import probe_retention
+    from environments.backend import ArmFeedback
+
+    current = session.observe()["proprio"]["arms"]
+    arm, = current
+    origin = current[arm]["ee_pos"]
+    moves = []
+    backend = SimpleNamespace(control_profile=session.backend.control_profile)
+
+    def execute(targets):
+        target = targets[arm]
+        moves.append(target.pos)
+        return SimpleNamespace(arms={arm: ArmFeedback(arm, True, target.pos,
+                                                     current[arm]["ee_quat_wxyz"], 1.0)})
+
+    backend.execute = execute
+    backend.native_step_remaining = lambda: 100 - len(moves)
+    backend.ended = lambda: not reopens or len(moves) < 5
+    backend.placement_snapshot = lambda: {
+        "seconds": len(moves) / 10, "slides": {"joint": 0.0 if backend.ended() else 0.08},
+        "robot_contact": not moves,
+    }
+    initial = {"slides": {"joint": 0.1}}
+    events = [{"type": "act_accepted", "payload": {"action": {arm: {"delta_pos": d}}}}
+              for d in ([0.012, -0.016, 0], [0, 0, 0])]
+    report = probe_retention(backend, current, events, initial)
+    assert report["samples"][0]["actor"] == "policy" and report["samples"][0]["goal"]
+    assert all(row["actor"] == "evaluator" for row in report["samples"][1:])
+    assert moves[0] == pytest.approx([origin[0]-0.0198, origin[1]+0.0264, origin[2]])
+    assert report["hold_seconds"] >= 1.0
+    assert report["passed"] is not reopens

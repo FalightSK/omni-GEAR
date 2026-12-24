@@ -23,6 +23,14 @@ class Survey:
     peak: float | None
     windows: int
     reason: str = ""
+    uncertain_roi: tuple | None = None
+    optical_shortfall_m: float | None = None
+    foreground_xyz_m: tuple | None = None
+
+
+def unseen(camera, box, count, reason, shortfall=None, foreground=None):
+    roi = (camera, *(box[k] for k in ("x0", "y0", "x1", "y1")))
+    return Survey(None, count, reason, roi, shortfall, foreground)
 
 
 def windows(size, pose, start, end, half_width, z, *, axis_first=False):
@@ -69,7 +77,7 @@ def camera(ground, name="birdview"):
                  if cam == name and v.get("camera_pose")), None)
 
 
-async def survey(ctx, sample, start, end, *, radius, plane, reserve=0, axis_first=False):
+async def survey(ctx, sample, start, end, *, radius, plane, reserve=0, axis_first=False, hints=None):
     """Never fill a missing window with a floor estimate."""
     ground = ctx.grounding
     image = ground.images.get("birdview")
@@ -78,7 +86,7 @@ async def survey(ctx, sample, start, end, *, radius, plane, reserve=0, axis_firs
     with Image.open(io.BytesIO(base64.b64decode(image))) as im:
         size = im.size
     step = ground.step
-    pose = camera(ground)
+    pose = camera(ground) or (hints or {}).get("birdview")
     if not pose and (ctx.recovery.depth_left or 0) > reserve:
         u, v = [n//2 for n in size]
         info = await sample(ctx, "birdview", dict(x0=u, y0=v, x1=u, y1=v))
@@ -94,9 +102,14 @@ async def survey(ctx, sample, start, end, *, radius, plane, reserve=0, axis_firs
         data = await sample(ctx, "birdview", box)
         if (not data or step is None or data.get("step") != step or ground.step != step
                 or data.get("outcome") != "completed" or data.get("camera_pose") != pose):
+            if hints is not None:
+                hints.pop("birdview", None)
             return Survey(None, i, "missing or stale depth")
+        if hints is not None:
+            # Only a projection guess. The next query must return the same pose and fresh depth.
+            hints["birdview"] = dict(pose)
         if data.get("center_on_robot") or data.get("closest_on_robot"):
-            return Survey(None, i, "occluded path")
+            return unseen("birdview", box, i, "occluded path")
         point = xyz(data.get("closest_3d"))
         if point is None or point[2] < plane - 0.012:
             return Survey(None, i, "outside support")
@@ -104,6 +117,113 @@ async def survey(ctx, sample, start, end, *, radius, plane, reserve=0, axis_firs
         # is a distance along the optical axis and has a different origin.
         peak = max(peak, point[2])
     return Survey(peak, len(boxes))
+
+
+def projection_pose(pose):
+    """Normalize a pinhole camera for projection only. Keep raw extrinsics for freshness checks."""
+    if (not isinstance(pose, dict) or not xyz(pose.get("pos"))
+            or type(pose.get("fovy_deg")) not in (float, int) or not 0 < pose["fovy_deg"] < 180):
+        return None
+    if "quat_wxyz" in pose:
+        q = pose["quat_wxyz"]
+        if (not isinstance(q, (tuple, list)) or not all(type(x) in (int, float) for x in q)
+                or not is_unit_quat(q)):
+            return None
+        return pose
+    right, up = xyz(pose.get("image_right_world")), xyz(pose.get("image_up_world"))
+    # Some sensors publish the image axes rounded to three decimals.
+    if (not right or not up or abs(np.dot(right, up)) > 0.002
+            or any(abs(math.hypot(*axis)-1) > 0.002 for axis in (right, up))):
+        return None
+    x = np.array(right)/math.hypot(*right)
+    z = np.cross(x, up)
+    z /= np.linalg.norm(z)
+    frame = np.column_stack((x, np.cross(z, x), z))
+    return {**pose, "quat_wxyz": quat_from_rotmat(frame).tolist()}
+
+
+def _tiles(values):
+    """Balance inclusive windows without increasing the number of depth reads."""
+    lo, hi = min(values), max(values)
+    width = hi-lo+1
+    stride = math.ceil(width / math.ceil(width/32))
+    return [(x, min(x+stride-1, hi)) for x in range(lo, hi+1, stride)]
+
+
+def _tile_limit(size, projection, bottom, box, limit):
+    """Upper bound on optical depth to the corridor plane over a whole tile."""
+    dz = projection["pos"][2] - bottom
+    if dz <= 0:
+        return limit
+    w, h = size
+    focal = .5*h/math.tan(math.radians(projection["fovy_deg"])/2)
+    right, up, back = quat_to_rotmat(projection["quat_wxyz"])[2]
+    # The downward component of each unnormalized pixel ray is affine. Its
+    # minimum over the tile is at a corner, including the outer half pixels.
+    down = min(back - right*(x-(w-1)/2)/focal - up*((h-1)/2-y)/focal
+               for x in (box["x0"]-.5, box["x1"]+.5)
+               for y in (box["y0"]-.5, box["y1"]+.5))
+    if down <= 0:
+        return limit
+    return min(limit, float(dz/down))
+
+
+async def alternate_view(ctx, sample, start, end, *, radius, margin, calibration, name="agentview"):
+    """Check the underside of a proposed step against calibrated optical free space."""
+    ground = ctx.grounding
+    image = ground.images.get(name)
+    if not image or ground.step is None or sample is None or "read_depth" not in ctx.tool_names:
+        return Survey(None, 0, "missing alternate view")
+    if (ctx.recovery.depth_left or 0) < 1:
+        return Survey(None, 0, "insufficient depth budget")
+    with Image.open(io.BytesIO(base64.b64decode(image))) as im:
+        size = im.size
+    step = ground.step
+    pose = camera(ground, name) or calibration.get(name)
+    if not pose:
+        info = await sample(ctx, name, dict(x0=0, x1=0, y0=0, y1=0))
+        if info and info.get("outcome") == "completed" and info.get("step") == step and ground.step == step:
+            pose = info.get("camera_pose")
+    projection = projection_pose(pose)
+    if projection is None:
+        return Survey(None, 0, "missing calibration")
+    axis = -quat_to_rotmat(projection["quat_wxyz"])[:, 2]
+    bottom = min(start[2], end[2])-margin
+    points = [[p[0]+dx, p[1]+dy, bottom] for p in (start, end)
+              for dx in (-radius, radius) for dy in (-radius, radius)]
+    projected = front_projections(size, projection, dict(enumerate(points)))
+    if len(projected) != len(points):
+        return Survey(None, 0, "outside alternate view")
+    u, v = zip(*projected.values(), strict=True)
+    limit = max(float(np.dot(np.subtract(p, pose["pos"]), axis)) for p in points)
+    xs, ys = _tiles(u), _tiles(v)
+    if len(xs)*len(ys) > (ctx.recovery.depth_left or 0):
+        return Survey(None, 0, "insufficient depth budget")
+    count = 0
+    for x0, x1 in xs:
+        for y0, y1 in ys:
+            if not ctx.recovery.depth_left:
+                return Survey(None, count, "insufficient depth budget")
+            box = dict(x0=x0, x1=x1, y0=y0, y1=y1)
+            data = await sample(ctx, name, box)
+            count += 1
+            if (not data or data.get("step") != step or ground.step != step
+                    or data.get("outcome") != "completed" or data.get("camera_pose") != pose):
+                calibration.pop(name, None)
+                return Survey(None, count, "missing or stale alternate depth")
+            if data.get("center_on_robot") or data.get("closest_on_robot"):
+                return unseen(name, box, count, "alternate view occluded by robot")
+            depth = (data.get("depth_stats") or data.get("z_summary") or {}).get("min_m")
+            if type(depth) not in (float, int) or not math.isfinite(depth):
+                return Survey(None, count, "missing alternate minimum depth")
+            required = _tile_limit(size, projection, bottom, box, limit)+0.003
+            if depth < required:
+                point = xyz(data.get("closest_3d"))
+                foreground = tuple(point) if point and not any(type(v) is bool for v in point) else None
+                return unseen(name, box, count, "insufficient visible free space", required-depth,
+                              foreground)
+    calibration[name] = pose
+    return Survey(bottom, count)
 
 
 def side_entry(ground, contact, clearance, opening, width):
@@ -183,6 +303,42 @@ def conflict(ground, commands):
     return None
 
 
+async def segment(ctx, arm, target, ik, sample):
+    """Screen a single proposed tool corridor. No trajectory is executed or authorized."""
+    ground = ctx.grounding
+    start = xyz(ground.positions.get(arm))
+    bounds = xyz(ground.limits[arm].get("max_delta_pos_m"))
+    plane = ground.heights.get(arm, {}).get("floor_z_world_m")
+    if (not start or not bounds or min(bounds) <= 0 or plane is None
+            or math.dist(ik["start_xyz"], start) > .005):
+        return {"status": "unknown", "reason": "missing or inconsistent calibration"}
+    count = max(math.ceil(abs(b-a)/limit) for a, b, limit in zip(start, target, bounds, strict=True))
+    info = {"min_actions": count}
+    if min(start[2], target[2]) < plane-.001:
+        return {**info, "status": "blocked", "reason": "below floor"}
+    for other in ground.limits:
+        if other == arm:
+            continue
+        idle = xyz(ground.positions.get(other))
+        if not idle:
+            return {**info, "status": "unknown", "reason": "missing other hand pose"}
+        if separate((start, target), (idle, idle)) < .14:
+            return {**info, "status": "blocked", "reason": "arm separation"}
+    if ik["first_unconfirmed_xyz"] is not None:
+        return {**info, "status": "unknown", "reason": "IK not confirmed along segment"}
+    if count > (ctx.recovery.remaining or 0):
+        return {**info, "status": "blocked", "reason": "action budget"}
+    seen = await survey(ctx, sample, start, target, radius=.012, plane=plane, reserve=2)
+    if seen.peak is None or seen.reason:
+        return {**info, "status": "unknown", "reason": seen.reason or "missing depth",
+                **({"uncertain_roi": seen.uncertain_roi} if seen.uncertain_roi else {})}
+    grip = ground.grip.get(arm)
+    margin = .046 if grip is None or grip > .15 else .018
+    gap = min(start[2], target[2])-seen.peak
+    return {**info, "status": "visible_clearance" if gap >= margin else "insufficient_clearance",
+            "vertical_gap_m": round(gap, 5), "margin_m": margin}
+
+
 def bounded(current, target, bounds):
     scale = max(1.0, *(abs(x-y)/b for x, y, b in zip(target, current, bounds, strict=True)))
     return [min(b, max(-b, (x-y)/scale)) for x, y, b in zip(target, current, bounds, strict=True)]
@@ -201,14 +357,32 @@ def options(current, target, pitch):
     yield "climb", [*current[:2], current[2]+pitch]
 
 
-async def steer(ground, arm, target, remaining, clearance, history, *, carrying):
+async def steer(ground, arm, target, remaining, clearance, history, *, carrying, direct_first=False,
+                direct_only=False):
     """Choose one action only. Every subsequent choice uses the new observation."""
     cur = ground.positions[arm]
     limits = ground.limits[arm]["max_delta_pos_m"]
     pitch = min(limits)
-    candidates, rejected = [], {}
+    candidates, rejected, uncertain = [], {}, {}
+    blocked = {}
     distance = math.dist(cur, target)
-    for name, point in options(cur, target, pitch):
+
+    def candidates_from_pose():
+        proposals = options(cur, target, pitch)
+        yield next(proposals)
+        if direct_only:
+            return
+        # An upward request may drift laterally. An occluded correction does
+        # not authorize sideways travel. Preserve the original XYZ endpoint.
+        if (rejected.get("direct") == "occluded path"
+                and not carrying and history and remaining > 0
+                and math.dist(history[0][:2], target[:2]) < 1e-6
+                and history[0][2] < cur[2] < target[2] - 0.004
+                and math.dist(cur[:2], target[:2]) <= min(pitch, target[2] - cur[2])):
+            yield "vertical", [*cur[:2], target[2]]
+        yield from proposals
+
+    for name, point in candidates_from_pose():
         delta = bounded(cur, point, limits)
         end = [p+d for p, d in zip(cur, delta, strict=True)]
         if issue := conflict(ground, {arm: {"delta_pos": delta}}):
@@ -217,19 +391,32 @@ async def steer(ground, arm, target, remaining, clearance, history, *, carrying)
         if any(math.dist(end, p) < 0.005 for p in history):
             rejected[name] = "return to prior pose"
             continue
-        if any(abs(x-y) > b*(remaining-1)+0.004 for x, y, b in zip(target, end, limits, strict=True)):
+        # On a vertical-only fallback the requested height can still be reached.
+        # The caller checks the full pose and reports any residual drift on expiry.
+        axes = (2,) if name == "vertical" else range(3)
+        if any(abs(target[i]-end[i]) > limits[i]*(remaining-1)+0.004 for i in axes):
             rejected[name] = "out of reach before expiry"
             continue
         free = delta[2] > 0 and math.hypot(*delta[:2]) < 0.004
         margin = 0.0
         if not free:
             seen = await clearance(cur, end)
+            step = {"delta_xyz_m": [round(float(d), 6) for d in delta]}
             if seen.peak is None:
                 rejected[name] = seen.reason or "unknown"
+                if seen.optical_shortfall_m is not None:
+                    step["optical_shortfall_m"] = round(seen.optical_shortfall_m, 6)
+                if seen.foreground_xyz_m:
+                    step["nearest_sample_xyz_m"] = seen.foreground_xyz_m
+                    step["hand_z_minus_sample_m"] = round(cur[2] - seen.foreground_xyz_m[2], 6)
+                blocked[name] = step
+                if seen.uncertain_roi:
+                    uncertain[name] = seen.uncertain_roi
                 continue
             margin = min(cur[2], end[2]) - seen.peak - (0.04 if carrying else 0.012)
             if margin < 0:
                 rejected[name] = "obstruction"
+                blocked[name] = dict(step, vertical_margin_m=round(margin, 6))
                 continue
         if name == "climb" and not any(v == "obstruction" for v in rejected.values()):
             rejected[name] = "no observed reason to climb"
@@ -238,13 +425,27 @@ async def steer(ground, arm, target, remaining, clearance, history, *, carrying)
         progress = distance - math.dist(end, target)
         score = progress + 0.12*min(margin, 0.04) - 0.1*cost
         candidates.append((score, name, delta))
-        if name == "direct" and progress >= cost-0.0001 and (free or margin >= 0.04):
+        if name == "vertical":
+            break
+        if name == "direct" and (direct_first or (progress >= cost-0.0001 and (free or margin >= 0.04))):
             # Straight, full progress, maximum clearance score.
             break
     if not candidates:
-        return None, {"rejected": rejected}
+        return None, {"rejected": rejected, **({"uncertain_roi": uncertain} if uncertain else {}),
+                      **({"blocked_steps": blocked} if blocked else {})}
     score, name, delta = max(candidates)
     return delta, {"selected": name, "score": round(score, 5), "rejected": rejected}
+
+
+def matching_rim(original, sample):
+    """Accept a second fit only within the same measured ridge."""
+    other = sample.get("raised_ring")
+    radius = original["radius_m"]
+    return bool(other and not sample.get("closest_on_robot")
+                and abs(other["top_z"] - original["top_z"]) <= 0.007
+                and abs(other["radius_m"] - radius) <= 0.25 * radius
+                and np.linalg.norm(np.subtract(other["center_xy"], original["center_xy"]))
+                <= 0.35 * radius)
 
 
 def rim_reach(ring, hint):

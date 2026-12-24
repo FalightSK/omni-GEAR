@@ -1,0 +1,392 @@
+{
+  "anchor/leg_01": {
+    "source": {
+      "birdview": [
+        120,
+        134,
+        137,
+        151
+      ]
+    },
+    "destination": {
+      "birdview": [
+        116,
+        152,
+        136,
+        174
+      ]
+    },
+    "initial_cameras": {
+      "agentview": "f9d8da8d752e4a2dac91ff3041ece59812a2ce339c90a55280b2d7301c273d4d",
+      "robot0_eye_in_hand": "110a071fa1d2260ead739c921a74a63832ad9c0b4d11352301df22657e2a3617",
+      "robot0_eye_in_hand_depth": "3c7c51389adfca6758e62025b29bceb194aa9ab600fc6f2b05e20276f507d346",
+      "birdview": "a3364940be8c47f64b6987bb6daf9d11242ee5c1261861c6fa673d82c155e65a"
+    },
+    "pair": [
+      [
+        "birdview",
+        122,
+        136,
+        136,
+        150
+      ],
+      [
+        "birdview",
+        120,
+        157,
+        133,
+        170
+      ]
+    ],
+    "result": "correct"
+  },
+  "position/leg_01": {
+    "source": {
+      "birdview": [
+        119,
+        136,
+        136,
+        152
+      ]
+    },
+    "destination": {
+      "birdview": [
+        113,
+        157,
+        134,
+        178
+      ]
+    },
+    "initial_cameras": {
+      "agentview": "673ed3f282f1124e70d4a9c0f8f9afc0fe3e7dc215408855c4a0a2c89fb00c2e",
+      "robot0_eye_in_hand": "ac8a9b666d5648f3d45d40311fb27d54ffa89281933a46071d8024b7d1383c3f",
+      "robot0_eye_in_hand_depth": "d3e780252c3c7e0d683bedeec019914e998f0c29681e7b59601b75eb823a91f2",
+      "birdview": "a02ea996d9590bbd05bb1a6e97eadff16425c3682b9674242140d9d6cba3b448"
+    },
+    "pair": [
+      [
+        "birdview",
+        120,
+        136,
+        138,
+        154
+      ],
+      [
+        "birdview",
+        115,
+        158,
+        132,
+        176
+      ]
+    ],
+    "result": "correct"
+  },
+  "destination/leg_01": {
+    "source": {
+      "birdview": [
+        118,
+        134,
+        135,
+        151
+      ]
+    },
+    "destination": {
+      "birdview": [
+        71,
+        145,
+        102,
+        187
+      ]
+    },
+    "initial_cameras": {
+      "agentview": "54e7ec7af4577ef14c01849f107f938d930fe84b5a1712df10ec26a59b4b0493",
+      "robot0_eye_in_hand": "abe6548e9e545d485e05277da340315a480562963abbdc9362d9e7fbe64d2460",
+      "robot0_eye_in_hand_depth": "ad2e5b2f94602051bae57d2fce93025c23ad06ac66d18dbf798ca33f06c3129a",
+      "birdview": "35ee41525f7d471eb1cb434c6d6956f1fcd93e18ee308fb97534078412e449f8"
+    },
+    "pair": [
+      [
+        "birdview",
+        119,
+        134,
+        136,
+        152
+      ],
+      [
+        "birdview",
+        76,
+        148,
+        96,
+        176
+      ]
+    ],
+    "result": "correct"
+  },
+  "scene/leg_01": {
+    "source": {
+      "birdview": [
+        81,
+        152,
+        95,
+        166
+      ]
+    },
+    "destination": {
+      "birdview": [
+        118,
+        148,
+        140,
+        171
+      ]
+    },
+    "initial_cameras": {
+      "agentview": "a19d86b770bb4240e6101511d5d7baabe6b7ca5a65f75b8d9503598f11c2b189",
+      "robot0_eye_in_hand": "d74f3051c2dd26d80f04c011a5b327931cd30819bfe7cf4e0e5c41bf1f141c11",
+      "robot0_eye_in_hand_depth": "33d9d4e4c06636f2bd847dcf4c7f4935f93b2060f74042b8df1e849f3e7391b0",
+      "birdview": "3f88372840bbf169e177aa1ca1cd92a194851d285003194a17478b03fd3f7d75"
+    },
+    "pair": [
+      [
+        "birdview",
+        80,
+        151,
+        95,
+        167
+      ],
+      [
+        "birdview",
+        120,
+        152,
+        138,
+        169
+      ]
+    ],
+    "result": "correct"
+  },
+  "object-anchor/leg_01": {
+    "source": {
+      "birdview": [
+        115,
+        149,
+        121,
+        159
+      ]
+    },
+    "destination": {
+      "birdview": [
+        149,
+        141,
+        165,
+        157
+      ]
+    },
+    "initial_cameras": {
+      "agentview": "2c58261ff922914d060ab931e7c24b4dccc2ad644a67e15e5641bb75c627f69c",
+      "robot0_eye_in_hand": "9d71351d5cc57825aec2e5dd286aa2966a604195ad4a04d635bb9972a07f271f",
+      "robot0_eye_in_hand_depth": "55963f6ab2a049fc4e65453f8c2d0abe6e702073d24118e858ae1a1da47a933d",
+      "birdview": "7e2d2bd1ba7a563f90b33bf00ec9b9bbdd9a09d653b85c6a3f4cbb045e5ab0ed"
+    },
+    "pair": [
+      [
+        "birdview",
+        110,
+        146,
+        127,
+        162
+      ],
+      [
+        "birdview",
+        149,
+        141,
+        167,
+        157
+      ]
+    ],
+    "result": "correct"
+  },
+  "identity/leg_01": {
+    "source": {
+      "birdview": [
+        113,
+        149,
+        122,
+        159
+      ]
+    },
+    "destination": {
+      "birdview": [
+        147,
+        140,
+        165,
+        157
+      ]
+    },
+    "initial_cameras": {
+      "agentview": "42939dd8f396fd184fc6924022fdf8d8900d62525643040c279a5d0595cbbe84",
+      "robot0_eye_in_hand": "c4fe1c3faf2f4b9fb916bb7e1d3a29f304384979eba90c25dfa2a5f1582e7eaa",
+      "robot0_eye_in_hand_depth": "088dca0ee7b88a75dcf66b0cbab3aaa119c5d3e93b28c0d88bfb9c468a294a22",
+      "birdview": "e8b9a9e37298efdf1237a3599a7e351438179fad4e9e50156be6c806253450be"
+    },
+    "pair": [
+      [
+        "birdview",
+        114,
+        150,
+        122,
+        161
+      ],
+      [
+        "birdview",
+        149,
+        141,
+        164,
+        154
+      ]
+    ],
+    "result": "correct"
+  },
+  "clutter/leg_01": {
+    "source": {
+      "birdview": null
+    },
+    "destination": {
+      "birdview": [
+        149,
+        142,
+        171,
+        162
+      ]
+    },
+    "initial_cameras": {
+      "agentview": "b464bb16c868324badb8e40031b508f1fb9f7daa805d54544244748102a7de4b",
+      "robot0_eye_in_hand": "54216bd361b3fe74d7ccfb4997c36a85d1158bdefaaba748237b5e17fe97ad08",
+      "robot0_eye_in_hand_depth": "7be25c045560db5030a7494e7dbe0d5df907be31c263ea6d30099762d74c16bc",
+      "birdview": "3c48957ee03e32eaf1590248f9116c931dacf136565e64e897fb542add03cb33"
+    },
+    "pair": null,
+    "result": "missing"
+  },
+  "transfer/leg_01": {
+    "source": {
+      "robot0_eye_in_hand": [
+        136,
+        225,
+        253,
+        344
+      ]
+    },
+    "destination": {
+      "birdview": [
+        161,
+        230,
+        218,
+        287
+      ]
+    },
+    "initial_cameras": {
+      "agentview": "069c29c325c4f0200e2d5682dbf0dc4cab227d78e473bad2f1c5ffa44a114282",
+      "birdview": "54a9d9927abc1cc9f07d4680c815908b57cb717be9e053c738e01c9416a6b957",
+      "robot0_eye_in_hand": "7938d7486870ed0fbcf757e3235fbea39ca43e661ea41508b60960842516fb42",
+      "robot1_eye_in_hand": "251f247c63f7b6da7f805ab7a28938a42cd83faebc58c978f1033d969944e99b"
+    },
+    "pair": [
+      [
+        "robot0_eye_in_hand",
+        136,
+        224,
+        255,
+        347
+      ],
+      [
+        "birdview",
+        160,
+        228,
+        219,
+        287
+      ]
+    ],
+    "result": "correct"
+  },
+  "side/leg_01": {
+    "source": {
+      "robot1_eye_in_hand": [
+        221,
+        224,
+        335,
+        344
+      ]
+    },
+    "destination": {
+      "birdview": [
+        294,
+        259,
+        351,
+        316
+      ]
+    },
+    "initial_cameras": {
+      "agentview": "42fc307392696df7fe23e8452e6e339efa7185eec0692f635a94d63950d4a91d",
+      "birdview": "0b5236c2838530ef6af9b49c2d42c8d081ab0db9fb1227a188ef05766d19be9e",
+      "robot0_eye_in_hand": "8b44c9793f84453ca6b28b7edf8d5c3ee77db8cc2105c505e078643f00a714b4",
+      "robot1_eye_in_hand": "2f4bec3dab7b0ff7e01814b2fd3a2f1a1ee742dfbffcafce49f8316499261c81"
+    },
+    "pair": [
+      [
+        "robot1_eye_in_hand",
+        220,
+        224,
+        335,
+        343
+      ],
+      [
+        "birdview",
+        292,
+        256,
+        351,
+        315
+      ]
+    ],
+    "result": "correct"
+  },
+  "exchange/leg_01": {
+    "source": {
+      "robot0_eye_in_hand": [
+        136,
+        225,
+        253,
+        344
+      ]
+    },
+    "destination": {
+      "birdview": [
+        294,
+        259,
+        351,
+        316
+      ]
+    },
+    "initial_cameras": {
+      "agentview": "069c29c325c4f0200e2d5682dbf0dc4cab227d78e473bad2f1c5ffa44a114282",
+      "birdview": "54a9d9927abc1cc9f07d4680c815908b57cb717be9e053c738e01c9416a6b957",
+      "robot0_eye_in_hand": "7938d7486870ed0fbcf757e3235fbea39ca43e661ea41508b60960842516fb42",
+      "robot1_eye_in_hand": "251f247c63f7b6da7f805ab7a28938a42cd83faebc58c978f1033d969944e99b"
+    },
+    "pair": [
+      [
+        "robot0_eye_in_hand",
+        136,
+        224,
+        255,
+        347
+      ],
+      [
+        "birdview",
+        292,
+        260,
+        351,
+        315
+      ]
+    ],
+    "result": "correct"
+  }
+}

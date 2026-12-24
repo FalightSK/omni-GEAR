@@ -13,6 +13,32 @@ from driver.grounding import Grounding
 pytestmark = pytest.mark.unit
 
 
+@pytest.mark.parametrize("failure", [None, "stale", "slope", "robot", "budget", "unstable_outline"])
+async def test_mixed_support_requires_repeatable_outline_and_level_depth(ctx, monkeypatch, failure):
+    ctx.grounding.images = {"birdview": "photo"}
+    ctx.adaptive.place = "on_surface"
+    ctx.visual_regions = {"A": dict(x0=0, y0=0, x1=30, y1=30)}
+    ctx.measured_candidates = {"A": {"shape": "inclined surface", "height_m": 0.5}}
+    ctx.recovery = SimpleNamespace(depth_left=8 if failure == "budget" else 12)
+
+    def index(image, threshold, limit):
+        start = 13 if threshold == 35 and failure == "unstable_outline" else 10
+        return {"C": dict(x0=start, y0=0, x1=40, y1=30)}, ""
+
+    monkeypatch.setattr(adaptive, "visual_index", index)
+    calls = []
+
+    async def read(ctx, camera, region):
+        calls.append(region)
+        points = [{"xyz": [x, y, 0.02*x if failure == "slope" else 1]} for x in range(4) for y in range(4)]
+        return dict(step=16 if failure == "stale" else 17, outcome="completed", center_on_robot=False,
+                    closest_on_robot=failure == "robot", points=points)
+
+    result = await adaptive.split_supports(ctx, read)
+    assert len(calls) == int(failure not in ("budget", "unstable_outline"))
+    assert result == ([] if failure else [dict(x0=18, y0=8, x1=32, y1=22)])
+
+
 @pytest.mark.parametrize("change", [
     {}, {"camera": "agentview"}, {"step": 8}, {"outcome": "rejected"}, {"warning": "clipped_edge_box"},
     {"surface": {"state": "occluded"}}, {"surface": {"state": "measured", "agreement": "conflict"}},
@@ -347,6 +373,43 @@ def test_half_closed_hand_triggers_a_new_view_only_with_current_width(ctx):
     assert adaptive.jaw_survey(ctx, sample) is None
 
 
+@pytest.mark.parametrize("change", [
+    "clear", "unrelated", "thin", "visible", "sparse", "budget", "between", "container", "missing",
+])
+def test_rim_view_needs_local_occlusion_and_no_compatible_surface(change):
+    shapes = ["occluded"] * 3 + ["low"] * 5
+    if change == "visible":
+        shapes[-1] = "raised ring"
+    if change == "sparse":
+        shapes[2] = "low"
+    if change == "clear":
+        shapes = ["low"] * 3
+    ctx = SimpleNamespace(
+        adaptive=SimpleNamespace(pick="top_label" if change == "thin" else "top_rim"),
+        requires_between=change == "between", requires_container=change == "container",
+        recovery=SimpleNamespace(depth_left=15 if change == "budget" else 16),
+        measured_candidates={k: {"shape": s} for k, s in enumerate(shapes)},
+    )
+    blocked = set() if change == "unrelated" else {(0, 0, 1.2)}
+    assert adaptive.needs_rim_view(ctx, blocked) is (change == "missing")
+
+
+def test_partial_edge_needs_a_distinct_local_occlusion(ctx):
+    hit = {"outcome": "completed", "step": 17, "camera": "birdview",
+           "center_3d": [0, 0.20, 0.94], "closest_on_robot": True, "closest_3d": [0, 0.12, 1.4]}
+    blocked = set()
+    detect = adaptive.obscured
+    assert not detect(ctx.grounding, hit, blocked, 1, protect_edge=True)
+    assert not blocked
+    assert not detect(ctx.grounding, {**hit, "closest_3d": [0, 0.025, 1.4]}, blocked, 1)
+    assert not detect(ctx.grounding, hit, blocked, 2)
+    for change in ({"center_on_robot": True}, {"step": 11}, {"center_3d": None}):
+        assert not detect(ctx.grounding, {**hit, **change}, blocked, 3, protect_edge=True)
+    assert len(blocked) == 1
+    assert detect(ctx.grounding, hit, blocked, 3, protect_edge=True)
+    assert len(blocked) == 2
+
+
 def test_view_blockage_needs_distinct_current_robot_hits(ctx):
     sample = {"outcome": "completed", "step": 17, "camera": "birdview",
               "center_3d": [0, 0, 1.2], "center_on_robot": True}
@@ -358,9 +421,12 @@ def test_view_blockage_needs_distinct_current_robot_hits(ctx):
         assert not adaptive.obscured(ctx.grounding, {**other, **change}, blocked, 3)
     assert adaptive.obscured(ctx.grounding, other, blocked, 3)
     assert not adaptive.obscured(ctx.grounding, other, blocked, 5)
+    distant = {**sample, "center_3d": [0.1, 0.11, 1.2]}
+    assert not adaptive.obscured(ctx.grounding, distant, blocked, 3)
+    assert len(blocked) == 2
     blocked.clear()
     for row in (sample, other):
-        hit = {**row, "closest_on_robot": True, "closest_3d": [0.1, 0.1, 1.3]}
+        hit = {**row, "closest_on_robot": True, "closest_3d": [0.05, 0.05, 1.3]}
         assert not adaptive.obscured(ctx.grounding, hit, blocked, 2)
     assert len(blocked) == 1
 

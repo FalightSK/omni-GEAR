@@ -1,0 +1,963 @@
+{
+  "revision": "ee32acadd3551a0327ca8a52bbdaef8c751eea52",
+  "records": [
+    {
+      "env": "libero",
+      "task": "libero_90/0",
+      "state": 26,
+      "actions_sha256": "f861aa7e9e576d6e02dedf776b54f0b62778d8920321e1449b8dfc0d5bf4ea67",
+      "verified_images": 66,
+      "image_window": 1,
+      "completion_limit": 4096,
+      "success": false,
+      "stop": "wall_clock_budget_exhausted",
+      "turns": [
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1277,
+            "completion_tokens": 13,
+            "total_tokens": 1290
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":218,\"y0\":240,\"x1\":231,\"y1\":260},\"reference\":\"handle\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1328,
+            "completion_tokens": 45,
+            "total_tokens": 1373
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":161,\"y0\":299,\"x1\":177,\"y1\":313},\"reference\":\"front\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1574,
+            "completion_tokens": 70,
+            "total_tokens": 1644
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":202,\"y0\":282,\"x1\":207,\"y1\":295},\"reference\":\"drawerface\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1815,
+            "completion_tokens": 81,
+            "total_tokens": 1896
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":50,\"y0\":302,\"x1\":60,\"y1\":315},\"reference\":\"cabinet\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 2028,
+            "completion_tokens": 140,
+            "total_tokens": 2168
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.05,0.025,0],\"gripper\":0}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 2075,
+            "completion_tokens": 90,
+            "total_tokens": 2165
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":221,\"y0\":241,\"x1\":230,\"y1\":261},\"reference\":\"handle\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1949,
+            "completion_tokens": 108,
+            "total_tokens": 2057
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.05,0,0],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1970,
+            "completion_tokens": 129,
+            "total_tokens": 2099
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.05,0,-0.04],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1836,
+            "completion_tokens": 110,
+            "total_tokens": 1946
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1836,
+            "completion_tokens": 25,
+            "total_tokens": 1861
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":221,\"y0\":241,\"x1\":230,\"y1\":261},\"reference\":\"handle_now\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1690,
+            "completion_tokens": 46,
+            "total_tokens": 1736
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.05,0,-0.044],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1806,
+            "completion_tokens": 77,
+            "total_tokens": 1883
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.01,-0.05,0],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1783,
+            "completion_tokens": 79,
+            "total_tokens": 1862
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1837,
+            "completion_tokens": 26,
+            "total_tokens": 1863
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0,-0.04,0],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1689,
+            "completion_tokens": 75,
+            "total_tokens": 1764
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0,-0.04,0],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1694,
+            "completion_tokens": 49,
+            "total_tokens": 1743
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":147,\"y0\":261,\"x1\":161,\"y1\":271},\"reference\":\"top_handle\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1668,
+            "completion_tokens": 82,
+            "total_tokens": 1750
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1859,
+            "completion_tokens": 57,
+            "total_tokens": 1916
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.021,-0.045,-0.009],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1806,
+            "completion_tokens": 90,
+            "total_tokens": 1896
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":125,\"y0\":261,\"x1\":133,\"y1\":269},\"reference\":\"handle_current\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1807,
+            "completion_tokens": 78,
+            "total_tokens": 1885
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0,-0.05,0],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1827,
+            "completion_tokens": 77,
+            "total_tokens": 1904
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1860,
+            "completion_tokens": 13,
+            "total_tokens": 1873
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0,-0.05,0],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1824,
+            "completion_tokens": 118,
+            "total_tokens": 1942
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":126,\"y0\":264,\"x1\":134,\"y1\":270},\"reference\":\"topfront\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1687,
+            "completion_tokens": 73,
+            "total_tokens": 1760
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0,-0.05,0],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1824,
+            "completion_tokens": 88,
+            "total_tokens": 1912
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1854,
+            "completion_tokens": 13,
+            "total_tokens": 1867
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0,0.05,0.025],\"gripper\":0}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1822,
+            "completion_tokens": 192,
+            "total_tokens": 2014
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":128,\"y0\":260,\"x1\":139,\"y1\":270},\"reference\":\"top_handle_new\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1668,
+            "completion_tokens": 47,
+            "total_tokens": 1715
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":91,\"y0\":237,\"x1\":99,\"y1\":246},\"reference\":\"cabinet_side\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1806,
+            "completion_tokens": 109,
+            "total_tokens": 1915
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.04,-0.05,-0.025],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1977,
+            "completion_tokens": 129,
+            "total_tokens": 2106
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1956,
+            "completion_tokens": 13,
+            "total_tokens": 1969
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":127,\"y0\":273,\"x1\":133,\"y1\":282},\"reference\":\"top_handle\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1808,
+            "completion_tokens": 46,
+            "total_tokens": 1854
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0,-0.04,0.04],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1811,
+            "completion_tokens": 65,
+            "total_tokens": 1876
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":119,\"y0\":257,\"x1\":132,\"y1\":265},\"reference\":\"drawerfront\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1790,
+            "completion_tokens": 46,
+            "total_tokens": 1836
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0.05,0,0.05],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1978,
+            "completion_tokens": 71,
+            "total_tokens": 2049
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1839,
+            "completion_tokens": 13,
+            "total_tokens": 1852
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":131,\"y0\":253,\"x1\":136,\"y1\":265},\"reference\":\"handle\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1805,
+            "completion_tokens": 45,
+            "total_tokens": 1850
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[-0.025,0,-0.05],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1805,
+            "completion_tokens": 92,
+            "total_tokens": 1897
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[-0.015,0,-0.04],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1785,
+            "completion_tokens": 38,
+            "total_tokens": 1823
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "observe",
+              "arguments": "{}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1846,
+            "completion_tokens": 13,
+            "total_tokens": 1859
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[-0.05,0,0],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1698,
+            "completion_tokens": 36,
+            "total_tokens": 1734
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "read_depth",
+              "arguments": "{\"camera\":\"agentview\",\"region\":{\"x0\":110,\"y0\":278,\"x1\":120,\"y1\":291},\"reference\":\"front\"}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1671,
+            "completion_tokens": 45,
+            "total_tokens": 1716
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[-0.05,-0.04,-0.05],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1856,
+            "completion_tokens": 40,
+            "total_tokens": 1896
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[-0.05,0,0],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1926,
+            "completion_tokens": 36,
+            "total_tokens": 1962
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        },
+        {
+          "tool_calls": [
+            {
+              "name": "act",
+              "arguments": "{\"arms\":{\"robot0\":{\"delta_pos\":[0,-0.05,0],\"gripper\":1}}}"
+            }
+          ],
+          "content": "",
+          "usage": {
+            "prompt_tokens": 1930,
+            "completion_tokens": 35,
+            "total_tokens": 1965
+          },
+          "call_id_sizes": [
+            37
+          ],
+          "model": "gpt-6.1-sol",
+          "route": "vision_control",
+          "reasoning_effort": "low",
+          "cached_tokens": 0
+        }
+      ]
+    }
+  ]
+}

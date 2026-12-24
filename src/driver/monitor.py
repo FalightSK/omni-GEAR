@@ -137,8 +137,45 @@ class Monitor:
             self.mark(ctx, arm, "grip", "confirmed", ratio=check["closure"])
         self.verify_destinations(ctx, required=True)
 
+    def empty_reset(self, ctx, phase, commands):
+        """Only an explicit stationary open after a freshly observed empty closure."""
+        policy = getattr(ctx, "adaptive", None)
+        ground = ctx.grounding
+        if (self.blocked not in {"empty", "slipped"} or phase is not None
+                or not getattr(policy, "agent_led", False) or policy.cancelled
+                or policy.generation != ground.generation or not ctx.direct_control
+                or ctx.holding_likely or self.loads or self.pending
+                or len(ground.limits) != 1 or commands.keys() != ground.limits.keys()):
+            return False
+        arm, cmd = next(iter(commands.items()))
+        grip = self.latest.get((arm, "grip"))
+        obs = ctx.last_act_observation
+        ratio = ground.grip.get(arm)
+        return bool(grip and grip.state == "contradicted" and grip.stamp == ground.generation
+                    and grip.evidence.get("reason") == self.blocked
+                    and type(ground.step) is int and obs.get("step") == ground.step
+                    and isinstance(ground.contacts, list)
+                    and all(p in ("left_finger", "right_finger") for p in ground.contacts)
+                    and obs.get("proprio", {}).get("touching") == []
+                    and finite(ratio) and .965 <= ratio <= 1
+                    and cmd.keys() <= {"delta_pos", "gripper"} and finite(cmd.get("gripper"))
+                    and cmd["gripper"] == 0 and cmd.get("delta_pos", [0, 0, 0]) == [0, 0, 0])
+
+    def confirm_empty_reset(self, ctx, previous_step):
+        ground = ctx.grounding
+        arm, = ground.limits
+        ratio = ground.grip.get(arm)
+        if (type(ground.step) is int and ground.step > previous_step and ground.contacts == []
+                and ctx.last_act_observation.get("proprio", {}).get("touching") == []
+                and finite(ratio) and 0 <= ratio <= .15):
+            self.mark(ctx, arm, "release", "confirmed", ratio=ratio)
+            ctx.log({"type": "empty_hand_reset", "step": ground.step, "previous_stop": self.blocked})
+            self.blocked = None
+
     def before(self, ctx, phase, commands):
         if self.blocked:
+            if self.empty_reset(ctx, phase, commands):
+                return None
             # Explicit open or upward retreat remains available after a
             # cancelled goal and fresh observation. No horizontal transport.
             policy = getattr(ctx, "adaptive", None)

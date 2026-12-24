@@ -118,6 +118,17 @@ async def test_self_occlusion_takes_precedence_over_an_edge_shift(field, monkeyp
     assert not ctx.saved_targets
 
 
+def test_recentered_depth_must_match_same_rim():
+    from driver.planning import matching_rim
+
+    ring = dict(center_xy=[0, 0], top_z=0.07, radius_m=0.05)
+    sample = dict(raised_ring=dict(ring, center_xy=[0.008, 0]))
+    assert matching_rim(ring, sample)
+    assert not matching_rim(ring, dict(sample, closest_on_robot=True))
+    for change in [dict(center_xy=[0.03, 0]), dict(top_z=0.09), dict(radius_m=0.03)]:
+        assert not matching_rim(ring, dict(raised_ring=dict(ring, **change)))
+
+
 def test_raised_ring_requires_a_depression_and_surrounding_wall():
     import numpy as np
 

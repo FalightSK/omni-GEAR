@@ -230,6 +230,7 @@ def test_luna_small_camera_reserve_and_verification():
     content = ctx.messages[-1]["content"]
     assert "release" in content[0]["text"]
     assert driver._image_reserve(content[-1], "gpt-6-luna") == 1024
+    assert driver._image_reserve(content[-1], "gpt-6.1-sol") == 4096
     assert driver._image_reserve(content[-1], "other") == 16384
     assert driver._image_reserve({"image_url": {"url": "unknown"}}, "gpt-6-luna") == 16384
 
@@ -519,6 +520,7 @@ async def test_sol_responses_round_trip_preserves_tool_links_and_usage():
     def respond(request):
         assert request.url.path == "/v1/responses"
         payload = json.loads(request.content)
+        assert payload["reasoning"]["effort"] == "low"
         assert payload["store"] is False and payload["max_output_tokens"] == 128
         assert payload["tools"][0]["name"] == "status"
         assert payload["input"][0]["content"][0]["image_url"] == "data:image/png;base64,AAAA"
@@ -624,3 +626,51 @@ def test_schema_digest_changes_if_a_choice_changes_with_the_same_tool_name():
 
     assert profile("A")["tools"] == profile("B")["tools"]
     assert profile("A")["schemas_sha256"] != profile("B")["schemas_sha256"]
+
+
+async def test_luna_planner_only_accepts_text_and_completed_responses():
+    import httpx
+
+    def respond(request):
+        body = json.loads(request.content)
+        assert request.url.path == "/v1/responses"
+        assert body["model"] == "gpt-6-luna" and body["reasoning"]["effort"] == "xhigh"
+        assert not body["tools"]
+        return httpx.Response(200, json={
+            "status": "incomplete", "output": [{"type": "message", "content": [
+                {"type": "output_text", "text": "Partial plan"}]}],
+            "usage": {"input_tokens": 10, "output_tokens": 200, "total_tokens": 210}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        args = (client, "https://example.com/v1", "gpt-6-luna", "")
+        reply = await driver._chat(*args, [{"role": "user", "content": "goal"}], [], 200, planning=True)
+        assert not reply["choices"] and reply["usage"]["total_tokens"] == 210
+        with pytest.raises(ValueError):
+            await driver._chat(*args, [{"role": "user", "content": []}], [], 200, planning=True)
+
+
+@pytest.mark.parametrize("policy,model", [("gear", "gpt-6-luna"), ("principles", "luna-sol")])
+async def test_direct_control_rejects_unknown_role_pairs(policy, model):
+    with pytest.raises(ValueError, match="--policy gear"):
+        await driver.run_llm_episode([], "", model, "", policy=policy)
+
+
+@pytest.mark.parametrize("size,cost", [((1024, 1024), 4096), ((1024, 512), 4096),
+                                       ((1024, 1025), 16384), ((1600, 128), 16384)])
+def test_sol_packed_view_budget(size, cost):
+    buf = io.BytesIO()
+    Image.new("RGB", size).save(buf, format="PNG")
+    part = {"image_url": {"url": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()}}
+    assert driver._image_reserve(part, "gpt-6.1-sol") == cost
+
+
+def test_sensing_counts_decisions_and_resets_only_on_accepted_motion():
+    state = driver.adaptive.State(100)
+    read = ("read_depth", {"camera": "front", "region": {"x0": 0}})
+    update = driver.agent.sensing_feedback
+    update(state, 0, [read, read])
+    update(state, 0, [("observe", {})])
+    update(state, 0, [("act", {})])
+    assert state.sensing_turns == 2 and state.repeated_regions == 1
+    update(state, 1, [])
+    assert not state.sensing_regions and state.sensing_turns == state.repeated_regions == 0

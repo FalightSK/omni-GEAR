@@ -7,6 +7,7 @@ import time
 
 import numpy as np
 
+from driver import contact_view
 from driver.adaptive import Interrupted, schema
 from driver.adaptive import prompt as control_prompt
 from driver.coordinated import _hue_gap, _rgb, separate
@@ -358,6 +359,21 @@ def expand(ctx, args):
     return args
 
 
+def grounded_request(ctx, name, args):
+    """Identify a tracked proposal by its actual pixels across changes of label."""
+    if name != "manipulate" or not ctx.adaptive.agent_led or not isinstance(args.get("steps"), list):
+        return args
+    steps = []
+    for item in args["steps"]:
+        if not isinstance(item, dict) or not isinstance(item.get("region"), str):
+            return args
+        region = ctx.paired_regions.get(item["region"])
+        if region is None:
+            return args
+        steps.append({**item, "region": [region.camera, *region.box]})
+    return {**args, "steps": steps}
+
+
 def one_attempt(ctx, name, args):
     """Block repeat proposals without treating every new letter as a new image."""
     state = ctx.adaptive
@@ -367,6 +383,7 @@ def one_attempt(ctx, name, args):
     if name == "manipulate" and (state.slope or state.small_receiver):
         # Rephrasing the visual explanation cannot change the measured destination.
         ignore.update(("cue", "contrast", "under_source", "alternative"))
+    args = grounded_request(ctx, name, args)
     key = json.dumps([ctx.grounding.generation, name, {k: v for k, v in args.items() if k not in ignore}],
                      sort_keys=True, separators=(",", ":"))
     if key in state.proposals:
@@ -412,6 +429,7 @@ def comparison_view(messages):
 def decision(ctx, instruction, messages, schemas):
     state = ctx.adaptive
     state.menu.clear()
+    state.contacts.clear()
     state.relations.clear()
     tools = {t["function"]["name"]: t for t in schemas}
     if "manipulate" not in tools:
@@ -442,6 +460,9 @@ def decision(ctx, instruction, messages, schemas):
     hands = tuple(ctx.grounding.limits)
     prompt = ""
     guard = state.monitor
+    if not (guard.blocked or guard.loads or ctx.holding_likely):
+        if contact := contact_view.offer(ctx, instruction, frame, choices):
+            return contact
     if guard.loads and guard.blocked:
         held = {k: round(load.closure, 3) for k, load in guard.loads.items()}
         prompt = (f"Interrupted before transport: {guard.blocked}. Holding objects in {held} "
@@ -497,6 +518,11 @@ def decision(ctx, instruction, messages, schemas):
                                          "description": "Landing color relative to the object being moved."}},
                     ("frame", "reference", "instruction", "placement_color"),
                 ))
+        if getattr(ctx, "hybrid", False):
+            hues = ", ".join(f"{k} {v.camera} {round(v.hue*360/256)}" for k,v in ctx.paired_regions.items())
+            prompt += (f" Hue degrees by region: {hues}. Red wraps at 0, yellow 60, green 120, "
+                       "cyan 180, blue 240, magenta 300. For a stack identify the bottom color first. "
+                       "It must reach its final position and settle before the upper object moves.")
         if outlines:
             prompt += f" Measured overhead silhouettes before annotation: {outlines}. "
             prompt += "White boxes around the letters are annotations. Check the underlying shape."
@@ -622,7 +648,8 @@ def decision(ctx, instruction, messages, schemas):
                 required.append("place")
                 prompt += (f" Measured shapes: {measured}. Choose place for the FINAL destination "
                            "letter. An inclined surface requires on_incline. A receptacle requires "
-                           "inside_container.")
+                           "inside_container. For a tall side grasp, on_incline lays the load across "
+                           "the slope. Use direct control if it must stay upright.")
                 if not ctx.requires_between:
                     prompt += " Describe the starting surface only in under_source."
                 if state.slope:

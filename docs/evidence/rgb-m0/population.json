@@ -1,0 +1,40 @@
+{
+  "source": "https://github.com/meituan/LIBERO-X/tree/f528726421c7211d8eb05fe48e9e5e2535ccc813",
+  "seeds": [
+    9151,
+    9152,
+    9153
+  ],
+  "stock_assets_upper_bound": 21,
+  "reset_only": {
+    "counts": {
+      "asset_mismatch": 1254,
+      "predicate_mismatch": 141,
+      "prior_goal": 300,
+      "provisional": 892,
+      "reset_ok": 39
+    },
+    "matching_upper_bound": 39,
+    "qualified": false,
+    "records": 2626,
+    "reset_matching": 39,
+    "scenes": 39
+  },
+  "frozen_rgb": {
+    "counts": {
+      "asset_mismatch": 1254,
+      "camera_mismatch": 4,
+      "predicate_mismatch": 141,
+      "prior_goal": 300,
+      "provisional": 892,
+      "reset_ok": 35
+    },
+    "matching_upper_bound": 39,
+    "qualified": false,
+    "records": 2626,
+    "reset_matching": 35,
+    "scenes": 39
+  },
+  "sample_frozen": false,
+  "paid_starts": 0
+}

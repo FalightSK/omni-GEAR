@@ -111,6 +111,21 @@ def test_single_rejected_assignment_expires_with_the_image(ctx):
     assert set(available()["manipulate"]["properties"]["plan"]["enum"]) == all_plans
 
 
+def test_relabeling_does_not_erase_a_rejected_physical_proposal(ctx):
+    ctx.adaptive.agent_led = True
+    region = Region("camera", (0, 1, 2, 3), 50)
+    ctx.paired_regions = {"A": region}
+    args = {"frame": 1, "steps": [{"arm": "arm", "op": "pick", "region": "A"}]}
+    one_attempt(ctx, "manipulate", args)
+    assert args["steps"][0]["region"] == "A"
+    ctx.paired_regions = {"B": region}
+    args["steps"][0]["region"] = "B"
+    with pytest.raises(Interrupted, match="Unchanged proposal"):
+        one_attempt(ctx, "manipulate", args)
+    ctx.paired_regions["B"] = Region("camera", (4, 1, 2, 3), 50)
+    one_attempt(ctx, "manipulate", args)
+
+
 def test_same_proposal_needs_new_evidence(ctx):
     one_attempt(ctx, "manipulate", {"frame": 2, "plan": "first"})
     with pytest.raises(Interrupted, match="Unchanged proposal"):

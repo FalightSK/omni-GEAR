@@ -355,7 +355,10 @@ async def test_release_settling_is_bounded_and_stops_at_termination(terminal_aft
     picks = pair.assignment(moves, ARMS, regions)
     start = {arm: [0.0, y, 0.02] for arm, y in zip(ARMS, (-0.2, 0.2), strict=True)}
     lift = {arm: [*xyz[:2], 0.06] for arm, xyz in start.items()}
-    waypoints = {"align": start, "descend": start, "lift": lift, "transport": lift, "lower": start}
+    # Even without a previous stall, arriving inside the target while
+    # moving sideways must be followed by a brake before the hand opens.
+    landing = {arm: [0.012, p[1], p[2]] for arm, p in start.items()}
+    waypoints = {"align": start, "descend": start, "lift": lift, "transport": lift, "lower": landing}
     limits = {k: {"max_delta_pos_m": [0.05] * 3} for k in ARMS}
     state = SimpleNamespace(positions=start, images=images, limits=limits)
     phases = []
@@ -380,8 +383,31 @@ async def test_release_settling_is_bounded_and_stops_at_termination(terminal_aft
         return state.positions[region.camera.split("_")[0]]
 
     assert await pair.execute(picks, waypoints, state, act, lambda _: None, depth) == expected
+    assert phases.count("lower") == 2
     assert phases.count("release") == 1
     assert phases.count("settle") == (4 if terminal_after is None else terminal_after)
+
+
+@pytest.mark.parametrize("arrives", [True, False])
+async def test_carry_checks_last_pose_without_extra_motion(arrives):
+    arm = "west"
+    goal = {arm: [0.1, 0.0, 0.08]}
+    state = SimpleNamespace(positions={arm: [0.0, 0.0, 0.08]},
+                            limits={arm: {"max_delta_pos_m": [0.05] * 3}})
+    phases = []
+
+    async def act(command, phase):
+        phases.append(phase)
+        if arrives and len(phases) == 13:
+            state.positions = goal
+        return {"outcome": "partial", "arms": {arm: {"gripper_ratio": 0.5}}}, phase == "lower"
+
+    result = await pair.execute({arm: (None, None)}, {"transport": goal, "lower": {
+        arm: [0.1, 0.0, 0.03]}}, state, act, None, None,
+        schedule=(("place", (arm,)),), carrying={arm: 0.5})
+    assert phases == ["transport"] * 13 + (["lower"] if arrives else [])
+    if not arrives:
+        assert "Remaining world XYZ offsets (m) {'west': [0.1, 0.0, 0.0]}" in result
 
 
 def test_empty_wrist_keeps_one_arm_choices_without_synthesizing_a_source():

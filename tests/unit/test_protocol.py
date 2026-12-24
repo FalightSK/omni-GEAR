@@ -4,6 +4,7 @@ import zipfile
 import pytest
 
 from cli import protocol
+from recorded_data import ROOT, recorded
 
 pytestmark = pytest.mark.unit
 
@@ -31,13 +32,12 @@ def test_fingerprint_normalizes_line_endings(tmp_path, monkeypatch):
 
 
 def test_signal_config_matches_reserved_rule():
-    import json
     from pathlib import Path
 
     import yaml
 
     root = Path(__file__).resolve().parents[2]
-    reserved = json.loads((root / "docs/evidence/31/signal-reservation.json").read_bytes())
+    reserved = recorded(ROOT / "31/signal-reservation.json")
     selected = min(reserved["variants"], key=lambda entry: entry["sha256"])
     for entry in reserved["variants"]:
         assert entry["sha256"] == protocol.sha((reserved["scorer_revision"]+"/"+entry["id"]).encode())

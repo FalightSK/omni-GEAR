@@ -11,13 +11,17 @@ import io
 import json
 import threading
 import time
+import uuid
 from collections import deque
 from collections.abc import Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 from PIL import Image
+
+from recording.progress import recent
 
 _HTML_PAGE = """<!doctype html>
 <html lang="en">
@@ -39,7 +43,7 @@ _HTML_PAGE = """<!doctype html>
     padding: 12px; display: flex; flex-direction: column; overflow: hidden;
   }
   .stage { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-  #stream {
+  #stream, #review {
     width: 100%; flex: 1; min-height: 240px; object-fit: contain;
     background: #000; border-radius: 4px;
   }
@@ -62,7 +66,18 @@ _HTML_PAGE = """<!doctype html>
   }
   .ev { padding: 6px 8px; border-bottom: 1px solid #21262d; }
   .ev-type { font-weight: 600; color: #58a6ff; }
-  select {
+  .ev { overflow-wrap: anywhere; }
+  #activity { color: #79e5c2; overflow-wrap: anywhere; min-height: 2.6em; }
+  #run { color: #a7b6c9; }
+  #timeline { display:flex; align-items:center; gap:10px; }
+  #timeline input { flex:1; min-width:0; }
+  button { cursor:pointer; }
+  @media(max-width:850px) {
+    main { grid-template-columns:1fr; height:auto; }
+    .stage { height:55vh; flex:none; }
+    #events { flex:none; height:32vh; }
+  }
+  select, button {
     background: #0d1117; color: #e6edf3; border: 1px solid #30363d;
     border-radius: 4px; padding: 4px 8px;
   }
@@ -70,25 +85,37 @@ _HTML_PAGE = """<!doctype html>
 </head>
 <body>
 <header>
-  <strong>Physical AI Harness — Live Video</strong>
+  <strong>omni-GEAR / Physical AI Harness</strong>
   <label>Primary Camera: <select id="cam"></select></label>
-  <span id="status">connecting...</span>
+  <span id="run"></span><span id="status">connecting...</span>
 </header>
 <main>
   <section class="panel">
     <div class="stage">
       <img id="stream" alt="live camera stream" />
+      <img id="review" alt="cached camera frame" hidden />
+      <div id="timeline">
+        <button id="replay" disabled>Replay</button><button id="resume">Live</button>
+        <input aria-label="Review recent frames" id="seek"
+          type="range" min="0" max="0" value="0" disabled />
+        <span id="playback">Waiting for frames</span>
+      </div>
       <div id="thumbs"></div>
     </div>
     <div class="hud">
       <div class="stat">Step: <strong id="hud-step">0</strong></div>
       <div class="stat">Video FPS: <strong id="hud-fps">0.0</strong></div>
       <div class="stat">Actions: <strong id="hud-acts">0</strong></div>
-      <div class="stat">Last sim_ms: <strong id="hud-sim">-</strong></div>
+      <div class="stat">Sim time (ms): <strong id="hud-sim">-</strong></div>
     </div>
   </section>
   <section class="panel">
     <h3 style="margin:0 0 8px 0;font-size:14px;">Decision Timeline</h3>
+    <p id="activity">Loading scene...</p>
+    <div class="hud" style="grid-template-columns:1fr 1fr;margin:0 0 12px">
+      <div class="stat">Turn <strong id="turn">0</strong></div>
+      <div class="stat">Tokens <strong id="tokens">0</strong></div>
+    </div>
     <div id="events"></div>
   </section>
 </main>
@@ -101,8 +128,84 @@ const statusEl = document.getElementById('status');
 let knownCams = [];
 let activeCam = '';
 
+const byId = id => document.getElementById(id);
+const seek = byId('seek'), review = byId('review');
+const canvas = document.createElement('canvas');
+let buffer = [], runId = '', cursor = 0, lastEvent = 0, waiting = 0, ended = false;
+let lastFrame = '', timer = null;
+function pause() {
+  clearInterval(timer);
+  timer = null;
+  byId('replay').textContent = 'Replay';
+}
+function showFrame(index) {
+  review.src = buffer[index];
+  review.hidden = false;
+  streamImg.hidden = true;
+  byId('playback').textContent = 'Review';
+}
+byId('replay').onclick = () => {
+  if (timer) { pause(); return; }
+  if (!buffer.length) return;
+  if (review.hidden || seek.value === seek.max) seek.value = 0;
+  showFrame(Number(seek.value));
+  byId('replay').textContent = 'Pause';
+  timer = setInterval(() => {
+    if (seek.value === seek.max) { pause(); return; }
+    seek.value = Number(seek.value)+1;
+    showFrame(Number(seek.value));
+  }, 100);
+};
+function resume() {
+  pause();
+  review.hidden = true;
+  streamImg.hidden = false;
+  seek.value = seek.max;
+  byId('playback').textContent = 'Live';
+}
+byId('resume').onclick = resume;
+seek.oninput = () => {
+  if (!buffer.length) return;
+  pause();
+  showFrame(Number(seek.value));
+};
+setInterval(() => {
+  if (waiting) byId('activity').textContent =
+    'Waiting for model - ' + ((Date.now()-waiting)/1000).toFixed(1) + ' s';
+  if (!streamImg.naturalWidth || !streamImg.naturalHeight || ended) return;
+  const ratio = Math.min(1, 640/streamImg.naturalWidth, 640/streamImg.naturalHeight);
+  canvas.width = streamImg.naturalWidth * ratio;
+  canvas.height = streamImg.naturalHeight * ratio;
+  canvas.getContext('2d').drawImage(streamImg,0,0,canvas.width,canvas.height);
+  const frame = canvas.toDataURL('image/jpeg',0.84);
+  if (frame === lastFrame) return;
+  lastFrame = frame;
+  buffer.push(frame);
+  if (buffer.length > 180) {
+    buffer.shift();
+    if (!review.hidden) seek.value = Math.max(0, Number(seek.value)-1);
+  }
+  seek.disabled = byId('replay').disabled = false;
+  seek.max = buffer.length-1;
+  if (review.hidden) resume();
+}, 100);
+function addRow(title, text) {
+  const pinned = eventsEl.scrollHeight-eventsEl.scrollTop-eventsEl.clientHeight < 32;
+  const row = document.createElement('div');
+  row.className = 'ev';
+  const label = document.createElement('span');
+  label.className = 'ev-type';
+  label.textContent = title + ' ';
+  row.append(label, document.createTextNode(text));
+  eventsEl.appendChild(row);
+  if (eventsEl.children.length > 150) eventsEl.firstChild.remove();
+  if (pinned) eventsEl.scrollTop = eventsEl.scrollHeight;
+}
 function selectCam(name) {
-  if (!name) return;
+  if (!name || ended) return;
+  if (name !== activeCam) {
+    buffer = []; lastFrame = ''; seek.disabled = byId('replay').disabled = true; seek.max = 0; resume();
+  }
   activeCam = name;
   if (camSel.value !== name) camSel.value = name;
   fetch('/select?cam=' + encodeURIComponent(name)).catch(() => {});
@@ -114,6 +217,7 @@ function selectCam(name) {
 camSel.addEventListener('change', () => selectCam(camSel.value));
 
 function refreshThumbs() {
+  if (ended) return;
   const ts = Date.now();
   for (const card of thumbsEl.children) {
     const img = card.querySelector('img');
@@ -126,8 +230,20 @@ function refreshThumbs() {
 
 async function refreshHealth() {
   try {
-    const r = await fetch('/health');
+    const r = await fetch('/health?after=' + cursor + '&run=' + runId, {cache:'no-store'});
     const h = await r.json();
+    if (runId && runId !== h.run_id) { location.reload(); return; }
+    runId = h.run_id;
+    byId('run').textContent = h.run_name;
+    for (const event of h.progress || []) {
+      if (event.seq <= cursor) continue;
+      cursor = event.seq;
+      byId('turn').textContent = event.turn;
+      byId('tokens').textContent = event.tokens.toLocaleString();
+      waiting = event.type === 'request_budget' && !ended ? Date.now() : 0;
+      if (!ended) byId('activity').textContent = event.detail;
+      addRow(event.elapsed.toFixed(1) + ' s / ' + event.type, event.detail);
+    }
     if (h.fps !== undefined) document.getElementById('hud-fps').textContent = h.fps.toFixed(1);
     if (h.step !== undefined) document.getElementById('hud-step').textContent = h.step;
     if (h.cameras && h.cameras.length && JSON.stringify(h.cameras) !== JSON.stringify(knownCams)) {
@@ -157,32 +273,55 @@ async function refreshHealth() {
       const next = knownCams.includes(prev) ? prev : knownCams[0];
       selectCam(next);
     }
-  } catch (_) {}
+  } catch (_) {
+    if (waiting) byId('activity').textContent = 'Connection interrupted';
+    waiting = 0;
+  } finally {
+    setTimeout(refreshHealth, ended ? 1000 : 300);
+  }
 }
 refreshHealth();
-setInterval(refreshHealth, 500);
 setInterval(refreshThumbs, 500);
 
 const es = new EventSource('/events');
-es.onopen = () => { statusEl.textContent = 'live stream'; };
-es.onerror = () => { statusEl.textContent = 'reconnecting...'; };
+es.onopen = () => {
+  statusEl.textContent = 'Live';
+  if (activeCam && !ended) selectCam(activeCam);
+};
+es.onerror = () => { statusEl.textContent = ended ? 'Finished' : 'Reconnecting...'; };
 es.onmessage = (msg) => {
   const ev = JSON.parse(msg.data);
+  if (ev.seq <= lastEvent) return;
+  lastEvent = ev.seq;
   const p = ev.payload || {};
-  if (p.step !== undefined) document.getElementById('hud-step').textContent = p.step;
+  if (p.step !== undefined) byId('hud-step').textContent = p.step;
   if (p.budgets && p.budgets.model_actions) {
     const m = p.budgets.model_actions;
-    document.getElementById('hud-acts').textContent = m.used + '/' + m.limit;
+    byId('hud-acts').textContent = m.used + '/' + m.limit;
   }
-  if (p.sim_ms !== undefined) document.getElementById('hud-sim').textContent = p.sim_ms;
-  if (p.cameras && Object.keys(p.cameras).length) refreshHealth();
-  const row = document.createElement('div');
-  row.className = 'ev';
-  row.innerHTML = '<span class="ev-type">#' + ev.seq + ' ' + ev.type + '</span> ' +
-    JSON.stringify(p).slice(0, 220);
-  eventsEl.appendChild(row);
-  if (eventsEl.children.length > 150) eventsEl.removeChild(eventsEl.firstChild);
-  eventsEl.scrollTop = eventsEl.scrollHeight;
+  if (p.sim_ms !== undefined) byId('hud-sim').textContent = p.sim_ms;
+  if (ev.type === 'result') {
+    ended = true; waiting = 0; es.close();
+    byId('resume').disabled = camSel.disabled = true;
+    statusEl.textContent = 'Finished';
+    byId('activity').textContent = (p.success ? 'Success' : 'Incomplete') + ' / ' + p.stop_reason;
+    if (buffer.length && review.hidden) seek.oninput();
+  }
+  let summary = JSON.stringify(p).slice(0,220);
+  if (ev.type === 'act_accepted' && p.action) {
+    summary = Object.entries(p.action).map(([arm, cmd]) => {
+      const fields = [];
+      if (cmd.delta_pos) fields.push('XYZ ' + cmd.delta_pos.map(x => (x*1000).toFixed(1)).join(', ') + ' mm');
+      if (cmd.delta_quat) fields.push('rotation ' + cmd.delta_quat.map(x => x.toFixed(2)).join(', '));
+      if (cmd.gripper !== undefined) fields.push('grip ' + cmd.gripper);
+      return arm + ' ' + (fields.join(' / ') || 'hold');
+    }).join(' | ');
+  } else if (ev.type === 'result') {
+    summary = byId('activity').textContent;
+  } else if (p.step !== undefined) {
+    summary = 'Step ' + p.step + ' / ' + (p.reason || p.outcome || ev.type);
+  }
+  addRow('#' + ev.seq + ' ' + ev.type, summary);
 };
 </script>
 </body>
@@ -212,7 +351,11 @@ class _ViewerHTTPServer(ThreadingHTTPServer):
 class LiveViewerServer:
     """In-process localhost HTTP server for real-time MJPEG + SSE episode viewing."""
 
-    def __init__(self, host: str = "127.0.0.1", port: int = 8780, max_events: int = 200):
+    def __init__(self, host: str = "127.0.0.1", port: int = 8780, max_events: int = 200,
+                 *, run_dir: Path | None = None):
+        self.run_id = uuid.uuid4().hex
+        self.run_name = run_dir.name if run_dir else "Live session"
+        self.progress = run_dir / "progress.jsonl" if run_dir else None
         self.host = host
         self.requested_port = port
         self.max_events = max_events
@@ -304,15 +447,26 @@ class LiveViewerServer:
                     with viewer._lock:
                         payload = {
                             "ok": True,
+                            "run_id": viewer.run_id,
+                            "run_name": viewer.run_name,
                             "cameras": list(viewer._camera_order),
                             "events": len(viewer._events),
                             "step": viewer._step,
                             "frame_seq": viewer._frame_seq,
                             "fps": viewer._fps_locked(),
                         }
+                    query = parse_qs(parsed.query)
+                    try:
+                        after = int(query.get("after", ["0"])[0])
+                    except ValueError:
+                        after = 0
+                    if query.get("run", [viewer.run_id])[0] != viewer.run_id:
+                        after = 0
+                    payload["progress"] = recent(viewer.progress, after)
                     body = json.dumps(payload).encode("utf-8")
                     self.send_response(200)
                     self.send_header("Content-Type", "application/json")
+                    self.send_header("Cache-Control", "no-store")
                     self.send_header("Content-Length", str(len(body)))
                     self.end_headers()
                     self.wfile.write(body)

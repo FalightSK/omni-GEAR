@@ -23,6 +23,8 @@ def server_parameters(server_args: list[str]) -> StdioServerParameters:
     env = {key: os.environ[key] for key in keys if key in os.environ}
     # Editable installs can point at another checkout. Pin only our own MCP server.
     if server_args[1:4] == ["-m", "cli.main", "mcp"]:
+        if os.environ.get("PAI_DEPTHPRO_B") == "1":
+            env["PAI_DEPTHPRO_B"] = "1"
         env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
     return StdioServerParameters(command=server_args[0], args=server_args[1:], env=env)
 

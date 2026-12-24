@@ -1,0 +1,74 @@
+{
+  "description": "M2 approach sensing component. A reviewed static empty-gripper volume per simulator, two public RGB pixels selected manually. Reinitialize for every case. No model, loaded motion, or generalization credit.",
+  "conditions": [
+    "nominal",
+    "pixel",
+    "calibration",
+    "time"
+  ],
+  "seed": 149,
+  "samples": 10,
+  "success_mm": 20,
+  "libero": {
+    "task": "libero_goal/8",
+    "state": 24,
+    "seed": 0,
+    "pixels": [
+      [
+        259,
+        264
+      ],
+      [
+        128,
+        137
+      ]
+    ],
+    "feature": "rear bowl rim",
+    "reference_m": [
+      -0.134,
+      0.0057,
+      0.95
+    ],
+    "offset_mm": [
+      0,
+      0,
+      195
+    ],
+    "step_mm": [
+      0,
+      0,
+      3
+    ]
+  },
+  "t701": {
+    "task": "t701_sort_pads",
+    "state": 33,
+    "seed": 1,
+    "pixels": [
+      [
+        194,
+        410
+      ],
+      [
+        190,
+        259
+      ]
+    ],
+    "feature": "pad center",
+    "reference_m": [
+      0.225,
+      -0.105,
+      0.003
+    ],
+    "offset_mm": [
+      0,
+      -35,
+      95
+    ],
+    "step_mm": [
+      0,
+      0,
+      1
+    ]
+  }
+}

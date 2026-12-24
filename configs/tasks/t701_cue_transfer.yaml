@@ -1,0 +1,21 @@
+env: t701
+task: t701_cue_transfer
+description: >-
+  Keep the cube matching the circular signal untouched. Move the other cube to the
+  square pad of its own color and release it there. Leave both cubes resting.
+cube_right_init: [0.242, -0.214, 0.020]
+cube_left_init: [0.258, 0.216, 0.020]
+init_jitter_m: 0.008
+target_right: [0.260, -0.112, 0.003]
+target_left: [0.239, 0.112, 0.003]
+matching_pad_colors_rgb:
+  - [0.04, 0.69, 0.22]
+  - [0.91, 0.04, 0.22]
+signal:
+  match: false
+  center_xy: [0.36, -0.018]
+  radius_m: 0.027
+  layouts:
+    - [4, 1]
+    - [5, 1]
+    - [6, 0]

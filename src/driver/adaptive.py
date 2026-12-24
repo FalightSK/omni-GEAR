@@ -10,10 +10,33 @@ from dataclasses import dataclass, field
 from driver import coordinated, planning
 from driver.grounding import between_candidates, visual_index, xyz
 from driver.monitor import Monitor
+from driver.replay import json_text
 
 
 class Interrupted(Exception):
     """Return initiative to the model before issuing another action."""
+
+
+class PartialReach(Interrupted):
+    """A contact-free reach advanced, then stopped for a new observation."""
+
+
+def grip_interruption(ctx, start, current, target, before, after):
+    """Preserve the grip stop and distinguish measured progress from a rejected proposal."""
+    reason = f"Grip changed during motion ({before} to {after}). Stop and check contact and load."
+    return _reach_stop(ctx, start, current, target, after, reason)
+
+
+def _reach_stop(ctx, start, current, target, after, reason):
+    observation = getattr(ctx, "last_act_observation", None) or {}
+    proprio = observation.get("proprio", {})
+    gain = math.dist(start, target) - math.dist(current, target)
+    if (getattr(getattr(ctx, "adaptive", None), "agent_led", False) and gain > .004
+            and observation.get("step") is not None and observation["step"] == ctx.grounding.step
+            and proprio.get("contact_parts_during_action") == [] and proprio.get("touching") == []
+            and not getattr(ctx, "holding_likely", True) and after is not None):
+        return PartialReach(f"{reason} Advanced {gain:.3f} m toward target. No contact reported.")
+    return Interrupted(reason)
 
 
 def arguments(raw):
@@ -56,7 +79,7 @@ def jaw_survey(ctx, sample):
     return "-Y" if center[1] > hand[1] else "+Y"
 
 
-def obscured(ground, sample, blocked, measured):
+def obscured(ground, sample, blocked, measured, *, protect_edge=False):
     """Clear a view dominated by distinct robot hits, ignoring an incidental obstruction."""
     if (sample.get("outcome") != "completed" or sample.get("camera") != "birdview"
             or sample.get("step") != ground.step or ground.step is None
@@ -64,9 +87,31 @@ def obscured(ground, sample, blocked, measured):
         return False
     # Overlapping windows can hit exactly the same part of the arm.
     key = "closest_3d" if sample.get("closest_on_robot") else "center_3d"
-    if point := xyz(sample.get(key)):
-        blocked.add(tuple(point))
+    point = xyz(sample.get(key))
+    # A fixed link or the base can occupy several overhead crops. Only
+    # local hand occlusions are likely to clear on a short wrist survey.
+    local = point and any(math.dist(point[:2], hand[:2]) <= 0.10 for hand in ground.positions.values())
+    # A distinct partially covered surface can be just outside the wrist
+    # footprint. Count it only after a local hit, never as the first hit.
+    edge = (protect_edge and blocked and sample.get("closest_on_robot")
+            and not sample.get("center_on_robot") and xyz(sample.get("center_3d")))
+    if not point or not (local or edge):
+        return False
+    blocked.add(tuple(point))
     return len(blocked) >= 2 and 2*len(blocked) > measured
+
+
+def needs_rim_view(ctx, blocked):
+    """A local arm occlusion matters when the requested geometry is still missing."""
+    if (not blocked or ctx.adaptive.pick != "top_rim" or ctx.requires_between
+            or ctx.requires_container or (ctx.recovery.depth_left or 0) < 16):
+        return False
+    shapes = [v["shape"] for v in ctx.measured_candidates.values()]
+    # Keep eight fresh measurements and eight reads for the route and grasp.
+    # A single incidental robot hit in an otherwise clear view is insufficient.
+    obscured_count = shapes.count("occluded")
+    return ("raised ring" not in shapes and obscured_count >= 2
+            and 3 * obscured_count >= len(shapes))
 
 
 def unsupported_rim(sample, step):
@@ -115,6 +160,43 @@ async def recover_rims(ctx, read):
                 and (data.get("raised_ring") or data.get("tilted_ring"))):
             accepted.append(patch)
     return accepted
+
+
+async def split_supports(ctx, read):
+    """Recover level interiors hidden in windows that merge nearby outlines."""
+    ground = ctx.grounding
+    image = ground.images.get("birdview")
+    mixed = [ctx.visual_regions[k] for k, v in ctx.measured_candidates.items()
+             if v["shape"] == "inclined surface" and v["height_m"] > 0.4
+             and k in ctx.visual_regions]
+    if (not mixed or not image or ctx.adaptive.place != "on_surface"
+            or (ctx.recovery.depth_left or 0) <= 8):
+        return []
+    pools = [visual_index(image, threshold=t, limit=18) for t in (30, 35)]
+    if not all(pools):
+        return []
+    first, second = [p[0].values() for p in pools]
+    for box in sorted(first, key=lambda p: p["x1"] - p["x0"], reverse=True):
+        if not any(max(abs(box[k] - other[k]) for k in box) <= 2 for other in second):
+            continue
+        x, y = ((box[a+"0"] + box[a+"1"]) // 2 for a in "xy")
+        half = min(box[a+"1"] - box[a+"0"] for a in "xy") // 4
+        if half < 4 or not any(r["x0"] <= x <= r["x1"] and r["y0"] <= y <= r["y1"] for r in mixed):
+            continue
+        if any(max(abs(r["x0"]+r["x1"]-2*x), abs(r["y0"]+r["y1"]-2*y)) <= 4
+               for r in ctx.visual_regions.values()):
+            continue
+        patch = dict(x0=x-half, y0=y-half, x1=x+half, y1=y+half)
+        data = await read(ctx, "birdview", patch)
+        points = [xyz(p.get("xyz")) for p in data.get("points", ())]
+        if (data.get("outcome") == "completed" and data.get("step") == ground.step
+                and data.get("center_on_robot") is False and data.get("closest_on_robot") is False
+                and len(points) >= 9 and all(points)
+                and max(p[2] for p in points) - min(p[2] for p in points) <= 0.012):
+            return [patch]
+        # Preserve depth for verification and transport.
+        break
+    return []
 
 
 def schema(name, description, properties, required=()):
@@ -197,12 +279,27 @@ class State:
     history: list = field(default_factory=list)
     monitor: Monitor = field(default_factory=Monitor)
     manual: bool = False
+    agent_led: bool = False
+    atomic: bool = False
+    measurements: dict = field(default_factory=dict)
+    sensing_turns: int = 0
+    sensing_actions: int = 0
+    sensing_regions: set = field(default_factory=set)
+    repeated_regions: int = 0
+    measurement_generation: int | None = None
+    source_window: tuple | None = None
+    pending_source: tuple | None = None
+    feasibility: dict = field(default_factory=dict)
+    projection_hints: dict = field(default_factory=dict)
     menu: dict = field(default_factory=dict)
+    contacts: dict = field(default_factory=dict)
+    surveyed_edges: dict | None = None
     single_rule: dict | None = None
     blocked_plans: set[str] = field(default_factory=set)
     paired_retry: tuple | None = None
     postconditions: dict = field(default_factory=dict)
     proposals: set = field(default_factory=set)
+    rejected_requests: list[str] = field(default_factory=list)
     failures: int = 0
     last_correction: str = ""
     tokens: int | None = None
@@ -236,6 +333,9 @@ class State:
                 or self.slope or self.alternatives):
             self.survey = None
         if self.generation != ground.generation:
+            self.feasibility.clear()
+            self.rejected_requests.clear()
+            self.surveyed_edges = None
             self.additional.clear()
             self.rejected_rims.clear()
             self.blocked_plans.clear()
@@ -243,9 +343,11 @@ class State:
         self.small_receiver = self.slope = None
         self.alternatives.clear()
         self.menu.clear()
+        self.contacts.clear()
         self.single_rule = None
         self.relations.clear()
         self.frame += 1
+        self.pending_source = None
         self.generation = ground.generation
         if self.stop_at is None:
             self.cancelled = False
@@ -346,13 +448,35 @@ class Position:
     offset: tuple[float, float, float]
     region: str | None
     max_actions: int
+    fallback_camera: str | None = None
+    second_camera: str | None = None
+    direct_only: bool = False
 
     @classmethod
     def parse(cls, ctx, args):
         required = {"frame", "arm", "offset", "max_actions"}
         arm, region = args.get("arm"), args.get("region")
         delta, allowance = xyz(args.get("offset")), args.get("max_actions")
-        if (not required <= args.keys() <= required | {"region"}
+        fallback = args.get("fallback_camera")
+        if "fallback_camera" in args and (
+            not isinstance(fallback, str) or not fallback or fallback == "birdview"
+            or not getattr(ctx.adaptive, "agent_led", False) or "read_depth" not in ctx.tool_names
+            or fallback not in ctx.grounding.images or fallback.endswith("_depth")
+        ):
+            raise Interrupted("Select a current non-overhead RGB camera with depth.")
+        second = args.get("second_camera")
+        if "second_camera" in args and (
+            not fallback or not isinstance(second, str) or not second or second in (fallback, "birdview")
+            or "check_reachability" not in ctx.tool_names or second.endswith("_depth")
+            or second not in ctx.grounding.images
+        ):
+            raise Interrupted("Choose a distinct second RGB view with a first fallback and IK support.")
+        direct = args.get("direct_only", False)
+        if ("direct_only" in args and
+                (type(direct) is not bool or not getattr(ctx.adaptive, "agent_led", False))):
+            raise Interrupted("direct_only requires a boolean agent choice")
+        optional = {"region", "fallback_camera", "second_camera", "direct_only"}
+        if (not required <= args.keys() <= required | optional
                 or not isinstance(arm, str) or arm not in ctx.grounding.limits
                 or not delta or any(type(x) is bool for x in delta)
                 or type(allowance) is not int or not 1 <= allowance <= 8
@@ -360,9 +484,9 @@ class Position:
                     or region not in (ctx.paired_regions or ctx.visual_regions)
                     or "read_depth" not in ctx.tool_names))):
             raise Interrupted("Invalid position goal or unknown region")
-        return cls(arm, tuple(delta), region, allowance)
+        return cls(arm, tuple(delta), region, allowance, fallback, second, direct)
 
-    async def target(self, ctx, sample):
+    async def target(self, ctx, sample, *, evidence=None):
         ground = ctx.grounding
         origin = ground.positions.get(self.arm)
         if self.region:
@@ -375,28 +499,101 @@ class Position:
         if not origin:
             raise Interrupted("Missing current pose or depth")
         point = [a+b for a, b in zip(origin, self.offset, strict=True)]
+        if evidence is not None and all(map(math.isfinite, point)):
+            evidence["target_xyz_m"] = point
         floor = ground.heights.get(self.arm, {}).get("floor_z_world_m")
         if floor is None or not all(map(math.isfinite, point)) or point[2] < floor:
             raise Interrupted("Unknown floor or invalid target")
         return point
 
 
-async def position(ctx, args, act, sample):
+def check_step_ik(result, step, origin, endpoint):
+    """A sampled IK solution is necessary here but cannot establish free space."""
+    start = xyz(result.get("start_xyz"))
+    solved = xyz(result.get("solved_xyz"))
+    if (result.get("outcome") != "completed" or step is None or result.get("step") != step
+            or not start or math.dist(origin, start) > .001):
+        raise Interrupted("Missing or stale IK evidence. Check the pose and query budget.")
+    if result.get("near_joint_limit") is not False:
+        raise Interrupted("Joint margin insufficient or unknown.")
+    angle = result.get("orientation_error_rad")
+    if (result.get("reachable") is not True or "first_unconfirmed_xyz" not in result
+            or result["first_unconfirmed_xyz"] is not None or not solved
+            or math.dist(solved, endpoint) > .005 or type(angle) not in (int, float)
+            or not 0 <= angle <= .035):
+        raise Interrupted("Step unconfirmed at the current orientation.")
+
+
+def reach_feedback(ctx, arm, target):
+    ground = ctx.grounding
+    current = xyz(ground.positions.get(arm))
+    return {
+        "target_xyz_m": target,
+        "residual_xyz_m": [round(t-p, 6) for t, p in zip(target, current, strict=True)] if current else None,
+        "within_tolerance": math.dist(target, current) < .004 if current else None,
+        "contact_parts": ground.contacts, "actions_left": ctx.recovery.remaining,
+        "depth_left": ctx.recovery.depth_left,
+    }
+
+
+async def position(ctx, args, act, sample, *, guard=None, evidence=None):
+    planned = guard is not None
+    guard = guard or ctx.adaptive
     goal = Position.parse(ctx, args)
-    ctx.adaptive.begin(ctx, args["frame"], goal.max_actions)
+    guard.begin(ctx, args["frame"], goal.max_actions)
     ground = ctx.grounding
     arm = goal.arm
-    target = await goal.target(ctx, sample)
+    target = await goal.target(ctx, sample, evidence=evidence)
     bounds = xyz(ground.limits[arm].get("max_delta_pos_m"))
     if not bounds or min(bounds) <= 0:
         raise Interrupted("Missing arm limits")
     previous = []
     first_grip = ground.grip.get(arm)
+    origin = ground.positions.get(arm)
+    started_loaded = getattr(ctx, "holding_likely", True)
+    pinch = ground.pinch if goal.second_camera and ground.moving_pinch else None
+
+    # Reuse only the projection guess, validating the reported camera pose on every new query.
+    calibration = {}
+    margin = 0.046 if first_grip is None or first_grip > 0.15 else 0.018
 
     async def clearance(start, end):
-        return await planning.survey(ctx, sample, start, end, radius=0.012,
-                                     plane=ground.heights[arm]["floor_z_world_m"])
+        if goal.fallback_camera or not calibration:
+            seen = await planning.survey(ctx, sample, start, end, radius=0.012,
+                                         plane=ground.heights[arm]["floor_z_world_m"],
+                                         hints=getattr(guard, "projection_hints", None)
+                                         if goal.fallback_camera else None)
+            if seen.reason != "occluded path" or not (planned or goal.fallback_camera):
+                return seen
+        if goal.fallback_camera:
+            for name in (goal.fallback_camera, goal.second_camera):
+                # A second view cannot override measured obstruction or stale depth.
+                hints = getattr(guard, "projection_hints", {}) if name == "agentview" else {}
+                alt = await planning.alternate_view(ctx, sample, start, end, radius=.012, margin=margin,
+                                                    calibration=hints, name=name)
+                ctx.log({"type": "alternate_view", "camera": name, "turn": ctx.turns,
+                         "step": ground.step, "reason": alt.reason, "windows": alt.windows, "peak": alt.peak})
+                if (not goal.second_camera or name == goal.second_camera
+                        or alt.reason not in ("alternate view occluded by robot", "outside alternate view")):
+                    return alt
+        alt = await planning.alternate_view(ctx, sample, start, end, radius=0.012,
+                                            margin=margin, calibration=calibration)
+        ctx.log({"type": "alternate_view", "camera": "agentview", "turn": ctx.turns,
+                 "reason": alt.reason, "windows": alt.windows, "peak": alt.peak})
+        wrist = f"{arm}_eye_in_hand"
+        if alt.reason == "alternate view occluded by robot" and wrist in ground.images:
+            # The wrist moves with the arm. Never reuse its extrinsics after an action.
+            alt = await planning.alternate_view(ctx, sample, start, end, radius=0.012,
+                                                margin=margin, calibration={}, name=wrist)
+            ctx.log({"type": "alternate_view", "camera": wrist, "turn": ctx.turns,
+                     "reason": alt.reason, "windows": alt.windows, "peak": alt.peak})
+        return alt
 
+    if planned:
+        start = ground.positions[arm]
+        minimum = max(math.ceil((abs(x-y)-0.004)/b) for x,y,b in zip(start,target,bounds,strict=True))
+        if minimum > goal.max_actions:
+            raise Interrupted(f"Need at least {minimum} actions. Extend allowance or choose a nearer pose.")
     for i in range(goal.max_actions + 1):
         current = ground.positions.get(arm)
         if not current:
@@ -405,29 +602,70 @@ async def position(ctx, args, act, sample):
             observed = await goal.target(ctx, sample)
             if math.dist(observed, target) > 0.012:
                 raise Interrupted("Support moved. Inspect the new pose.")
+        grip = ground.grip.get(arm)
+        if first_grip is not None and (grip is None or abs(first_grip - grip) > 0.10):
+            if started_loaded or i != 1:
+                raise Interrupted("Grip changed during motion. Stop and check contact and load.")
+            raise grip_interruption(ctx, origin, current, target, first_grip, grip)
         if math.dist(target, current) < 0.004:
             return "reached", False
         if previous and math.dist(previous[-1], current) < 0.0005:
             raise Interrupted("Motion stalled")
-        ctx.adaptive.check(ctx.actions)
-        grip = ground.grip.get(arm)
-        if first_grip is not None and (grip is None or abs(first_grip - grip) > 0.10):
-            raise Interrupted("Grip changed during motion")
+        if i == goal.max_actions:
+            residual = [round(t-p, 5) for t, p in zip(target, current, strict=True)]
+            raise Interrupted(f"Goal expired. Remaining world XYZ offsets (m) {residual}")
+        guard.check(ctx.actions)
         delta, report = await planning.steer(ground, arm, target, goal.max_actions-i, clearance,
-                                             previous, carrying=grip is None or grip > 0.15)
+                                             previous, carrying=grip is None or grip > 0.15,
+                                             direct_first=planned or bool(goal.fallback_camera),
+                                             direct_only=goal.direct_only)
         if hasattr(ctx, "log"):
             ctx.log({"type": "path_choice", "arm": arm, "step": ground.step, **report})
         if not delta:
-            raise Interrupted(f"No clear route. {report['rejected']}")
+            if evidence is not None:
+                evidence["rejected"] = report["rejected"]
+                evidence["uncertain_roi"] = report.get("uncertain_roi", {})
+                if "blocked_steps" in report:
+                    evidence["blocked_steps"] = report["blocked_steps"]
+            reason = f"No clear route. {report['rejected']}"
+            if getattr(guard, "agent_led", False):
+                residual = [round(t-p, 5) for t, p in zip(target, current, strict=True)]
+                depth = getattr(getattr(ctx, "recovery", None), "depth_left", None)
+                reason += f" Depth left {depth}. Remaining XYZ m {residual}."
+                if report.get("uncertain_roi"):
+                    reason += f" Unverified pixels [camera,x0,y0,x1,y1] {report['uncertain_roi']}."
+                if grip is None or grip > .15:
+                    reason += " Load clearance unknown. Preserve grip away from verified support."
+            if i == 1 and not started_loaded and first_grip is not None and first_grip <= .15:
+                raise _reach_stop(ctx, origin, current, target, grip, reason)
+            raise Interrupted(reason)
+        if goal.second_camera:
+            endpoint = [p+d for p, d in zip(current, delta, strict=True)]
+            step = ground.step
+            probe = json_text(await ctx.session.call_tool(
+                "check_reachability", {"arm": arm, "target_xyz": endpoint}))
+            if evidence is not None:
+                evidence["ik_left"] = probe.get("queries_left")
+            if ground.step != step:
+                raise Interrupted("Pose changed during IK check.")
+            check_step_ik(probe, step, current, endpoint)
         commands = {a: {} for a in ground.limits}
         commands[arm] = {"delta_pos": delta}
         previous.append(tuple(current))
-        ctx.adaptive.check(ctx.actions)
+        guard.check(ctx.actions)
         feedback, done = await act(ctx, {"arms": commands}, phase="position")
         if done:
             return "episode ended", True
         if feedback["outcome"] == "rejected":
             raise Interrupted("Motion rejected")
+        if goal.second_camera:
+            if pinch:
+                if not ground.moving_pinch or not pinch.consistent(ground.pinch):
+                    raise Interrupted("Finger contact changed or uncertain. Check the load before moving.")
+                if evidence is not None:
+                    evidence["co_moving_finger_steps"] = i + 1
+            elif ground.contacts is None or ground.contacts:
+                raise Interrupted("Contact detected or contact feedback missing. Reassess before continuing.")
     raise Interrupted("Goal expired")
 
 

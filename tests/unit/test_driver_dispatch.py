@@ -42,7 +42,8 @@ def test_every_registered_tool_has_a_handler():
     # only when a reference is configured — v1.3, D-025); the driver must
     # cover the UNION of both shapes
     missing: set[str] = set()
-    for fake in (SimpleNamespace(reference=None), SimpleNamespace(reference={"steps": []})):
+    for fake in (SimpleNamespace(reference=None), SimpleNamespace(
+            reference={"steps": []}, backend=SimpleNamespace(supports_reachability=True))):
         missing |= _registered_tool_names(fake) - set(TOOL_HANDLERS)
     assert not missing, (
         f"driver lacks dispatch handlers for MCP tools: {sorted(missing)} — "
@@ -58,7 +59,8 @@ def test_read_reference_registers_only_when_configured():
 
 
 def test_handler_map_has_no_stale_entries():
-    extra = set(TOOL_HANDLERS) - _registered_tool_names(SimpleNamespace(reference={"steps": []}))
+    enabled = SimpleNamespace(reference={"steps": []}, backend=SimpleNamespace(supports_reachability=True))
+    extra = set(TOOL_HANDLERS) - _registered_tool_names(enabled)
     # allowed today: none — every driver handler must correspond to a live tool
     assert not extra, f"driver handlers without a registered MCP tool: {sorted(extra)}"
 

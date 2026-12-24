@@ -1,0 +1,117 @@
+{
+  "scope": "Loaded servo diagnostic, no reach certificate or autonomous score. Reset and replay prefix for each independent trial. Offsets in world mm, preserve grip and rotation. Both fingers, original payload unsupported, relative translation drift <=10 mm, endpoint <=5 mm, orientation <=5 deg.",
+  "libero": {
+    "record": "cheese-24",
+    "prefix": 26,
+    "arm": "robot0",
+    "offsets": [
+      [
+        0,
+        40,
+        0
+      ],
+      [
+        0,
+        -40,
+        0
+      ],
+      [
+        25,
+        0,
+        0
+      ],
+      [
+        -25,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        20
+      ],
+      [
+        0,
+        0,
+        -20
+      ],
+      [
+        20,
+        30,
+        5
+      ],
+      [
+        -20,
+        30,
+        -5
+      ],
+      [
+        20,
+        -30,
+        5
+      ],
+      [
+        -20,
+        -30,
+        -5
+      ]
+    ]
+  },
+  "t701": {
+    "record": "pads-33",
+    "prefix": 7,
+    "arm": "robot1",
+    "offsets": [
+      [
+        0,
+        30,
+        0
+      ],
+      [
+        0,
+        -30,
+        0
+      ],
+      [
+        15,
+        0,
+        0
+      ],
+      [
+        -15,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        12
+      ],
+      [
+        0,
+        0,
+        -15
+      ],
+      [
+        10,
+        20,
+        5
+      ],
+      [
+        -10,
+        20,
+        -5
+      ],
+      [
+        10,
+        -20,
+        5
+      ],
+      [
+        -10,
+        -20,
+        -5
+      ]
+    ]
+  }
+}

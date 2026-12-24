@@ -3,28 +3,78 @@
 import hashlib
 import json
 import os
+import re
 import sys
-from pathlib import Path
 
 import pytest
 
 from driver import llm_agent
+from recorded_data import ROOT
+from recorded_data import recorded as read_case
 
 pytestmark = pytest.mark.sim
-EVIDENCE = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "19i"
-CHOICES = json.loads((EVIDENCE / "recorded-choices.json").read_bytes())
+EVIDENCE = ROOT / "19i"
+CHOICES = read_case(EVIDENCE / "recorded-choices.json")
+
+# Reviewed overhead pixels for the archived source, support and contrast.
+# The same contacts can acquire different letters in a fresh RGB sheet.
+# Keep this test input separate from the original calls and all policy code.
+REVIEWED = {
+    "libero_object/7": [
+        ((102, 136), (157, 151), (117, 153)),
+        ((102, 136), (157, 148), (117, 153)),
+        ((102, 136), (155, 148), (108, 158)),
+    ],
+    "libero_object/1": [
+        ((117, 153), (156, 148), (130, 164)),
+        ((117, 154), (156, 149), (131, 163)),
+        ((117, 154), (155, 150), (107, 159)),
+    ],
+    "libero_90/27": [
+        ((137, 135), (85, 146), (122, 160)),
+        ((135, 132), (85, 146), (122, 163)),
+        ((132, 135), (85, 146), (116, 160)),
+    ],
+}
+
+
+def reviewed_call(case, regions):
+    args = dict(case["transfer"])
+    aliases = {}
+    roles = ("source", "destination", "alternative")
+    for role, (x, y) in zip(roles, REVIEWED[case["task"]][case["state"]], strict=True):
+        matches = [tag for tag, box in regions.items()
+                   if abs(box["x0"]+box["x1"]-2*x) + abs(box["y0"]+box["y1"]-2*y) <= 4]
+        assert len(matches) == 1, (role, x, y, regions)
+        aliases[args[role]] = matches[0]
+    assert len(set(aliases.values())) == 3
+    for key, value in args.items():
+        if isinstance(value, str):
+            args[key] = re.sub(r"\b[A-Z]\b", lambda m: aliases.get(m[0], m[0]), value)
+    return args
 
 
 @pytest.mark.parametrize("case", CHOICES, ids=lambda c: f"{c['task']}-{c['state']}")
 async def test_recorded_choices(case, monkeypatch, tmp_path):
     """Only the two high-level tool replies are fixed. The driver replans every action."""
-    gate = json.loads((EVIDENCE / "luna-and-check.json").read_bytes())
+    gate = read_case(EVIDENCE / "luna-and-check.json")
     leg = gate["legs_detail"][case["leg"] - 1]
     expected = leg["selection"]
     assert (leg["task"], leg["init_state_index"]) == (case["task"], case["state"])
     out = tmp_path / "episode"
     calls = []
     strict = os.environ.get("PAI_EXACT_REPLAY") == "1"
+    regions = {}
+    observe = llm_agent._indexed_observation
+
+    def capture(ctx, *args):
+        result = observe(ctx, *args)
+        regions.clear()
+        regions.update(ctx.visual_regions)
+        return result
+
+    if not strict:
+        monkeypatch.setattr(llm_agent, "_indexed_observation", capture)
 
     async def recorded(client, url, model, key, messages, tools, *, max_tokens):
         turn = len(calls)
@@ -42,7 +92,10 @@ async def test_recorded_choices(case, monkeypatch, tmp_path):
             for field in ("views", "tools", "prompt_sha256"):
                 assert profile[field] == request[field]
         calls.append(request["total_tokens"])
-        fn = {"name": name, "arguments": json.dumps(case[name])}
+        args = case[name]
+        if not strict and name == "transfer" and case["task"] in REVIEWED:
+            args = reviewed_call(case, regions)
+        fn = {"name": name, "arguments": json.dumps(args)}
         msg = {"tool_calls": [{"id": str(turn), "type": "function", "function": fn}]}
         return {"usage": {"total_tokens": calls[-1]}, "choices": [{"message": msg}]}
 

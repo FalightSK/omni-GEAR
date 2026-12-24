@@ -1,10 +1,142 @@
-# Decision Log
+# Decision log
 
-See [Step 19 results](rollout-report.md) for verification of the assisted driver and D-065/D-066. Earlier decisions retain their historical context.
+## D-158 — Evaluate local DepthPro2-B on Z only
 
-Rationale captured from the project-definition discussion. ADR-lite: each decision records what, why, and consequences.
+Decision - Isolate learned depth in a research-only Conda worker. Keep the default RGB policy and adaptive XY cues unchanged.
+Why - Direct wrist predictions missed the measured scale. A plausible-looking patch can still be inaccurate.
+Impact - Mode L remains offline. An independent observer can read RGB files without sending estimates to Luna. No object detector or automatic motion.
 
----
+## D-157 — Explain world XY in each RGB view
+
+Decision - Derive signed screen directions from current camera orientation and label weak projections unclear.
+Why - Episode 890 confused horizontal coordinates. Cameras can have different rotations.
+Impact - The model retains object selection, distance estimation and motion choice. No new tools or hidden poses.
+
+## D-156 — Use optional vertical guidance for RGB control
+**Decision.** Replace the exposed pixel query with a signed height range. Keep all observation views and allow wrist or overhead as the source for an estimated target height.
+**Why.** In episode 889 the model failed every point query. Direct corrections should not depend on precise cross-view correspondence.
+**Impact.** Supersedes the point schema in D-155. No measured target depth or fingertip clearance is claimed. Preserve offline ray diagnostics and historical replay.
+
+## D-155 — Repair model requests in the RGB driver
+**Decision.** Narrow point schemas, give local validation hints, offer one refresh per frame and preserve an optional model note and measured motion feedback.
+**Why.** Luna repeated observations and never obtained XYZ in the pilot.
+**Impact.** The MCP wire contract stays unchanged. The candidate needs fresh evaluation. No strategy, motion or task verdict is inferred by the driver.
+
+## D-154 — Remove advance path certification in simulation
+
+**Decision.** The user removed the full-path proof requirement. Simulated reach uses a model-selected endpoint, bounded increments and current feedback. Supersede D-151 and the certificate requirement of D-150.
+**Why.** The installation had no live certificate provider. Visibility percentages did not cause the blanket refusal.
+**Impact.** Keep fixed cameras for scoring. Stop on contact changes, invalid frames, failed IK, stalls and limits. Score unsafe motion and drops independently. No hardware permission follows.
+
+## D-153 — Inspect with the robot arm and all onboard views
+
+**Decision.** Keep external cameras fixed. Let the model request a bounded wrist-relative arm translation through act. Return all synchronized images.
+**Why.** A table visibility audit missed the grasp evidence in the wrist cameras. Moving the arm may uncover one region and hide another.
+**Impact.** Compare current views separately from coverage across time. Count every adjustment as robot motion. Keep virtual slides out of wrist inspection and both experiments out of the frozen pilot.
+
+## D-152 — Model-directed virtual camera slide
+
+**Decision.** Extend observe only in an opt-in simulator experiment. The model chooses the camera and signed image-plane displacement. A bounded rail sets the pose for one exposure.
+**Why.** Translation provides parallax while preserving the robot state and avoiding a scripted search.
+**Impact.** Invalidate old frames, restore the home pose and log the shift. Keep fixed cameras for the pilot. Visibility cannot authorize motion.
+
+## D-151 — Require independent installation limits
+
+**Decision.** Retain the frozen cameras and every release gate. Require workspace and payload limits before autonomous travel. Separate offline inference stubs from the paid driver.
+**Why.** A reviewed corridor or static reset cannot establish live clearance after interaction.
+**Impact.** Keep asset bounds in offline evaluation. Recheck the trusted source every increment. Never supply hidden simulation geometry to the model or the controller.
+
+## D-150 — Keep the frozen camera protocol
+
+**Decision.** Reject unverified travel. Use the same RGB views for every pilot arm. Keep reviewed corridors offline.
+**Why.** Stereo correspondence locates a visible surface. It cannot establish empty space behind a held object.
+**Impact.** Block reach-enabled inference without independent clearance. Test loaded direct actions separately. Preserve v1 replay.
+
+## D-149 — Isolate the RGB controller
+
+**Decision.** Opt in to a separate v2 MCP allowlist and disable depth at simulator construction. Report rays for underspecified views. Bound reach by independent clearance evidence.
+
+**Why.** Omitting depth images leaves the sensor API accessible. Calibrated views alone cannot establish an unobstructed path.
+
+**Impact.** Preserve v1 replay. Reviewed corridors are restricted to offline component checks. Require independent scene clearance and loaded transfer tests before a paid pilot.
+
+## D-148 — RGB-first model-directed manipulation
+
+**Decision.** Use [one five-tool interface](architecture.md), with autonomous free-space reaching and model-directed bounded contact actions. Exclude external detectors and scripted task logic.
+
+**Why.** Test whether Luna can reduce inference calls and cost while preserving verified outcomes.
+
+**Impact.** Follow [M0–M5](plan.md) for all new work. Version the handshake before implementation. Keep v1.5 replay and independent evidence intact.
+
+<details>
+<summary>Historical decisions through D-147 · for replay and audit only</summary>
+
+Earlier strategies and experiment instructions below are historical context only. D-148 supersedes conflicting design guidance. Existing runtime and safety contracts remain binding until explicitly versioned.
+
+See [earlier results](rollout-report.md#earlier-results) for the assisted driver summary. Historical paths in these decisions describe the original experiments. See [run retention](testing.md#run-retention) for the evidence that remains available.
+
+## D-147 - Re-solve the same endpoint during free-space tracking
+
+Decision - T701 limit-aware v2 permits up to three synchronized servo periods within one model action. Recompute IK from measured joints against the original absolute target.
+Why - The recorded 50 mm withdrawal moved 26.2 mm in one period. Two correction periods reduced endpoint error to 2.6 mm.
+Impact - Stop corrections on contact, insufficient progress, completion, terminal state or budget. Preserve v1 recordings and count every physics step. No automatic extension of the commanded displacement.
+
+## D-146 - Give the controller sensing history without forcing motion
+
+Decision - Accept up to four model-selected depth calls per gear turn. Report sensing turns and exact region reuse since the last accepted action.
+Why - Sequential localization consumed placement time. Repeated pixels alone cannot establish whether a motion is safe or useful.
+Impact - Keep single-motion dispatch, individual MCP limits and independent scoring. Step 111 initially reserved 4,096 tokens per SOL PNG up to 512 by 1,024. After the smoke, extend this estimate to packed views up to 1,048,576 pixels and 1,536 per axis. Retain the larger fallback elsewhere.
+
+## D-145 - Separate planning from direct visual control
+
+Decision - Use a text-only Luna planner at xhigh and SOL at low for vision and direct bounded control under an opt-in policy.
+Why - Test model planning without granting a planner physical execution or introducing a scripted task sequence.
+Impact - Share budgets and record role, requested reasoning effort and usage per reply. Keep the default playground policy unchanged.
+
+## D-144 - RGB observations and numeric depth
+
+Decision - Remove depth maps from model images. Expose world XYZ and per-arm offsets for model-selected RGB regions. Keep the MCP depth contract unchanged.
+Why - The model needs calibrated coordinates and clear indications of missing evidence across both robots.
+Impact - Keep named points as bounded historical observations. Motion invalidates freshness. No inferred object identity or grasp target.
+
+## D-138 - Keep strategy in the model
+
+Decision - Apply the [policy scope check](architecture.md#scope-check-for-policy-changes) before extending control. Local feedback may execute one requested physical effect. The model decides subsequent objectives and recovery.
+Why - A composite routine can silently choose the strategy even when the model selects the tool.
+Impact - Preserve existing comparisons. Require transfer and negative controls for new capabilities and report end-to-end outcomes separately.
+
+## D-139 - Let the model limit local path search
+
+Decision - Allow an optional direct-only reach under the same guards. Distinguish optical shortfall from measured vertical margin.
+Why - Detour checks consume depth that the model may want for a different waypoint or observation.
+Impact - Default search remains available. Failed checks return attempted steps and evidence without selecting recovery.
+
+## D-140 - Preserve camera-local pixel origins
+
+Decision - Keep camera pixels at their original panel coordinates. Report nearest visible world samples separately from optical depth shortfall.
+Why - Adding a 24-pixel top and left border shifted eight model-selected box centers by 21 to 26 pixels in Step 92.
+Impact - Test both panel origins and preserve current motion guards. A foreground height cannot establish a clear route.
+
+## D-141 - Permit a stationary open after observed empty closure
+
+Decision - Follow the single-arm recovery conditions for a model-requested stationary open.
+Why - Step 97 blocked even a request to reopen an empty hand after a slip.
+Impact - Preserve the stop until fresh measured release without contact. Other stops, transport, rotation and uncertain loads stay blocked.
+
+## D-142 - Review discontinuous pickup selections
+
+Decision - Pause for model review of a disjoint replacement source before a relocation begins. Bind an explicit change confirmation to the proposed pixels and frame.
+Why - Step 100 lifted a distractor after the source jumped between non-overlapping patches.
+Impact - Preserve the model's right to revise the choice. Overlap is a continuity check only. Independent scoring remains necessary.
+
+## D-143 - Model authorization for each physical objective
+
+Decision - Use the same single-effect tool allowlist in the playground principles policy and the minimal raw comparison. Retain historical modes for replay.
+Why - A scripted grasp, carry and release obscures which decisions the model can make and confounds prompt evaluation.
+Impact - Preserve motor-level feedback and stops. Score new policies independently on matched starts and report regressions.
+
+<details>
+<summary>Earlier decisions D-001 through D-137</summary>
 
 ## D-001 — Project goal: practical robot control stack
 
@@ -623,3 +755,232 @@ Impact. During confirmation, deny manual mode and incompatible proposals. Valida
 Decision. In a paired adaptive view, compare a saturated overhead patch in the original image with an ellipse and its filled bounding rectangle. Report round, oval, square, rectangular or uncertain evidence. Reuse the current reference letters.
 Why. After the model separated the color rule from movement, it twice described a square patch as the round reference. The white annotation boxes can obscure silhouette cues.
 Impact. This description cannot choose a reference, move a hand, determine a task or certify the object's identity. Unclear or small patches have no asserted shape. The label overlays, selection guard and motor contract remain unchanged.
+
+## D-101 - Let the model choose the control mode
+
+Decision. Offer reaching and operating as distinct driver tools in the opt-in model_planned policy. Defer returning.
+Why. Free-space goals can use geometric planning while contact decisions need fresh evidence and model authority.
+Impact. Each operating decision issues at most one bounded act. The driver never switches modes automatically. MCP stays at v1.5.
+
+## D-102 - Separate visual labels from measured references
+
+Decision. Expire image labels on movement and retain selected world coordinates as static landmarks.
+Why. An image index belongs to one observation. Repeated requests for stale regions consumed the 32B budget.
+Impact. The model selects the contact feature and each subsequent motion. A landmark cannot establish object motion or grasp success.
+
+## D-103 - Make motion recommendations visible
+
+Decision. In measured transfer mode, suggest a control from jaw feedback, measured offsets and recent progress. Include RGB tone samples for landmark comparisons.
+Why. The model switched targets before arrival and repeated stalled commands.
+Impact. This is a hybrid policy. Recommendations encode grasp and transport heuristics. The model may override them and still commands each precision action. A pass measures the combined system.
+
+## D-104 - Validate shared landmarks before accepting measured points
+
+Decision. For simple between instructions with an exactly repeated destination phrase, ask first for the destination and source feature. Require a measured source bracketed by that destination and another landmark.
+Why. A reminder did not prevent inconsistent selections. The cue can be checked without simulator labels.
+Impact. Direct control remains available. The check cannot establish object identity. A wrong destination or an inaccurate depth measurement can still mislead the model.
+
+## D-105 - Select a contact after measuring the source
+
+Decision. Refine D-104 by requesting only the support first. Offer source and feature together, excluding center pinches on rings wider than estimated open travel.
+Why. A 101 mm bowl could not fit through an 80 mm opening. The model chose a surface before seeing its candidate geometry.
+Impact. This filter uses current travel and normalized closure and leaves direct commands available. Unknown capacity does not exclude a grasp.
+
+## D-106 - Probe release after strict replay only
+
+Decision. Evaluate withdrawal in an opt-in, disposable LIBERO replay after scoring a matched release. Keep the live terminal state, budgets and MCP v1.5 unchanged.
+Why. Native termination during release provides no persistence window.
+Impact. Bounded, validated diagnostic actions and sampled evaluator measurements are separate from the policy, recorded success and live streak.
+
+## D-107 - Retain progress and check measured carries in both modes
+
+Decision. Compare synchronized motion and jaw readings against the requested point. Require a reason to undo progress or press again after resistance. Share measured load clearance checks across Reaching and Operating.
+Why. 32G backed out of a converging descent and dipped after lifting. A failed reach also led to an unchecked precision carry.
+Impact. The model retains the option to correct course. A reason cannot override collision checks. A relative wrist match supports a past lift, never identity or continued retention. Unmeasured obstacles remain possible.
+
+## D-108 - Inspect multiple regions on one observation
+
+The model-planned driver accepts up to four distinct depth windows in a read-only turn. It checks all windows and the remaining budget before dispatch. A failed or mismatched reply invalidates the batch. Motion still requires a separate decision.
+The 32L driver dropped four valid requests together. Fresh explicit depth evidence now allows at most three extra stationary turns. Cached reads and repeated observations cannot extend this allowance.
+The MCP interface and the one-action Operating limit stay unchanged. Sensor calls already made still count if a later reply fails.
+
+## D-109 - Recover visibility before moving
+
+When the robot blocks both the overhead and front views, Reaching can inspect the same projected path from the moving wrist. Every tile must clear the original margin on the current step with matching camera geometry.
+The 32K approach had no usable external view. Either a camera quaternion or validated image axes can establish the projection. Stale, incomplete or obstructed measurements still stop that path.
+For transfers, the measured destination peak and estimated load below the pinch set a lower bound on carry height. These checks cover visible geometry and cannot certify full-body clearance or object identity.
+
+## D-110 - Bound feedback cost and damp repeated precision steps
+
+The model-planned driver delivers native initial wrist views and 256-pixel previews after multi-arm motion. Sensor queries continue to address the native grid. Two 512-pixel wrists previously reserved 32,768 image tokens on each Luna request. The two previews reserve 2,048. These are local estimates.
+For an unchanged `toward_xyz` target, if observed travel differs from the previous command by over 5 mm, subtract 40% of observed travel before bounding the new command. The reBot arms drifted and oscillated during descent.
+Fresh targets, explicit deltas and Reaching retain their existing semantics. Evaluate fine-detail loss and live model decisions separately.
+
+## D-111 - Check landmarks and sample visible multi-arm surfaces
+
+For a shared destination in a between relation, require measured surfaces at both ends. Permit the model to clear its selection before motion on the current frame. Preserve the sensor cache. A model-requested finish records the claim separately from native completion.
+The previous controller offered a relation with an occluded endpoint and accepted a wrong-object completion report.
+On multi-arm setups, sample up to two compact color regions per wrist and overhead at startup, reserving six queries. Show RGB and fixed world coordinates without assigning roles. Self hits and stale readings are excluded. Edge-clipped and neutral regions may be absent. Manual sensing remains available.
+
+## D-112 - Bound SOL participation in model-planned control
+
+Use the opt-in `--policy model_planned --model sol-luna` route. SOL receives up to two initial turns until a point set or action exists. After four turns without an accepted action, one additional SOL recovery call is possible before the normal inactivity stop. Luna handles other turns.
+Step 35 showed different source choices under identical observations. This route tests selection without paying SOL rates for every motion.
+Use one shared token, action and time budget. Each request uses its routed model's prompt reserve. Log per-turn model, route and cache count when supplied. Decision replay rejects a changed model sequence. Existing single-model defaults remain unchanged.
+
+## D-113 - Share static arm positions between models
+
+For hybrid multi-arm sessions with visible survey samples, expose `map_points` before movement. The model supplies named world XYZ coordinates for every arm. A valid map transfers control to Luna and can be replaced before motion.
+Step 35 repeated observations and never moved. The new context removes duplicate observation calls, retains manual sensing, and omits the overhead preview after mapped motion when a front camera exists.
+Each `nudge` requires the current step, one name and explicit jaw states. It expands to one checked Operating action. The map stores no sequence. Direct corrections remain available. The driver checks structure and motion limits but cannot establish object identity.
+Wrist sampling uses the contiguous tone around the midpoint to reduce side-face bias. Paired targets use a 20 mm descent cap and 0.8 drift compensation instead of 0.4 after tracking error. Direct deltas remain unchanged.
+
+## D-114 - Preserve paired transport intent through sensing
+
+Step 37 opened both hands while moving back toward the pickup positions after two sensing turns.
+For paired maps remember the last target per arm, recent command count and hand height at the first accepted close command. Report signed travel from closure and residual distance on subsequent decisions. A close command cannot prove object retention.
+Reject a first open command with at least 4 mm lateral travel. More than 25 mm above closure, require an explicit reason for stationary release so elevated placements remain possible. Apply the checks to both named and direct Operating commands.
+After a fresh mapped observation, use compact proprioception and the current images instead of replaying earlier motion replies. Keep sensing replies and interruptions until a new observation.
+
+## D-115 - Route model calls at adaptive decisions
+
+Step 38 lost grasps and transport progress across repeated motion decisions.
+Allow the opt-in sol-luna router on adaptive programs. Luna handles initial single-arm inspection. SOL can select from current measurements or paired menus and reconsider blocked operations, up to two calls per role if the request fits.
+The model selects manipulation intent. Local feedback controls bounded motion and can interrupt it. Record the actual model and route on every call.
+Keep model_planned separate. Its empty-hand warning combines closure, height above a nearby visual patch and lack of upward travel. Treat the warning as a reason to inspect, never as proof of object identity.
+
+## D-116 - Keep T701 dynamics independent of the viewer
+
+Step 39 recorded a successful stack that failed in fixed-action replay. A single identical command produced different measured poses with and without live frames.
+Run the existing live MuJoCo forward updates on the same substeps in headless mode. Only rendering and delivery depend on the callback.
+Preserve original replay receipts and check the same commands and model choices again. The live dynamics, tolerances and scoring remain unchanged.
+
+## D-117 - Separate native success from a load-bearing placement
+
+Allow a disposable matched replay to measure free-body poses and MuJoCo contact forces after scoring. No evaluator data or continuation commands enter the live policy.
+The Wine rack goal could be true with the bottle still gripped. Require a recorded open command after closure, measured opening, maintained goal, clearance and stable support. A diagnostic opening cannot pass on behalf of the policy.
+This audit applies to translated free objects. Articulated and in-place skills need separate criteria. Native termination and MCP v1.5 stay unchanged.
+
+## D-118 - Reorient long loads across measured inclines
+
+For an adaptive side grasp with model-selected inclined placement, fit the current depth grid and align the long axis across the grade. Reject inadequate span, ambiguous slope, unconfirmed grip or inadequate measured rotation.
+Upright release failed on an incline. The new skill limits lateral corrections during loaded turns and descent, then opens while lowering a short distance. It uses public observations only.
+The wrist rotation is a proxy for the object. The skill cannot prove that a surface will prevent rolling. Report independent support measurements separately.
+
+## D-119 - Sensor-guided non-grasping contact
+
+Offer the model a stroke for a press or horizontal push instruction. Bind its order or target and push direction to this observation. Measure each selected patch with depth, validate robot separation and stop on unexpected contact, insufficient travel or a changed target. The executor uses ordinary bounded MCP actions.
+Read all simulator contact pairs before capping the reported finger contacts. A cluttered scene had 94 pairs and the first relevant pair was number 88.
+Keep actuator travel, spring return, goal persistence and support in offline or simulator evaluators. Model-visible touch data contains only robot parts and measured points. A command or motor stall cannot certify success.
+
+## D-120 - Calibrate contact lines and preserve brief tactile events
+
+Fit a raised line from multiple same-frame depth windows before asking for a target. Keep semantic choice and push direction with the model. Align the closed fingers with the line using measured wrist orientation.
+A partially occluded handle had a spurious background endpoint. Contact while sliding disappeared before most observations. The palm struck the cabinet when the fingers faced across the line.
+Record optional robot-part names sampled within the last accepted action and check them in replay. Preserve endpoint contact for dwell, release and backoff. No object identity, new action or change to the required v1.5 handshake.
+
+## D-121 - Measure clearance before a horizontal stroke
+
+Use the same-frame overhead depth to measure the corridor behind the selected line and the space above its forward path. Shorten the entry if a neighboring object blocks descent. Lean the wrist away from a raised obstacle while keeping the fingers aligned.
+A nearby bowl obstructed the fingers and the upper cabinet caught the arm even after a shorter approach. A single height test could only detect one obstruction.
+Stop on missing depth or unexpected contact. The measurements describe visible surfaces only. The controller continues to use bounded end-effector actions.
+
+## D-122 - Model-driven control and optional tools
+
+Decision — Adopt [P4](architecture.md#core-principle-model-driven-control) as the target. The model owns task interpretation, tool selection, ordering, parameters and recovery.
+Why — In Step 53 a mandatory candidate menu excluded a visible handle for both models.
+Impact — Keep D-120 line fitting available as optional assistance in P4. Preserve D-121 clearance checks, bounded direct actions and independent evaluation. Retain adaptive as P0 for comparisons.
+
+## D-123 - Local interaction and geometry
+
+Decision - Offer optional model-parameterized local operations and RGB-D inspection in the agent policy. Keep reach and withdrawal under model control.
+Why - A rejected grasp can require another measurement or a small adjustment before retrying.
+Impact - Scope rejections to the selection. Preserve bounded servo actions, ordinary budgets and independent physical checks.
+
+## D-124 - Local playground
+
+Decision - Run a loopback console in WSL. Isolate previews and bounded driver episodes in their respective simulator interpreters.
+Why - Reuse MCP, the live viewer and the existing policy without coupling simulator dependencies to the Windows client.
+Impact - Match previews by seed and state. Each run resets the scene. Custom commands cannot inherit the benchmark success label.
+
+## D-125 - Optional robot feasibility evidence
+
+Decision - Give the agent read-only reach and straight-segment estimates for a model-selected arm and pose. The model owns decomposition, arm choice, staging and ordering.
+Why - Rejection by a local skill establishes only that the proposed maneuver failed its constraints.
+Impact - Use robot kinematics and public observations only. Preserve existing bounds. Never inject a handover routine, automatic arm switch or solution hint. Invalidate estimates when the observation generation changes.
+
+## D-126 - Opt-in joint tracking for T701
+
+Decision - The experimental limit_aware backend uses joint-limit-aware IK and bounded position actuator targets with inertia and damping compensation.
+Why - A feasible endpoint did not guarantee tracking while transporting a load.
+Impact - Preserve the default controller and prior replay behavior. No pose writes, gain changes or task logic. Keep scripted witnesses and pad scoring outside policy execution.
+
+## D-127 - Preserve a playground scene across commands
+
+Decision - A preview owns a private loopback bridge and one simulation thread. Each command connects through a fresh bounded MCP session. This supersedes D-124's per-command reset.
+Why - Follow-up requests require the actual resulting state. EGL rendering must remain on the owner thread.
+Impact - Preserve native horizon. Include the preceding request as unverified context for custom commands. Reset, stop, terminal state or loss of the worker ends continuity. Restored recordings are read-only.
+
+## D-128 - Model-selected alternate visibility
+
+Decision - Offer an optional fallback camera on a position request. Query it only when the robot masks the overhead corridor.
+Why - An occluded overhead sample cannot establish a physical obstruction.
+Impact - Preserve grip and action guards, reject stale measurements, recheck every step and charge the same depth budget. The model selects the view. A measured clear direct step takes priority over extra detour probes in this mode.
+
+## D-129 - Synchronized pose requests and optional joint tracking
+
+Decision - Let the model supply synchronized short pose goals. Keep bounded MCP deltas and opt in separately to T701 joint-limit-aware tracking.
+Why - A feasible endpoint alone gives no evidence of a stable loaded trajectory.
+Impact - Record the tracking mode in replay identity. The 4.5 rad/s cap applies to joint references only. Keep standard tracking as default and scripted witnesses outside policy input.
+
+## D-130 - Separate model reports from verification
+
+Decision - Keep the agent's finish text in an unverified event. Send a neutral stop reason through MCP and display the response separately from the outcome.
+Why - A model can report completion after a partial action or ask a useful question without moving.
+Impact - Clarifications remain visible. Only an independent check can establish physical success. Zero-motion negative controls are scored separately.
+
+## D-131 - Bounded batches of measurements and poses
+
+Decision - Permit one model request for up to six depth centers or two to three unchanged-grip pose segments. Keep per-read and per-action accounting.
+Why - Repeated single-window queries and motion requests consume the decision budget even on feasible paths.
+Impact - Reject malformed batches before execution. Invalidate stale measurements and interrupt on tracking errors. All semantic choices and waypoint values remain model inputs.
+
+## D-132 - Include fixed structure and transient contact
+
+Decision - Treat the T701 fixed mount, chest and torso as robot geometry. Accumulate contact parts across the native steps in each action.
+Why - End-of-action fingertip sensing missed a brief wrist collision with the world-mounted torso.
+Impact - Recheck prior pad witnesses. Reject self-contact during independent scoring. Return only robot-side part labels to the model. Preserve measured motion separately from goal completion.
+
+## D-133 - Separate the current command from operating instructions
+
+Decision - Put the active agent request in a user message after history pruning. Provide prior intent only for a custom follow-up.
+Why - The old format embedded the command in system instructions and repeated it alongside the prior request.
+Impact - The request is recorded separately. A correction can replace a target. Compare paraphrases and changed targets under matched initial observations, with interpretation scored separately from execution.
+
+## D-134 - Separate spatial evidence from action authorization
+
+Decision - Return measured spans, hand offsets, closure and contact with current depth. Identify uncertain clearance windows in camera-local pixels. Keep reviewed source and destination regions in the offline evaluator.
+Why - The same correct selection can precede an occluded approach, failed grasp or failed release. A visible patch cannot establish complete object dimensions.
+Impact - The model chooses measurements and recovery. No new tool, prescribed sequence or weaker motion guard. Score the initial pair against matching camera hashes separately from physical replay.
+
+## D-135 - Guard a second model-selected view during reaching
+
+Decision - Extend D-128 with an optional second alternate RGB camera. Check each proposed step against current IK, orientation, joint margin and observed clearance in this mode.
+Why - Two single-camera tests covered different exposed routes. Choosing the best camera after seeing outcomes overstated reliability.
+Impact - Respect the supplied order, stop on contact, missing or stale evidence, and preserve the original budgets. Report geometric tolerance and contact-free progress independently.
+
+## D-136 - Separate observed hand settling from object persistence
+
+Decision - Offer vertical withdrawal through the existing model-selected `operate` skill. Keep the standard bounded commands and report measured drift and contact history.
+Why - An open hand can lose clearance after a moving final frame even when the object stays supported.
+Impact - Require two quiet samples to report a settled hand. The model chooses the arm, rise, timing and allowance. Only independent replay can certify the requested placement.
+
+## D-137 - Recognize established grasp contact during guarded motion
+
+Decision - In the two-view reach mode, allow persistent opposing finger contacts only when their measured points already moved with a single hand. Compare both adjacent observations and the original request.
+Why - The earlier guard stopped a transport step on the grasp itself. Finger names alone cannot distinguish a stable load from new contact.
+Impact - Preserve depth, joint and IK checks. Stop on missing or changing evidence. The bounded sensor list cannot exclude every collision or certify identity.
+
+</details>
+
+</details>

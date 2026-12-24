@@ -104,6 +104,17 @@ def test_indexed_robot_states_are_replayable_without_changing_state_zero(monkeyp
         load_episode("t701", "t701_pick_place", seed=0, init_state_index=-1)
 
 
+def test_grip_tracking_isolated_from_legacy_replays(monkeypatch):
+    from environments.t701 import backend
+
+    monkeypatch.setattr(backend, "T701Backend", lambda **kwargs: kwargs)
+    options = dict(seed=0, limit_aware=True, closed_loop=True)
+    legacy = load_episode("t701", "t701_pick_place", **options)
+    rgb = load_episode("t701", "t701_pick_place", **options, rgb_only=True)
+    assert not legacy.backend["grip_tracking"] and rgb.backend["grip_tracking"]
+    assert legacy.config_sha256 != rgb.config_sha256
+
+
 def test_sorting_colors_follow_state_without_changing_the_tray(monkeypatch):
     from environments.t701 import backend
 

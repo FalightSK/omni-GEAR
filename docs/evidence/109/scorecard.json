@@ -1,0 +1,164 @@
+{
+  "transfer-0": {
+    "verified": false,
+    "tokens": 78269,
+    "matched": true,
+    "operations": [],
+    "positions": [],
+    "cameras": [],
+    "position_requests": [],
+    "views": [
+      "agentview (512 x 512 pixels)",
+      "birdview (512 x 512 pixels)",
+      "left panel robot0_eye_in_hand, right panel robot1_eye_in_hand. Each 512 x 512 pixels. Use local coordinates starting at (0,0) in each panel.",
+      "other"
+    ],
+    "depth_calls": 10,
+    "named_reads": 10,
+    "instructions": "Arms: robot0, robot1. Follow the current user request. Call one tool per turn. Use finish to report the outcome or ask for clarification. Use the current frame. Pixels are camera-local [x,y] from top left, right and down. World XYZ in meters, +Z up. Gripper 0 open, 1 closed. Respect safety limits and user restrictions. Per-act absolute XYZ limits per axis and rotation limit in radians: {\"robot0\":{\"max_delta_pos_m\":[0.05,0.05,0.05],\"max_delta_rot_rad\":0.35},\"robot1\":{\"max_delta_pos_m\":[0.05,0.05,0.05],\"max_delta_rot_rad\":0.35}}. You own vision, grounding, motion and correction. The text plan is advisory. Use current RGB and numeric depth. Inspect the measured effect of each bounded act. Only report success supported by observations.",
+    "planning_tokens": 450,
+    "control_tokens": 77819,
+    "control_tools": [
+      "observe",
+      "act",
+      "read_depth",
+      "finish"
+    ],
+    "translation_bounds": 0,
+    "policy": "gear",
+    "turns": 28,
+    "initial_schema": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "initial_system": "dd45333f89dbaafc46ffef7467ad7ebd3903aa998446a2d28d9e5c6f4c5579fb",
+    "robot": "T701",
+    "skill": "placement",
+    "native": false,
+    "actions": 11,
+    "seconds": 100.0,
+    "mean_vlm_ms": 2773.75,
+    "mean_sim_ms": 8.31,
+    "depth": 10,
+    "driver_stop": "token_budget_exhausted",
+    "rejected": 0,
+    "safety_stops": 0,
+    "wrong_object_contact": null,
+    "claims": [],
+    "request_hashes": [
+      [
+        "501af286e5b2da94e3b13f8ccd992d0053a661877ceb10b3da013d0031b8e8a4",
+        "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6"
+      ],
+      [
+        "dd45333f89dbaafc46ffef7467ad7ebd3903aa998446a2d28d9e5c6f4c5579fb",
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      ]
+    ],
+    "first_blocker": "operating"
+  },
+  "anchor-0": {
+    "verified": false,
+    "tokens": 76754,
+    "matched": true,
+    "operations": [],
+    "positions": [],
+    "cameras": [],
+    "position_requests": [],
+    "views": [
+      "agentview (512 x 512 pixels)",
+      "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+      "other"
+    ],
+    "depth_calls": 12,
+    "named_reads": 12,
+    "instructions": "Arms: robot0. Follow the current user request. Call one tool per turn. Use finish to report the outcome or ask for clarification. Use the current frame. Pixels are camera-local [x,y] from top left, right and down. World XYZ in meters, +Z up. Gripper 0 open, 1 closed. Respect safety limits and user restrictions. Per-act absolute XYZ limits per axis and rotation limit in radians: {\"robot0\":{\"max_delta_pos_m\":[0.05,0.05,0.05],\"max_delta_rot_rad\":0.35}}. You own vision, grounding, motion and correction. The text plan is advisory. Use current RGB and numeric depth. Inspect the measured effect of each bounded act. Only report success supported by observations.",
+    "planning_tokens": 559,
+    "control_tokens": 76195,
+    "control_tools": [
+      "observe",
+      "act",
+      "read_depth",
+      "finish"
+    ],
+    "translation_bounds": 0,
+    "policy": "gear",
+    "turns": 40,
+    "initial_schema": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "initial_system": "7ae5df1daf91eafc7e3500fd65ba5e025361027b5746448d86322bdaea9d8e38",
+    "robot": "LIBERO",
+    "skill": "placement",
+    "native": false,
+    "actions": 20,
+    "seconds": 156.372,
+    "mean_vlm_ms": 3077.62,
+    "mean_sim_ms": 1365.47,
+    "depth": 12,
+    "driver_stop": "token_budget_exhausted",
+    "rejected": 0,
+    "safety_stops": 0,
+    "wrong_object_contact": null,
+    "claims": [],
+    "request_hashes": [
+      [
+        "7ae5df1daf91eafc7e3500fd65ba5e025361027b5746448d86322bdaea9d8e38",
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      ],
+      [
+        "e659adf125f1124d8a4659e9427fd69c394a57d804cfa313e4055e49bb38de5e",
+        "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6"
+      ]
+    ],
+    "first_blocker": "operating"
+  },
+  "close-0": {
+    "verified": true,
+    "tokens": 55522,
+    "matched": true,
+    "operations": [],
+    "positions": [],
+    "cameras": [],
+    "position_requests": [],
+    "views": [
+      "agentview (512 x 512 pixels)",
+      "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel."
+    ],
+    "depth_calls": 14,
+    "named_reads": 13,
+    "instructions": "Arms: robot0. Follow the current user request. Call one tool per turn. Use finish to report the outcome or ask for clarification. Use the current frame. Pixels are camera-local [x,y] from top left, right and down. World XYZ in meters, +Z up. Gripper 0 open, 1 closed. Respect safety limits and user restrictions. Per-act absolute XYZ limits per axis and rotation limit in radians: {\"robot0\":{\"max_delta_pos_m\":[0.05,0.05,0.05],\"max_delta_rot_rad\":0.35}}. You own vision, grounding, motion and correction. The text plan is advisory. Use current RGB and numeric depth. Inspect the measured effect of each bounded act. Only report success supported by observations.",
+    "planning_tokens": 407,
+    "control_tokens": 55115,
+    "control_tools": [
+      "observe",
+      "act",
+      "read_depth",
+      "finish"
+    ],
+    "translation_bounds": 0,
+    "policy": "gear",
+    "turns": 29,
+    "initial_schema": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "initial_system": "7ae5df1daf91eafc7e3500fd65ba5e025361027b5746448d86322bdaea9d8e38",
+    "robot": "LIBERO",
+    "skill": "slide",
+    "native": true,
+    "actions": 9,
+    "seconds": 108.354,
+    "mean_vlm_ms": 3301.21,
+    "mean_sim_ms": 1157.93,
+    "depth": 14,
+    "driver_stop": null,
+    "rejected": 0,
+    "safety_stops": 0,
+    "wrong_object_contact": null,
+    "claims": [],
+    "request_hashes": [
+      [
+        "7ae5df1daf91eafc7e3500fd65ba5e025361027b5746448d86322bdaea9d8e38",
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      ],
+      [
+        "e659adf125f1124d8a4659e9427fd69c394a57d804cfa313e4055e49bb38de5e",
+        "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6"
+      ]
+    ],
+    "first_blocker": null
+  }
+}

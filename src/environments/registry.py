@@ -164,6 +164,9 @@ def _build_t701(
         seed=seed,
         horizon=int(sim_cfg.get("horizon", 1000)),
         steps_per_action=int(sim_cfg.get("steps_per_action", 12)),
+        limit_aware=bool(sim_cfg.get("limit_aware", False)),
+        closed_loop=bool(sim_cfg.get("closed_loop", False)),
+        grip_tracking=bool(sim_cfg.get("grip_tracking", False)),
     )
     budgets = budgets_from_config(env_cfg.get("budgets", {}))
     briefing = env_cfg.get("briefing") or None
@@ -191,6 +194,9 @@ def load_episode(
     config_root: Path | None = None,
     init_state_index: int = 0,
     depth_images: bool | None = None,
+    limit_aware: bool = False,
+    closed_loop: bool = False,
+    rgb_only: bool = False,
 ) -> EpisodeBundle:
     """Load environment + task configs and build the adapter.
 
@@ -201,6 +207,21 @@ def load_episode(
     """
     root = Path(config_root) if config_root else DEFAULT_CONFIG_ROOT
     env_cfg = _load_yaml(root / "environments" / f"{env}.yaml")
+    if rgb_only:
+        if depth_images:
+            raise ConfigError("RGB-only sensing excludes depth images")
+        obs = dict(env_cfg.get("observation") or {})
+        env_cfg = {**env_cfg, "observation": {**obs, "depth": False}}
+        depth_images = None
+    if closed_loop and not limit_aware:
+        raise ConfigError("Closed-loop tracking requires limit-aware control")
+    if limit_aware:
+        if env != "t701":
+            raise ConfigError("Limit-aware joint tracking requires a local T701 simulator")
+        env_cfg = {**env_cfg, "sim": {**(env_cfg.get("sim") or {}), "limit_aware": True,
+                                      **({"closed_loop": True} if closed_loop else {})}}
+        if rgb_only and closed_loop:
+            env_cfg["sim"]["grip_tracking"] = True
 
     if env_cfg.get("task_spec_style") == "raw":
         if not task or "/" not in task:

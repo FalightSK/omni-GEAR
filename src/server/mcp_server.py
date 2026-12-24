@@ -26,7 +26,17 @@ INSTRUCTIONS = (
 
 
 def build_mcp(session: Session) -> FastMCP:
+    if getattr(session, "rgb_control", False) is True:
+        from server.rgb_mcp import build_rgb_mcp
+
+        return build_rgb_mcp(session)
     mcp = FastMCP("pai", instructions=INSTRUCTIONS)
+
+    if getattr(getattr(session, "backend", None), "supports_reachability", False):
+        @mcp.tool()
+        def check_reachability(arm: str, target_xyz: list[float]) -> dict:
+            """Estimate fixed-orientation world XYZ reach in meters without moving. No collision test."""
+            return session.check_reachability(arm, target_xyz)
 
     @mcp.tool()
     def observe() -> list:

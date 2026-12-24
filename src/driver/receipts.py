@@ -11,13 +11,28 @@ import hashlib
 import io
 import json
 import sys
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 from recording.events import write_json_atomic
 
+RECORDS = "records-*.zip"
+
 
 def read(path):
+    """Resolve archived paths without unpacking campaigns into the checkout."""
+    if not path.is_file():
+        for base in path.parents:
+            if base.name != "evidence":
+                continue
+            key = path.relative_to(base).as_posix()
+            for archive_path in sorted(base.glob(RECORDS)):
+                with zipfile.ZipFile(archive_path) as bundle:
+                    try:
+                        return json.loads(bundle.read(key))
+                    except KeyError:
+                        continue
     return json.loads(path.read_bytes())
 
 
@@ -60,7 +75,8 @@ def audit_trial(folder):
         "transfer_result", "paired_lift", "selection_deferred", "path_rejected", "effect_check",
         "survey_choice", "jaw_survey", "blocked_view", "grasp_unavailable", "carry_check", "recess_check",
         "index_extension", "invalid_arguments", "side_entry", "approach_stop", "location_recheck",
-        "assignment_rejected", "chat_error",
+        "assignment_rejected", "chat_error", "stroke_feedback", "stroke_line", "inclined_placement",
+        "contact_survey",
     } or (e["type"] == "effect_observation" and (
         e["state"] == "contradicted" or e["effect"] in ("lift", "release", "support", "persistence")
     ))]
@@ -88,7 +104,9 @@ def receipt(leg, report, folder):
     metrics = read(folder / "driver_metrics.json")
     actual = read(folder / "result.json")
     trace = read(folder / "transcript.json")
-    turns = [{k: e[k] for k in ("tool_calls", "content", "usage")} for e in trace
+    turns = [{k: e[k] for k in ("tool_calls", "content", "usage", "call_id_sizes",
+                                "model", "route", "reasoning_effort", "cached_tokens") if k in e}
+             for e in trace
              if e["type"] == "assistant"]
     moves, count = commands(folder)
     if (meta["task"] != leg["task"] or meta["seed"] != report["seed"]
@@ -115,6 +133,19 @@ def ledger_row(i, total, step, path, model, leg):
             leg["total_tokens"], total, path, leg["leg"]]
 
 
+def recorded_directories(evidence, rows):
+    """Resolve original ledger keys after older reports have been reduced to receipts."""
+    path = evidence / "historical-receipts.json"
+    reports = read(path) if path.exists() else {}
+    known = set()
+    for row in rows:
+        key = row["summary"]
+        if key not in reports:
+            reports[key] = read(evidence / key)
+        known.add(reports[key]["legs_detail"][int(row["leg"]) - 1]["dir"])
+    return known
+
+
 def archive(roots, step, evidence, revision):
     """Validate the entire batch before updating the append-only project ledger."""
     ledger = evidence / "paid-episodes.csv"
@@ -122,8 +153,7 @@ def archive(roots, step, evidence, revision):
         rows = list(csv.DictReader(f))
     index = len(rows)
     total = int(rows[-1]["cumulative_tokens"]) if rows else 0
-    known = {read(evidence / path)["legs_detail"][int(num)-1]["dir"]
-             for path, num in ((row["summary"], row["leg"]) for row in rows)}
+    known = recorded_directories(evidence, rows)
     pending = {}
     addition = io.StringIO(newline="")
     writer = csv.writer(addition, lineterminator="\n")
@@ -167,6 +197,17 @@ def archive(roots, step, evidence, revision):
     return {"new": index-len(rows), "episodes": index, "total_tokens": total}
 
 
+def _offline_id(turn, used, index):
+    label = f"offline{used}_{index}"
+    sizes = turn.get("call_id_sizes")
+    if sizes is None:
+        return label
+    size = sizes[index]
+    if type(size) is not int or not 0 <= size <= 4096:
+        raise ValueError("Invalid recorded tool identifier length")
+    return label.rjust(size, "_")[-size:] if size else ""
+
+
 async def reproduce(record, report, out):
     """Use the exact calls and usage, never credentials or the provider transport."""
     from driver import llm_agent
@@ -178,6 +219,10 @@ async def reproduce(record, report, out):
             "--max-wall-seconds", str(report["max_wall_seconds"])]
     if record["env"] == "libero":
         args.append("--depth-images")
+    if report.get("limit_aware"):
+        args.append("--limit-aware")
+    if report.get("closed_loop"):
+        args.append("--closed-loop")
     replies = iter(record["turns"])
     used = 0
     exhausted = False
@@ -188,8 +233,10 @@ async def reproduce(record, report, out):
         if turn is None:
             exhausted = True
             raise RuntimeError("chat failed (status 409)")
+        if "model" in turn and turn["model"] != args[2]:
+            raise ValueError("Recorded model routing changed")
         used += 1
-        calls = [{"id": f"offline{used}_{i}", "type": "function", "function": fn}
+        calls = [{"id": _offline_id(turn, used, i), "type": "function", "function": fn}
                  for i, fn in enumerate(turn["tool_calls"])]
         return {"usage": turn["usage"], "choices": [{
             "message": {"content": turn["content"], "tool_calls": calls}
@@ -201,6 +248,7 @@ async def reproduce(record, report, out):
           patch.dict("os.environ", PAI_LLM_MAX_TOKENS=str(record["completion_limit"]))):
         metrics = await llm_agent.run_llm_episode(
             args, "", report["model"], "", policy=report["policy"], episode_tokens=report["episode_tokens"],
+            task_instruction=report.get("instruction"),
             max_image_obs=record["image_window"], transcript_path=str(out / "transcript.json"),
         )
     actions, _ = commands(out, verify=False)
@@ -223,7 +271,20 @@ def main():
     check = sub.add_parser("reproduce")
     check.add_argument("roots", nargs="+", type=Path)
     check.add_argument("--out", type=Path, required=True)
+    paired = sub.add_parser("compare", help="score matched states from an archived campaign")
+    paired.add_argument("root", type=Path)
+    paired.add_argument("--out", type=Path)
     args = parser.parse_args()
+    if args.mode == "compare":
+        from driver.model_comparison import compare
+
+        summary = compare(args.root)
+        if args.out:
+            if args.out.exists():
+                raise FileExistsError(args.out)
+            write_json_atomic(args.out, summary)
+        print(json.dumps(summary, indent=2))
+        return 0
     if args.mode == "archive":
         print(archive(args.roots, args.step, Path("docs/evidence"), args.revision))
         return 0

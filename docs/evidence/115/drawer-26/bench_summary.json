@@ -1,0 +1,867 @@
+{
+  "schema_version": "pai-result-v1",
+  "task": "libero_90/0",
+  "reference": null,
+  "policy": "gear",
+  "model": "gpt-6.1-sol",
+  "max_model_actions": 40,
+  "max_wall_seconds": 180,
+  "episode_tokens": 100000,
+  "depth_images": false,
+  "limit_aware": false,
+  "closed_loop": false,
+  "instruction": "Close the top drawer of the cabinet.",
+  "seed": 0,
+  "init_state_index": 26,
+  "legs": 1,
+  "success_rate": 0.0,
+  "successes": 0,
+  "mean_model_actions": 21.0,
+  "mean_tokens": 83943.0,
+  "mean_vlm_ms": 3316.32,
+  "mean_sim_ms": 1175.9,
+  "total_wall_seconds": 180.0,
+  "stop_reasons": {
+    "wall_clock_budget_exhausted": 1
+  },
+  "legs_detail": [
+    {
+      "leg": 1,
+      "init_state_index": 26,
+      "task": "libero_90/0",
+      "dir": "outputs/gate115/drawer-26/leg_01",
+      "success": false,
+      "stop_reason": "wall_clock_budget_exhausted",
+      "model_actions": 21,
+      "native_steps": 210,
+      "wall_seconds": 180.028,
+      "total_tokens": 83943,
+      "mean_vlm_ms": 3316.32,
+      "mean_sim_ms": 1175.9,
+      "identity_ok": true,
+      "model_used": "gpt-6.1-sol",
+      "depth_reads": 15,
+      "requests": 45,
+      "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+      "selection": {
+        "native_success": false,
+        "cameras": [
+          {
+            "name": "agentview",
+            "width": 512,
+            "height": 512
+          },
+          {
+            "name": "robot0_eye_in_hand",
+            "width": 256,
+            "height": 256
+          },
+          {
+            "name": "birdview",
+            "width": 256,
+            "height": 256
+          }
+        ],
+        "attempts": [],
+        "requests": [
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 13444,
+            "turn": 1,
+            "total_tokens": 1290
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 13892,
+            "turn": 2,
+            "total_tokens": 1373
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 14893,
+            "turn": 3,
+            "total_tokens": 1644
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15871,
+            "turn": 4,
+            "total_tokens": 1896
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 16492,
+            "turn": 5,
+            "total_tokens": 2168
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 16628,
+            "turn": 6,
+            "total_tokens": 2165
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 16233,
+            "turn": 7,
+            "total_tokens": 2057
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 16315,
+            "turn": 8,
+            "total_tokens": 2099
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15899,
+            "turn": 9,
+            "total_tokens": 1946
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15900,
+            "turn": 10,
+            "total_tokens": 1861
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15509,
+            "turn": 11,
+            "total_tokens": 1736
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15856,
+            "turn": 12,
+            "total_tokens": 1883
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15771,
+            "turn": 13,
+            "total_tokens": 1862
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15914,
+            "turn": 14,
+            "total_tokens": 1863
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15517,
+            "turn": 15,
+            "total_tokens": 1764
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15505,
+            "turn": 16,
+            "total_tokens": 1743
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15442,
+            "turn": 17,
+            "total_tokens": 1750
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 16017,
+            "turn": 18,
+            "total_tokens": 1916
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15874,
+            "turn": 19,
+            "total_tokens": 1896
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15846,
+            "turn": 20,
+            "total_tokens": 1885
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15939,
+            "turn": 21,
+            "total_tokens": 1904
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15997,
+            "turn": 22,
+            "total_tokens": 1873
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15928,
+            "turn": 23,
+            "total_tokens": 1942
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15500,
+            "turn": 24,
+            "total_tokens": 1760
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15926,
+            "turn": 25,
+            "total_tokens": 1912
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15983,
+            "turn": 26,
+            "total_tokens": 1867
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15924,
+            "turn": 27,
+            "total_tokens": 2014
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15450,
+            "turn": 28,
+            "total_tokens": 1715
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15881,
+            "turn": 29,
+            "total_tokens": 1915
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 16361,
+            "turn": 30,
+            "total_tokens": 2106
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 16276,
+            "turn": 31,
+            "total_tokens": 1969
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15875,
+            "turn": 32,
+            "total_tokens": 1854
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15879,
+            "turn": 33,
+            "total_tokens": 1876
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15794,
+            "turn": 34,
+            "total_tokens": 1836
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 16358,
+            "turn": 35,
+            "total_tokens": 2049
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15928,
+            "turn": 36,
+            "total_tokens": 1852
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15866,
+            "turn": 37,
+            "total_tokens": 1850
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15860,
+            "turn": 38,
+            "total_tokens": 1897
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15780,
+            "turn": 39,
+            "total_tokens": 1823
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15942,
+            "turn": 40,
+            "total_tokens": 1859
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15547,
+            "turn": 41,
+            "total_tokens": 1734
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 15444,
+            "turn": 42,
+            "total_tokens": 1716
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "left panel birdview, right panel robot0_eye_in_hand. Each 256 x 256 pixels. Use local coordinates starting at (0,0) in each panel.",
+              "agentview (512 x 512 pixels)"
+            ],
+            "reserve": 16150,
+            "turn": 43,
+            "total_tokens": 1896
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "other"
+            ],
+            "reserve": 12051,
+            "turn": 44,
+            "total_tokens": 1962
+          },
+          {
+            "prompt_sha256": "f7f564c6887b158831d7510514d31a759bc81b0bf1a9284e52817eb6078179ff",
+            "schemas_sha256": "c91803aa66576610e693df47ce16a5627bd42a6861396ac5603fe4490c3aa3e6",
+            "tools": [
+              "observe",
+              "act",
+              "read_depth",
+              "finish"
+            ],
+            "views": [
+              "other"
+            ],
+            "reserve": 12220,
+            "turn": 45,
+            "total_tokens": 1965
+          }
+        ],
+        "tokens_through_request": 83943,
+        "tokens_after_request": 0,
+        "actions_before_request": 21,
+        "actions_from_request": 0,
+        "release_actions": 0,
+        "selection_review": "unknown",
+        "initial_pair": null
+      },
+      "phase_actions": {
+        "direct": 21
+      },
+      "phase_turns": {
+        "observe": 9,
+        "localize": 15,
+        "direct": 21
+      },
+      "phase_tokens": {
+        "observe": 16350,
+        "localize": 27155,
+        "direct": 40438
+      }
+    }
+  ],
+  "phase_actions": {
+    "direct": 21
+  },
+  "phase_turns": {
+    "observe": 9,
+    "localize": 15,
+    "direct": 21
+  },
+  "phase_tokens": {
+    "observe": 16350,
+    "localize": 27155,
+    "direct": 40438
+  }
+}

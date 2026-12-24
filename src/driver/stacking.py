@@ -123,7 +123,11 @@ def contact_offset(grip_height, frame, shift, half_span):
 
 
 def face_travel(current, start, target, limit, opposite=None):
-    desired = travel_frame(start, target, opposite)
+    return bounded_rotation(current, travel_frame(start, target, opposite), limit)
+
+
+def bounded_rotation(current, desired, limit):
+    """Select the shortest world-frame turn, capped at the per-action wrist limit."""
     delta = quat_normalize(quat_mul(desired, np.multiply(current, [1, -1, -1, -1])))
     if delta[0] < 0:
         delta = -delta

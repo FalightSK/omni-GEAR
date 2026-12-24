@@ -9,12 +9,13 @@ import json
 import os
 import sys
 import urllib.request
-from pathlib import Path
 
 import pytest
 import yaml
 
 from environments.registry import DEFAULT_CONFIG_ROOT, load_episode, t701_asset_paths
+from recorded_data import ROOT, campaigns
+from recorded_data import recorded as read_case
 from recording.artifacts import RecordingSink
 from recording.events import EventEmitter
 from recording.frames import frames_to_png
@@ -418,9 +419,9 @@ def test_replay_t701_model_choices(tmp_path, monkeypatch, campaign, state):
     mj = pytest.importorskip("mujoco")
     if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
         pytest.skip("T701 simulator or assets unavailable")
-    evidence = Path(__file__).resolve().parents[2] / "docs" / "evidence" / campaign
-    case = json.loads((evidence / "recorded-choices.json").read_bytes())[state]
-    report = json.loads((evidence / "bench_summary.json").read_bytes())
+    evidence = ROOT / campaign
+    case = read_case(evidence / "recorded-choices.json")[state]
+    report = read_case(evidence / "bench_summary.json")
     leg = report["legs_detail"][state]
     limits = dict(actions=report["max_model_actions"], tokens=report["episode_tokens"],
                   model=report["model"])
@@ -485,8 +486,8 @@ def test_fixed_stack_controls(tmp_path, state):
     mj = pytest.importorskip("mujoco")
     if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
         pytest.skip("T701 simulator or assets unavailable")
-    evidence = Path(__file__).resolve().parents[2] / "docs" / "evidence"
-    actions = json.loads((evidence / "24/state-0-actions.json").read_bytes())
+    evidence = ROOT
+    actions = read_case(evidence / "24/state-0-actions.json")
     bundle = load_episode("t701", "t701_box_on_box", seed=0, init_state_index=state)
     try:
         limits = Budgets(model_actions=50, native_steps=bundle.budgets["native_steps"], wall_seconds=180)
@@ -505,6 +506,38 @@ def test_fixed_stack_controls(tmp_path, state):
         (tmp_path / "verdict.json").write_text(json.dumps(verdict, indent=2), encoding="utf-8")
     finally:
         bundle.backend.close()
+
+
+@pytest.mark.parametrize("state", [0, 1, 2])
+def test_agent_stack_persists_after_terminal_release(state):
+    """Continue disposable physics with the final controls held, outside the scored Session."""
+    mj = pytest.importorskip("mujoco")
+    if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
+        pytest.skip("T701 simulator or assets unavailable")
+    from driver.receipts import digest
+
+    evidence = campaigns() / "61/box_sol"
+    actions = json.loads((evidence / "audit.json").read_bytes())[state]["commands"]
+    record = json.loads((evidence / "choices.json").read_bytes())["records"][state]
+    assert record["state"] == state and digest(actions) == record["actions_sha256"]
+    bundle = load_episode("t701", record["task"], seed=0, init_state_index=state)
+    sim = bundle.backend
+    try:
+        limits = Budgets(model_actions=50, native_steps=bundle.budgets["native_steps"], wall_seconds=180)
+        session = Session(sim, limits, EventEmitter())
+        session.observe()
+        for arms in actions:
+            assert session.act({"arms": arms})["outcome"] in ("completed", "partial")
+        assert sim.result()["success"] and sim._hands_open()
+        judge = sim._judge
+        start = judge.stack_steps
+        steps = round(1.2 / sim._model.opt.timestep)
+        for i in range(1, steps+1):
+            mj.mj_step(sim._model, sim._data)
+            judge.tick(sim._data, sim._hands_open(), sim._native_steps+i)
+            assert judge.stack_steps == start+i
+    finally:
+        sim.close()
 
 
 def test_stack_evaluator_requires_order_support_and_release():
@@ -616,11 +649,11 @@ def test_fixed_sort_controls(tmp_path, state, shift):
     mj = pytest.importorskip("mujoco")
     if not hasattr(mj, "MjSpec") or not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
         pytest.skip("T701 simulator or assets unavailable")
-    from driver.receipts import digest, read
+    from driver.receipts import digest
 
-    evidence = Path(__file__).resolve().parents[2] / "docs/evidence"
-    commands = read(evidence / "29/nominal-commands.json")[state]
-    expected = next(row for row in read(evidence / "28/offline.json")["runs"]
+    evidence = ROOT
+    commands = read_case(evidence / "29/nominal-commands.json")[state]
+    expected = next(row for row in read_case(evidence / "28/offline.json")["runs"]
                     if row["task"] == "t701_sort_pads" and row["state"] == state)
     assert digest(commands) == expected["digest"]
     task = "regression/shifted_pads" if shift else "t701_sort_pads"
@@ -684,3 +717,29 @@ def test_t701_selective_evaluator_rejects_restored_disturbance(tmp_path, side):
         assert sim.result()["scene_gt"]["selective"]["protected"]["first_violation_step"] == 750
     finally:
         sim.close()
+
+
+def test_t701_viewer_preserves_physics():
+    pytest.importorskip("mujoco")
+    if not _URDF_PATH.is_file() or not _MESH_DIR.is_dir():
+        pytest.skip("T701 URDF/meshes not available")
+
+    def motion(live):
+        bundle = load_episode("t701", "t701_box_on_box", seed=0, init_state_index=1)
+        frames = []
+        try:
+            session = Session(bundle.backend, Budgets(**bundle.budgets), EventEmitter())
+            session.observe()
+            if live:
+                bundle.backend.set_live_frame_callback(lambda step, rgb: frames.append(step))
+            result = session.act({"arms": {
+                "robot0": {"delta_pos": [0.0395, 0.00035, -0.04]},
+                "robot1": {"delta_pos": [0.03365, -0.00805, -0.04]},
+            }})
+            assert result["outcome"] in ("completed", "partial")
+            assert bool(frames) == live
+            return session.last_observation.proprio["arms"]
+        finally:
+            bundle.backend.close()
+
+    assert motion(False) == motion(True)

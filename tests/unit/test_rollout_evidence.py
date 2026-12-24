@@ -7,13 +7,123 @@ from pathlib import Path
 
 import pytest
 
+from recorded_data import ROOT, campaigns, recorded
+
 pytestmark = pytest.mark.unit
 
-EVIDENCE = Path(__file__).resolve().parents[2] / "docs" / "evidence"
+EVIDENCE = campaigns()
+
+
+def test_reviewed_drawers_are_separate_from_the_frozen_model_comparison():
+    from driver.receipts import digest
+
+    root = EVIDENCE / "47"
+    base = json.loads((root / "snapshot.json").read_bytes())
+    results = json.loads((root / "followup.json").read_bytes())
+    for step, name in (("step49", "transfer"), ("step50", "clearance")):
+        protocol = json.loads((root / f"{name}-protocol.json").read_bytes())
+        assert protocol["parent"] == base["revision"]
+        sources = {**base["lf_sha256"], **protocol["changed_lf_sha256"]}
+        assert "src-sha256-" + digest(sources) == protocol["revision"] == results[step]["revision"]
+    earlier = results["step49"]["attempts"]
+    timeout, repeat, collision = earlier[2:]
+    assert not timeout["native"] and not timeout["actions"] and not timeout["choice"]
+    assert timeout["labelled_frames_sha256"] == repeat["labelled_frames_sha256"]
+    assert not collision["native"] and collision["approach_contact_actions"] == 1
+    rows = results["step50"]["attempts"]
+    expected = [(case["task"], state) for case in protocol["cases"] for state in case["states"]]
+    assert [(r["task"], r["layout"]) for r in rows] == expected
+    assert len(set(expected)) == len(rows) == 9
+    assert len({r["commands_sha256"] for r in rows}) == 9
+    assert sum(r["actions"] for r in rows) == 203
+    for row in rows:
+        assert row["seed"] == 0 and row["choice"]["frame"] == 1
+        assert row["actions"] <= 40 and row["depth_reads"] <= 24 and row["seconds"] <= 180
+        assert row["tactile_checks"] == row["actions"] + 1
+        assert row["native"] and row["matched"] and row["retained"] and all(row["checks"].values())
+        assert row["policy_travel_m"] >= 0.02 and row["withdrawal_m"] >= 0.045
+        assert row["hold_seconds"] >= 1 and row["max_change_m"] <= 0.005
+        assert not row["approach_contact_actions"]
+        assert row["parts"] and all("finger" in p for p in row["parts"])
+
+
+def test_placement_followup_retains_each_signal_rule_and_both_wine_layouts():
+    rows = json.loads((EVIDENCE / "47/followup.json").read_bytes())["step49"]["placement_audits"]
+    expected = {(name, i) for name in (
+        "t701_sort_pads", "t701_box_on_box", "regression/shifted_pads",
+        "t701_signal_select", "regression/matching_signal",
+    ) for i in range(3)}
+    expected.update({("libero_goal/9", 0), ("libero_goal/9", 1), ("t701_box_on_box", 4)})
+    assert len(rows) == len(expected) and {(r["task"], r["layout"]) for r in rows} == expected
+    for r in rows:
+        assert r["native"] and r["matched"] and r["released"] and r["verified"]
+        assert r["hold_seconds"] >= 0.75 and r["max_drift_m"] <= 0.005 and r["max_turn_deg"] <= 5
+        assert r["supports"] and all(r["supports"].values())
+
+
+def test_scripted_physical_regression_coverage():
+    rows = json.loads((EVIDENCE / "43/regression.json").read_bytes())["attempts"]
+    expected = {(task, state) for task in (
+        "libero_spatial/0", "libero_object/1", "libero_90/27",
+        "t701_sort_pads", "t701_box_on_box", "regression/shifted_pads",
+    ) for state in range(3)}
+    expected.add(("t701_box_on_box", 4))
+    assert {(r["task"], r["layout"]) for r in rows} == expected and len(rows) == len(expected)
+    for r in rows:
+        assert r["native"] and r["passed"] and r["config_match"] and r["replayed"]
+        assert r["same_commands_with_full_contact_scan"] and len(r["commands_sha256"]) == 64
+        assert r["policy_released"] and all(r["checks"].values())
+        assert r["hold_seconds"] >= 0.75 and r["min_withdrawal_m"] >= 0.045
+        assert r["max_drift_m"] <= 0.005 and r["max_turn_deg"] <= 5
+        assert r["supports"] and all(r["supports"].values())
+        if first := r.get("initial_audit"):
+            assert first["min_withdrawal_m"] < 0.045 and not first["checks"]["open_and_clear"]
+
+
+def test_controller_followup_uses_the_archived_choices_and_matching_physical_audits():
+    from driver.receipts import digest
+
+    root = EVIDENCE / "47"
+    data = json.loads((root / "followup.json").read_bytes())
+    latest = data["step52"]
+    snapshot = json.loads((root / "snapshot.json").read_bytes())
+    earlier = json.loads((root / "clearance-protocol.json").read_bytes())
+    assert latest["parent"] == earlier["revision"]
+    files = {**snapshot["lf_sha256"], **earlier["changed_lf_sha256"], **latest["changed_lf_sha256"]}
+    assert latest["revision"] == "src-sha256-" + digest(files)
+    audits = {"43": json.loads((EVIDENCE / "43/regression.json").read_bytes())["attempts"],
+              "49": data["step49"]["placement_audits"], "51": data["step51"]["physical_audits"]}
+    rows = latest["recorded_choices"]
+    assert len(rows) == len({(r["task"], r["layout"]) for r in rows}) == 21
+    assert sum(r["actions"] for r in rows) == 731 and sum(r["turns"] for r in rows) == 36
+    assert sum(r["same_commands"] for r in rows) == 14
+    for r in rows:
+        path = EVIDENCE / "39" / ("gate39_" + r["case"]) / "choices.json"
+        original = json.loads(path.read_bytes())["records"][r["layout"]]
+        assert (original["task"], original["state"]) == (r["task"], r["layout"])
+        assert r["native"] and r["turns"] == len(original["turns"])
+        assert (original["actions_sha256"] == r["commands_sha256"]) == r["same_commands"]
+        audit, = (v for v in audits[r["matching_audit_step"]] if
+                  (v["task"], v["layout"], v["commands_sha256"]) ==
+                  (r["task"], r["layout"], r["commands_sha256"]))
+        assert audit["native"] and audit["actions"] == r["actions"]
+        assert audit.get("passed", audit.get("verified")) and audit.get("replayed", audit.get("matched"))
+        assert r["depth_reads"] <= 24 and r["actions"] <= (50 if r["case"] == "box" else 40)
+        if r["case"] == "drift":
+            assert r["destination_interrupt"]
+    commands = {(r["task"], r["layout"]): r["commands_sha256"] for r in data["step50"]["attempts"]}
+    buttons = json.loads((root / "buttons_luna/choices.json").read_bytes())["records"]
+    commands.update({(r["task"], r["state"]): r["actions_sha256"] for r in buttons})
+    contacts = latest["contact_regressions"]
+    assert len(contacts) == len(commands) == 12 and all(r["native"] for r in contacts)
+    assert {(r["task"], r["layout"]): r["commands_sha256"] for r in contacts} == commands
 
 
 def test_paid_ledger_reconciles_once_per_benchmark_episode():
-    receipts = {}
+    history = json.loads((EVIDENCE / "historical-receipts.json").read_bytes())
+    receipts = {(name, leg["leg"]): (data["model"], leg)
+                for name, data in history.items() for leg in data["legs_detail"]}
+    assert len(receipts) == sum(len(r["legs_detail"]) for r in history.values()) == 414
     for path in EVIDENCE.rglob("*.json"):
         report = json.loads(path.read_bytes())
         if not isinstance(report, dict) or "legs_detail" not in report:
@@ -41,18 +151,28 @@ def test_paid_ledger_reconciles_once_per_benchmark_episode():
                 assert int(row[key]) == leg[key]
             for key in ("wall_seconds", "mean_vlm_ms", "mean_sim_ms"):
                 assert (float(row[key]) if row[key] else None) == leg[key]
-            assert int(row["release_actions"]) == leg["phase_actions"].get("release", 0)
+            if leg["phase_actions"] is None:
+                # The RGB pilot has no scripted release phase.
+                assert row["summary"].startswith("outputs/rgb-pilot/")
+                assert int(row["release_actions"]) == 0
+            else:
+                assert int(row["release_actions"]) == leg["phase_actions"].get("release", 0)
             total += leg["total_tokens"]
             assert int(row["cumulative_tokens"]) == total
     assert seen and not receipts
+    from driver.receipts import recorded_directories
+
+    with (EVIDENCE / "paid-episodes.csv").open(encoding="utf-8", newline="") as f:
+        live = Path(__file__).resolve().parents[2] / "docs/evidence"
+        assert recorded_directories(live, csv.DictReader(f)) == seen
 
 
 def test_selection_reviews_and_heights_match_recorded_steps():
-    campaign = EVIDENCE / "19i"
-    review = json.loads((campaign / "selection-review.json").read_bytes())
+    campaign = ROOT / "19i"
+    review = recorded(campaign / "selection-review.json")
     for path in (campaign / "luna-and-check.json", campaign / "sol/bench_summary.json"):
-        records = json.loads((path.parent / "sensor-checks.json").read_bytes())["results"]
-        report = json.loads(path.read_bytes())
+        records = recorded(path.parent / "sensor-checks.json")["results"]
+        report = recorded(path)
         legs = report["legs_detail"]
         for leg, record in zip(legs, records, strict=True):
             assert (record["leg"], record["task"], record["state"]) == (
@@ -77,10 +197,10 @@ def test_selection_reviews_and_heights_match_recorded_steps():
 
 
 def test_completed_luna_streak_keeps_the_prefix_and_sol_separate():
-    folder = EVIDENCE / "19i"
-    gate = json.loads((folder / "luna-and-check.json").read_bytes())
-    protocol = json.loads((folder / "protocol.json").read_bytes())
-    resume = json.loads((folder / "resume.json").read_bytes())
+    folder = ROOT / "19i"
+    gate = recorded(folder / "luna-and-check.json")
+    protocol = recorded(folder / "protocol.json")
+    resume = recorded(folder / "resume.json")
     legs = gate["legs_detail"]
     assert gate["streak_passed"] and "budget_pause" not in gate
     assert gate["successes"] == len(legs) == 12
@@ -93,7 +213,7 @@ def test_completed_luna_streak_keeps_the_prefix_and_sol_separate():
     prefix = json.dumps(legs[:split], sort_keys=True).encode()
     assert hashlib.sha256(prefix).hexdigest() == resume["ordered_legs_sha256"]
     assert [leg["init_state_index"] for leg in legs[split:]] == resume["added_luna_states"]
-    sol = json.loads((folder / "sol/bench_summary.json").read_bytes())
+    sol = recorded(folder / "sol/bench_summary.json")
     (diagnostic,) = sol["legs_detail"]
     assert gate["sol_check"]["trigger"] == resume["diagnostic_trigger"] == "luna_12_of_12"
     assert gate["sol_check"]["leg"] == diagnostic
@@ -108,9 +228,9 @@ def test_completed_luna_streak_keeps_the_prefix_and_sol_separate():
 
 
 def test_replay_evidence_covers_the_reported_actions_and_outcomes():
-    folder = EVIDENCE / "19i"
-    gate = json.loads((folder / "luna-and-check.json").read_bytes())
-    tray = json.loads((folder / "scripted-t701.json").read_bytes())
+    folder = ROOT / "19i"
+    gate = recorded(folder / "luna-and-check.json")
+    tray = recorded(folder / "scripted-t701.json")
     expected = {
         (leg["task"], leg["init_state_index"], leg["dir"]): (leg["model_actions"], leg["success"])
         for leg in [*gate["legs_detail"], gate["sol_check"]["leg"]]
@@ -121,7 +241,7 @@ def test_replay_evidence_covers_the_reported_actions_and_outcomes():
     })
     paths = [folder / f"{name}-replay.json" for name in ("milk", "bowl", "cheese", "wine", "tray")]
     for path in [*paths, folder / "sol/replay.json"]:
-        for event in json.loads(path.read_bytes()):
+        for event in recorded(path):
             identity = event["identity"]
             recording = event["recording"] if identity["benchmark"] == "libero" else None
             actions, success = expected.pop((identity["task"], identity["init_state_index"], recording))
@@ -133,9 +253,9 @@ def test_replay_evidence_covers_the_reported_actions_and_outcomes():
 
 
 def test_recorded_tool_replies_match_reviewed_luna_choices():
-    folder = EVIDENCE / "19i"
-    cases = json.loads((folder / "recorded-choices.json").read_bytes())
-    legs = json.loads((folder / "luna-and-check.json").read_bytes())["legs_detail"]
+    folder = ROOT / "19i"
+    cases = recorded(folder / "recorded-choices.json")
+    legs = recorded(folder / "luna-and-check.json")["legs_detail"]
     assert cases
     for case, leg in zip(cases, (row for row in legs if row["success"]), strict=True):
         assert (case["leg"], case["task"], case["state"]) == (
@@ -152,11 +272,11 @@ def test_recorded_tool_replies_match_reviewed_luna_choices():
 
 
 def test_sorting_receipts_match_model_calls_and_supported_releases():
-    folder = EVIDENCE / "20"
-    gate = json.loads((folder / "bench_summary.json").read_bytes())
-    protocol = json.loads((folder / "protocol.json").read_bytes())
-    checks = json.loads((folder / "sensor-checks.json").read_bytes())
-    choices = json.loads((folder / "recorded-choices.json").read_bytes())
+    folder = ROOT / "20"
+    gate = recorded(folder / "bench_summary.json")
+    protocol = recorded(folder / "protocol.json")
+    checks = recorded(folder / "sensor-checks.json")
+    choices = recorded(folder / "recorded-choices.json")
     assert gate["streak_passed"] and gate["model"] == protocol["primary"]["model"]
     assert gate["successes"] == gate["required_per_task"] == protocol["primary"]["max_episodes"] == 3
     assert gate["episode_tokens"] == protocol["primary"]["episode_tokens"]
@@ -195,9 +315,9 @@ def test_sorting_receipts_match_model_calls_and_supported_releases():
     ("scripted.json", "scripted-replay.json"), ("sensor-checks.json", "replay.json"),
 ])
 def test_dual_arm_replay_preserves_outcomes_and_camera_provenance(sensor, replay):
-    folder = EVIDENCE / "20"
-    records = json.loads((folder / sensor).read_bytes())["results"]
-    results = json.loads((folder / replay).read_bytes())
+    folder = ROOT / "20"
+    records = recorded(folder / sensor)["results"]
+    results = recorded(folder / replay)
     superseded = []
     for row, result in zip(records, results, strict=True):
         assert result["identity"]["task"] == row["task"]
@@ -218,12 +338,12 @@ def test_dual_arm_replay_preserves_outcomes_and_camera_provenance(sensor, replay
 
 
 def test_first_stack_gate_keeps_the_stop_and_failed_camera_check():
-    folder = EVIDENCE / "23"
-    protocol = json.loads((folder / "protocol.json").read_bytes())
-    gate = json.loads((folder / "bench_summary.json").read_bytes())
-    choices = json.loads((folder / "recorded-choices.json").read_bytes())
-    checks = json.loads((folder / "sensor-checks.json").read_bytes())
-    replays = json.loads((folder / "replay.json").read_bytes())
+    folder = ROOT / "23"
+    protocol = recorded(folder / "protocol.json")
+    gate = recorded(folder / "bench_summary.json")
+    choices = recorded(folder / "recorded-choices.json")
+    checks = recorded(folder / "sensor-checks.json")
+    replays = recorded(folder / "replay.json")
     assert not gate["streak_passed"] and gate["successes"] == 1
     assert gate["legs"] == 2 < gate["required_per_task"] == len(protocol["layouts"])
     assert gate["episode_tokens"] == protocol["primary"]["episode_tokens"]
@@ -244,11 +364,11 @@ def test_first_stack_gate_keeps_the_stop_and_failed_camera_check():
         assert leg["wall_seconds"] <= protocol["max_wall_seconds"]
     first, stopped = checks["results"]
     scene = first["scene_gt"]
-    commands = json.loads((EVIDENCE / "24/state-0-actions.json").read_bytes())
+    commands = recorded(ROOT / "24/state-0-actions.json")
     encoded = json.dumps(commands, sort_keys=True, separators=(",", ":")).encode()
     assert len(commands) == first["actions"]
     assert hashlib.sha256(encoded).hexdigest() == choices[0]["actions_sha256"]
-    controls = json.loads((EVIDENCE / "24/fixed-controls.json").read_bytes())
+    controls = recorded(ROOT / "24/fixed-controls.json")
     assert controls["actions_sha256"] == choices[0]["actions_sha256"]
     assert [(r["state"], r["native_success"]) for r in controls["results"]] == [
         (0, True), (2, False), (4, False), (5, False)
@@ -268,8 +388,8 @@ def test_first_stack_gate_keeps_the_stop_and_failed_camera_check():
 
 
 def test_compact_selection_rechecks_the_full_stack_grid():
-    matrix = json.loads((EVIDENCE / "23/offline.json").read_bytes())
-    paired = json.loads((EVIDENCE / "24/paired-replay.json").read_bytes())
+    matrix = recorded(ROOT / "23/offline.json")
+    paired = recorded(ROOT / "24/paired-replay.json")
     expected = {(seed, state) for seed in (0, 17, 29, 41, 53) for state in range(8 if seed == 0 else 4)}
     rows = paired["results"]
     assert len({(r["task"], r["seed"], r["state"]) for r in rows}) == paired["matched_episodes"] == 36
@@ -289,10 +409,10 @@ def test_compact_selection_rechecks_the_full_stack_grid():
 
 
 def test_assisted_stack_failure_and_sol_share_the_same_initial_choice():
-    root = EVIDENCE / "25"
-    protocol = json.loads((root / "protocol.json").read_bytes())
+    root = ROOT / "25"
+    protocol = recorded(root / "protocol.json")
     for sub, model, success in [("", "gpt-6-luna", False), ("sol", "gpt-6.1-sol", True)]:
-        report = json.loads((root / sub / "bench_summary.json").read_bytes())
+        report = recorded(root / sub / "bench_summary.json")
         leg, = report["legs_detail"]
         assert leg["identity_ok"] and leg["init_state_index"] == 0
         assert leg["model_used"] == model and leg["success"] == success
@@ -310,10 +430,10 @@ def test_assisted_stack_failure_and_sol_share_the_same_initial_choice():
 
 
 def test_stack_height_trials_match_the_original_layouts():
-    folder = EVIDENCE / "24"
-    protocol = json.loads((folder / "height-protocol.json").read_bytes())
-    checks = json.loads((folder / "height-transfer.json").read_bytes())
-    paired = json.loads((folder / "paired-replay.json").read_bytes())
+    folder = ROOT / "24"
+    protocol = recorded(folder / "height-protocol.json")
+    checks = recorded(folder / "height-transfer.json")
+    paired = recorded(folder / "paired-replay.json")
     baseline = {r["state"]: r for r in paired["results"]
                 if r["task"] == protocol["comparison"] and r["seed"] == protocol["seed"]}
     heights = [row[2] for row in protocol["dimensions_mm"]]

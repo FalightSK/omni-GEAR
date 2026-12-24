@@ -2,11 +2,19 @@
 
 Guidance for OpenCode sessions working in this repository.
 
+## Core design principle
+
+Before changing prompts, perception, tools, planning, control or recovery, read [model-driven control](docs/architecture.md#core-principle-model-driven-control) through [the scope check](docs/architecture.md#scope-check-for-policy-changes). Apply it during design and review. Use the approved five-tool design. The model selects pixels directly from RGB. Exclude external object detectors and scripted skills. Only the model may change strategy.
+
+- Identify the missing physical capability and explain how it transfers to another task. If the fix depends on a task name, target color, benchmark layout, mandatory candidate menu or scripted strategy, redesign it before implementation.
+- Keep meaning, tool choice, ordering, arm selection, task parameters and recovery with the model. Keep sensing, bounded execution, feedback and mandatory safety checks in the harness. Preserve safe direct control and evaluator isolation.
+- Include a transfer case and a relevant negative control when testing new capabilities. Report component results separately from verified task completion. Keep the direct-action control condition and historical replay intact.
+
 ## Repo state
 
-- **Current evidence** is in the [campaign report](docs/rollout-report.md), [LIBERO verification](docs/verification-19i.md) and [T701-HT sorting verification](docs/verification-20.md). Preserve the tracked reports, CSV, summaries, recorded choices and selected videos under `docs/evidence/` when cleaning ignored directories. Use inline GIFs in GitHub Markdown and add dated evidence for later campaigns.
+- **Current evidence** is in the [campaign report](docs/rollout-report.md) and [ledger](docs/evidence/paid-episodes.csv). Preserve the tracked reports, CSV, summaries, recorded choices and selected videos under `docs/evidence/` when cleaning ignored directories. Use inline GIFs in GitHub Markdown and add dated evidence for later campaigns.
 
-- **Active plan & tracker:** `docs/plan.md` (GPT-GEAR pure bounded-delta `act`, Zero-Shot core, real-time substep `--live` viewer + HTTP sim bridge, dual-arm `t701` MuJoCo env, and OpenAI Platform model access). `docs/roadmap.md` is a **frozen historical archive**.
+- **Only active tracker** — [M0–M5](docs/plan.md). Follow the [approved design](docs/architecture.md). Historical logs and archived benchmarks do not define work or authorize spending.
 - **Control contract v1.5** is defined in `docs/control-contract.md`. Run the Windows `unit + e2e_mock` merge gate and the relevant offline WSL2 checks. LIBERO uses the `libero` environment. The T701-HT simulator uses `mujoco_t701`.
 - `docs/` remains the design source of truth — when code and docs disagree, fix the code or discuss; do not silently rewrite docs to match a code mistake.
 
@@ -53,7 +61,7 @@ Every change climbs this ladder; never spend LLM tokens to debug what determinis
   conda create -n pai python=3.12 -y
   ```
   Machine-local conda paths are intentionally kept out of the repo; they live in untracked `*.local.md` notes (gitignored).
-- **Clean-room build**: borrow design ideas from GPT-GEAR, but never copy its code into this repo.
+- **Clean-room build**: implement independently. Never copy third-party robot controller code into the project.
 - **MCP is the agent interface** and **bounded delta end-effector servo is the only core control mode** (per `docs/decisions.md`).
 - **Sim-only for now**, but the control contract must stay hardware-portable (no environment-name checks deep in the stack; the Session talks only to the backend interface).
 - Simulator dependencies never go into the tool env; each simulator gets its own interpreter.
@@ -111,7 +119,8 @@ Quirks:
 
 `outputs/` is untracked. Keep per-episode metadata, including `decisions.jsonl`, `result.json`, `handshake.json`, `runtime.json`, `driver_metrics.json` and the transcript. Keep current campaign recordings intact. Older per-action frames are reproducible. Preserve the per-leg records and original movies when retiring old runs. Verify archived records against their source files before cleanup.
 
-See [local run archives](docs/testing.md#local-run-archives) for current paths and restoration. The retired probe manifest is in [scripts/README.md](scripts/README.md). Record new findings in the active plan or decision log. Keep the historical roadmap frozen.
+See [run retention](docs/testing.md#run-retention) and [active helpers](scripts/README.md). Preserve the frozen historical record.
+
 
 ## Platform quirks (Windows host)
 

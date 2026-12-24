@@ -2,6 +2,92 @@
 
 import hashlib
 import json
+import math
+
+
+def initial_pair(events):
+    """First explicit pair before any motion. Never substitute later corrections."""
+    patches = {}
+    for event in events:
+        if event.get("type") == "act_result" and event.get("outcome") != "rejected":
+            break
+        if event.get("type") == "adaptive_event" and event.get("skill") == "track_patches":
+            patches = event.get("stage")
+            if not isinstance(patches, dict):
+                patches = {}
+        if event.get("type") != "assistant":
+            continue
+        for call in event.get("tool_calls") or []:
+            name = call.get("name")
+            if name not in ("relocate", "manipulate"):
+                continue
+            try:
+                args = json.loads(call["arguments"])
+                if args.get("frame") != 1:
+                    return None
+                if name == "relocate":
+                    return [["birdview", *args[k]] for k in ("source", "destination")]
+                pick, place = args["steps"]
+                if (pick["op"], place["op"]) != ("pick", "place"):
+                    return None
+                pair = []
+                for step in (pick, place):
+                    patch = patches[step["region"]]
+                    x, y, w, h = patch["xywh"]
+                    pair.append([patch["camera"], x, y, x+w-1, y+h-1])
+                return pair
+            except (ValueError, TypeError, KeyError, AttributeError):
+                return None
+    return None
+
+
+def score_roles(pair, review, hashes):
+    """Review both windows independently, including when only one is visible."""
+    if hashes != review["initial_cameras"] or not hashes:
+        raise ValueError("Initial images do not match the review")
+    if pair is None:
+        return dict(source="missing", destination="missing")
+    if not isinstance(pair, list) or len(pair) != 2:
+        return dict(source="uncertain", destination="uncertain")
+
+    def check(role, box):
+        if not isinstance(box, list) or len(box) != 5 or not isinstance(box[0], str):
+            return "uncertain"
+        camera, x, y, u, v = box
+        region = review[role].get(camera)
+        if (camera not in hashes or not region
+                or not all(type(i) in (float, int) and math.isfinite(i) for i in box[1:])
+                or not 0 <= x <= u or not 0 <= y <= v):
+            return "uncertain"
+        left, top, right, bottom = region
+        if not (left <= (x+u)/2 <= right and top <= (y+v)/2 <= bottom):
+            return "wrong"
+        return "correct"
+
+    return dict(source=check("source", pair[0]), destination=check("destination", pair[1]))
+
+
+def score_pair(pair, review, hashes):
+    roles = score_roles(pair, review, hashes)
+    for role, result in roles.items():
+        if result == "wrong":
+            return "wrong_" + role
+    return next((v for v in roles.values() if v != "correct"), "correct")
+
+
+def reviewed_pair(folder, pair, review):
+    """Verify the actual first observation bytes before applying an offline annotation."""
+    with (folder / "decisions.jsonl").open("rb") as stream:
+        first = next(e["payload"] for e in map(json.loads, stream) if e["type"] == "observation")
+    hashes = {}
+    for camera, ref in first["cameras"].items():
+        path = (folder / ref["file"]).resolve()
+        if not path.is_relative_to(folder.resolve()):
+            raise ValueError("Observation outside episode")
+        hashes[camera] = hashlib.sha256(path.read_bytes()).hexdigest()
+        if hashes[camera] != ref["sha256"]:
+            raise ValueError("Changed camera observation")
+    return score_pair(pair, review, hashes)
 
 
 def request_profile(messages, schemas, reserve):
@@ -116,7 +202,7 @@ def selection_audit(events, success, cameras=(), review=None):
         "native_success": success, "cameras": cameras, "attempts": attempts, "requests": requests,
         "tokens_through_request": before, "tokens_after_request": after,
         "actions_before_request": prior, "actions_from_request": later, "release_actions": release,
-        "selection_review": "unknown",
+        "selection_review": "unknown", "initial_pair": initial_pair(events),
     }
     if review and attempts:
         first = attempts[0]

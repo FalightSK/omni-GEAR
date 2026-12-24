@@ -244,6 +244,18 @@ def _work_surface_z(workspace) -> float | None:
     return None
 
 
+def _scene_contacts(data, parts):
+    """Yield only contacts crossing the robot boundary, including late pairs."""
+    for i in range(int(data.ncon)):
+        con = data.contact[i]
+        g1, g2 = int(con.geom1), int(con.geom2)
+        first, second = parts.get(g1), parts.get(g2)
+        if first and not second:
+            yield first, g2, con
+        elif second and not first:
+            yield second, g1, con
+
+
 def _gripper_ratio(qpos: np.ndarray, max_open: float) -> float:
     """Normalize the separation of the two opposed finger slides.
 
@@ -432,6 +444,7 @@ class LiberoBackend:
         # mujoco contacts between these geoms and the scene, per observe.
         self._touching_map: dict[int, str] = {}
         self._build_touching_map()
+        self._action_contacts: set[str] = set()
 
         # remaining-delta servo state (set by execute())
         self._remaining_pos = np.zeros(3)
@@ -498,6 +511,24 @@ class LiberoBackend:
             return None
         return max(0, int(horizon) - int(timestep))
 
+    supports_reachability = True
+
+    def check_reachability(self, arm, target_xyz):
+        from environments.reachability import probe
+
+        robot = self._env.env.robots[0]
+        sim = self._env.sim
+        model = getattr(sim.model, "_model", sim.model)
+        joints = [model.joint(name).id for name in robot.robot_model.joints]
+        return probe(model, getattr(sim.data, "_data", sim.data), robot.eef_site_id, joints, target_xyz)
+
+    def placement_snapshot(self):
+        from environments.placement import placement_snapshot
+
+        sim = self._env.sim
+        return placement_snapshot(getattr(sim.model, "_model", sim.model),
+                                  getattr(sim.data, "_data", sim.data), self._touching_map)
+
     def _touching(self) -> list[dict[str, Any]]:
         """v1.5 (D-036): live robot↔scene contact list from mujoco.
 
@@ -511,17 +542,8 @@ class LiberoBackend:
         sim = self._env.sim
         model = sim.model._model if hasattr(sim.model, "_model") else sim.model
         out: list[dict[str, Any]] = []
-        for i in range(min(int(sim.data.ncon), 64)):
-            con = sim.data.contact[i]
-            g1, g2 = int(con.geom1), int(con.geom2)
-            p1 = self._touching_map.get(g1)
-            p2 = self._touching_map.get(g2)
-            if p1 and not p2:
-                part, other_g = p1, g2
-            elif p2 and not p1:
-                part, other_g = p2, g1
-            else:
-                continue
+        # Static scene contacts can precede every finger contact. Cap only the output.
+        for part, other_g, con in _scene_contacts(sim.data, self._touching_map):
             body = int(model.geom_bodyid[other_g])
             other = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, body) or f"geom_{other_g}"
             out.append(
@@ -661,6 +683,7 @@ class LiberoBackend:
             # v1.5 (D-036): live robot↔scene contacts (finger1 vs finger2 tells
             # a real pinch from a one-jaw edge push)
             "touching": self._touching(),
+            "contact_parts_during_action": sorted(self._action_contacts),
         }
         return Observation(step=self._native_steps, frames=frames, proprio=proprio)
 
@@ -870,6 +893,17 @@ class LiberoBackend:
         except Exception:
             return False, None
 
+    def render_camera_slide(self, camera, right_mm, up_mm):
+        from environments.camera_slide import render_slide
+
+        sim = self._env.sim
+        cam = next(c for c in self.observation_profile.cameras if c.name == camera)
+
+        def render():
+            return np.flipud(sim.render(width=cam.width, height=cam.height, camera_name=camera))
+
+        return render_slide(sim.data, sim.model.camera_name2id(camera), right_mm, up_mm, render)
+
     def camera_parameters(self) -> dict[str, Any]:
         """v1.3 (D-024): per-camera geometry computed from the live sim.
 
@@ -988,6 +1022,7 @@ class LiberoBackend:
             gripper_input = float(np.clip(target.gripper * 2.0 - 1.0, -1.0, 1.0))
         self._last_gripper_input = gripper_input
 
+        self._action_contacts.clear()
         taken = 0
         for _ in range(self.steps_per_action):
             if self._native_steps >= self._horizon:
@@ -1008,6 +1043,11 @@ class LiberoBackend:
                 raise
             self._native_steps += 1
             taken += 1
+            # A sliding surface can separate from the fingers before observe().
+            # Keep only robot-side tactile events, never the contacted body's identity.
+            self._action_contacts.update(
+                part for part, _, _ in _scene_contacts(self._env.sim.data, self._touching_map)
+            )
             if self._live_frame_cb is not None and (
                 taken % 2 == 0 and taken < self.steps_per_action
             ):

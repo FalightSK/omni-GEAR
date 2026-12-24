@@ -1,10 +1,48 @@
 # Control Contract
 
-The [rollout report](rollout-report.md) uses this contract unchanged. Assisted transfer and [adaptive programs](architecture.md#adaptive-execution) compose existing MCP calls. The driver may offer inspection, manipulation, cancellation and revised placement. Only bounded `act` commands advance the robot. Native success may precede release. Use each camera's advertised dimensions for pixel bounds.
+## RGB control v2 · opt-in simulation interface
+
+Run `pai mcp --env mock --task mock_pick_place --rgb-control` in conda for local testing. The v2 handshake records `pai-control-v2`, mode G, relative end-effector height, world axes and one source view per height query. The model receives capabilities on observation. The driver must use the returned frame for each measurement or movement. The RGB path rejects depth images, remote sessions and demonstration references. Scene identities, hidden object positions and contact counterpart names stay out of model feedback.
+
+For offline experiments only, `PAI_DEPTHPRO_B=1` selects mode L and replaces the height arguments with `estimate_position(frame, arm, camera, pixel, surface_pixel)`. Supply two camera-local [x,y] pixels in a single view for the target top and a nearby bare surface. The reply gives vertical gap only. Replaying mode L requires the same configuration. A separate shadow observer leaves the G interface unchanged.
+
+- `observe()` returns RGB in camera order, current simulation step, arm feedback, contact parts and remaining budgets. The simulator does not advance during inference.
+- Each RGB snapshot includes `image_xy` keyed by camera. Signed world X and Y directions describe motion near image center at fixed camera pose. Weak projections are unclear and missing calibration is unknown. No metric scale is implied.
+- `estimate_position(frame, arm, camera, target_height_mm?)` accepts one available wrist view or `birdview`. The model estimates a [low, high] target height above the work surface in millimeters. The tool returns the signed end-effector reference height minus that range, ordered low to high. Omitting the range returns only measured end-effector height with a null gap. Missing surface references, invalid ranges, unsupported cameras, unknown arms, stale frames and exhausted budgets cannot yield a gap. The server allows 24 queries. Camera selection identifies the view used by the model. The tool does not infer object height from pixels.
+- `reach(frame, arm, target_xyz, max_actions)` permits up to 12 bounded translations along one segment. Omit gripper and rotation commands to preserve them. Recheck the measured endpoint, contacts, progress, budgets and available inverse kinematics on each increment. Stop within 5 mm. Each accepted increment is logged and charged separately.
+- `act(frame, arms)` accepts one direct action under the bounded contract below. `finish(reason)` stops the session. Add `--rgb-direct` to remove reach from the tool list for the direct condition.
+
+### Wrist-relative arm inspection
+
+Use `pai mcp --env libero --task libero_goal/8 --init-state-index 24 --rgb-control --wrist-view` in the simulator environment. This mode is for offline MCP testing only. It excludes fixtures, virtual slides and the frozen pilot. Normal direct actions remain available.
+
+After observing all current images, the model may call `act(frame=frame, arms={"robot0":{"wrist_mm":[20,0]}})`. Select exactly one arm. The two numbers specify right and up along that wrist image in millimetres, with vector length 1–20 mm. The harness projects the requested displacement into world axes using the current wrist calibration. It charges one bounded direct action, preserving rotation and grip commands and requesting zero translation for other arms. The resulting pose can differ from the requested one. Recheck all images and contacts. Do not combine the adjustment with a grip command or infer that all objects are visible. An arm adjustment can carry the payload into an obstacle. It has the same safeguards and limitations as direct act.
+
+### Virtual camera slide
+
+For offline testing only, start a local simulator MCP session in the appropriate WSL conda environment.
+
+```bash
+python -m cli.main mcp --env libero --task libero_goal/8 --init-state-index 24 --rgb-control --camera-slide
+```
+
+Call `observe()` first. For example, with frame 1, call `observe(frame=1, camera="agentview", right_mm=-80, up_mm=0)`. The optional parameters are exclusive to this experiment. Choose agentview or birdview. Offsets are signed integers along image right and image up from the unshifted optical center. The Euclidean distance must be 10–120 mm. The virtual camera translates without rotating or changing intrinsics. Four shifted exposures are allowed per session.
+
+Use the returned frame for all subsequent measurements and actions. Every new exposure invalidates prior frame IDs even when the native step stays unchanged. The shifted RGB and pose are paired for measurement. The backend restores the camera immediately, including on render errors. A normal observation or action returns home views. Each shifted capture emits a camera_slide event. The experiment forbids reviewed workspaces and the frozen model driver rejects this configuration. The virtual camera has no physical body or collision model. No permission to move a physical sensor follows from this API.
+
+**Driver.** Use `--policy rgb_direct` or `--policy rgb_reach` with an explicit instruction. The simulation requires no advance free-space certificate. Compare active contact parts independently of how many collision points each pad reports. Reject changed intrinsics or camera translation drift above 3 mm since capture. This cannot detect a constant calibration bias.
+
+**Simulation travel.** The model selects a free-space endpoint using current RGB and robot feedback. Recheck IK when supported, calibration, budget, progress and contacts. Changes in active contact sensors stop a reach. Contact may occur before detection. Keep hardware excluded. Neither camera coverage nor estimated spare height is a numerical release requirement.
+
+**Optional offline fixture.** A reviewed fixture restricts travel only when explicitly supplied. The optional `--reviewed-workspace` accepts an offline JSON fixture with arm, camera, raw RGB SHA-256, low and high bounds in metres and a positive inward margin. See [the simulator fixtures](../tests/sim/test_rgb_control.py). The independent reviewer must account for the tool, nearby arms, tracking and stopping error. The image digest binds a review to a reset, it cannot infer free space. Contact, direct control or one executed reach invalidates that review. Do not use a fixture for generalization scores, loaded motion or hardware.
+
+The following sections describe the existing protocol, preserved for replay. Only bounded actions advance the robot.
 
 Status: **v1.5 — frozen 2026-12-06** (v1 frozen at Phase 0; v1.1 depth + briefing per D-019/D-020; v1.2 `read_depth.rel` + strict dispatch per D-021; v1.3 bootstrap grounding + `read_reference` per D-024/D-025; v1.4 adds the `read_depth` self-observation flag per D-026, scene settling per D-027, and the frame-orientation flip per D-028; v1.5 adds `proprio.tilt_deg` per D-029, the optional per-arm `orientation_lock` per D-030, the D-031 servo measurement-frame fix, and the D-034 budget amendment; the reference schema gains the `text_steps+trajectory` modality per D-025's Phase-2 continuation). Any change to the fields below requires a protocol-version bump and a new handshake.
 
 ## Purpose
+
+Optional capability discovered through MCP tool listing under D-125. `check_reachability(arm, target_xyz)` accepts an arm ID and absolute world meters after observation. It holds current orientation fixed and returns a local IK estimate with residuals. A confirmed endpoint requires at most 5 mm position error and 0.035 radians rotation error. A null result is inconclusive. The first unconfirmed sample is reported separately. Up to 24 queries per episode consume no action or physics steps. Existing handshake and bounded action fields are unchanged.
 
 Defines how a model's action proposals become robot motion, safely and portably. The same contract must hold for LIBERO (single arm), RoboDojo (dual arm), custom MuJoCo (any configured arm), and eventually a real robot.
 
@@ -150,7 +188,7 @@ When a horizontal fit fails, an optional `tilted_ring` describes a sloping ridge
 ### Driver bootstrap (driver-level, not wire protocol)
 
 - The driver pre-fetches the initial observation and delivers it (images + meta) in the first user message — the model never starts blind (D-024).
-- When `read_reference` is registered, the driver fetches it during bootstrap and injects it as a user message after the initial observation, before the first act (D-025, mirroring GPT-GEAR's Algorithm 1: `Observe(); Reference(); while budget: Act`).
+- When `read_reference` is registered, the driver fetches it during bootstrap and injects it as a user message after the initial observation, before the first act (D-025).
 
 ## Frozen v1.2 addition (D-021): EE-relative depth output + strict dispatch
 
@@ -171,7 +209,7 @@ Every completed `read_depth` response gains:
 
 - The anchor is the end-effector position **captured in the same saved observation** the depth answers from (frozen-frame semantics — same snapshot as the depth buffer and `camera_pose`); answers never advance physics.
 - `center_3d_rel_ee` / `closest_3d_rel_ee` are **directly usable as `act` `delta_pos`** while the arm has not moved since the snapshot. Staleness is detectable: after acting, compare the act feedback `ee_pos` against `ee_at_snapshot` — if they differ, re-observe first.
-- Rationale (GPT-GEAR ablation, arXiv 2610.28259 Table 1): a back-projection tool returning only world coordinates was their weakest depth configuration (60% SR, +25% tokens vs dense maps) — the model had to relate world points to the robot itself. With a bounded-delta EE servo the actionable number is `target − ee`; the harness now does that subtraction.
+- Relative coordinates express the measured displacement from end effector to target in the world frame.
 - Uniform payload: both backends return `closest_3d` (mock gained it in v1.2).
 - Briefings declare a `depth_check` action principle: models declare their target-position estimate relative to the gripper before acting; `read_depth` provides measured truth to score those declarations.
 
@@ -250,6 +288,8 @@ Every completed `read_depth` response gains:
 
 `result.json` contains: `identity`, `success`, `reason`, `stop_reason`, `client_reason`, `budgets`, `counts` (observe / act_accepted / act_rejected / status / finish), `telemetry` (`acts`, `mean_sim_ms`, `total_sim_ms`), `artifacts`, `started_at`, `ended_at`.
 Additive observation/act fields (D-056/D-057): `observation_profile.depth_image` (optional bool; when enabled, `observe`/`act` attach `*_depth` RGB images) and `act.sim_ms`.
+
+The optional diagnostic `proprio.contact_parts_during_action` lists robot parts that registered contact at a sensor sample within the last accepted action. An empty list means no sampled contact. Absence means unavailable. It carries no contacted body names and never replaces the endpoint reading `proprio.touching`. A transient finger event can support sliding contact. It cannot establish a sustained press, grasp or release. See D-120.
 
 ### Output directory contract (v1)
 

@@ -18,6 +18,39 @@ def ctx():
     return SimpleNamespace(log=events.append, events=events, direct_control=True, grounding=ground)
 
 
+@pytest.mark.parametrize("case", ["valid", "held", "stale", "contact", "loaded", "motion",
+                                  "unknown", "stall", "rotation", "closed", "post_contact", "no_step"])
+def test_empty_hand_stationary_open(ctx, case):
+    guard = Monitor(blocked="repeated motion stall" if case == "stall" else "slipped")
+    ground = ctx.grounding
+    ground.step = 7
+    ground.contacts = [] if case != "unknown" else None
+    ground.grip["a"] = .98
+    ctx.holding_likely = case == "held"
+    ctx.adaptive = SimpleNamespace(agent_led=True, generation=ground.generation, cancelled=False)
+    ctx.last_act_observation = {"step": 7, "proprio": {"touching": [{}] if case == "contact" else []}}
+    guard.mark(ctx, "a", "grip", "contradicted", reason="slipped")
+    if case == "stale":
+        ground.generation += 1
+    if case == "loaded":
+        guard.loads["a"] = object()
+    cmd = {"gripper": 0}
+    if case == "motion":
+        cmd["delta_pos"] = [0, 0, .01]
+    if case == "rotation":
+        cmd["delta_quat"] = [1, 0, 0, 0]
+    blocked = guard.before(ctx, None, {"a": cmd})
+    if case not in {"valid", "closed", "post_contact", "no_step"}:
+        assert blocked == guard.blocked and blocked
+        return
+    assert blocked is None and guard.blocked
+    ground.step += int(case != "no_step")
+    ground.contacts = ["finger"] if case == "post_contact" else []
+    ground.grip["a"] = .9 if case == "closed" else .02
+    guard.confirm_empty_reset(ctx, 7)
+    assert (guard.blocked is None) == (case == "valid")
+
+
 @pytest.fixture
 def region():
     return Region("birdview", (20, 40, 40, 40), 43)

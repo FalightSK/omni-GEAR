@@ -1,0 +1,242 @@
+[
+  {
+    "recording": "outputs/gate115/drawer-24/leg_01",
+    "scope": "actions",
+    "identity": {
+      "benchmark": "libero",
+      "task": "libero_90/0",
+      "task_name": "KITCHEN_SCENE10_close_the_top_drawer_of_the_cabinet",
+      "episode": "libero_90/0@seed0/init24",
+      "seed": 0,
+      "init_state_index": 24
+    },
+    "recorded_success": true,
+    "legacy_measured_gripper": false,
+    "recorded_actions": 9,
+    "max_error": {
+      "position_m": 0.0,
+      "rotation_deg": 2.4148365394514667e-06,
+      "gripper_ratio": 0.0
+    },
+    "first_difference": null,
+    "contact_checks": 14,
+    "contact_differences": 0,
+    "initial_cameras": {
+      "agentview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      },
+      "robot0_eye_in_hand": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      },
+      "birdview": {
+        "saved": true,
+        "available": true,
+        "encoded_match": true,
+        "pixel_mae": 0.0
+      }
+    },
+    "replayed_success": true,
+    "replayed_actions": 9,
+    "matched": true,
+    "config_match": true,
+    "retention": {
+      "passed": true,
+      "status": "measured",
+      "samples": [
+        {
+          "phase": "terminal",
+          "actor": "policy",
+          "seconds": 0.0,
+          "goal": true,
+          "contact": true,
+          "retreat_m": 0.0,
+          "travel_m": 0.1519896371585083
+        },
+        {
+          "phase": "withdraw",
+          "actor": "evaluator",
+          "seconds": 0.5,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.0335020170746452,
+          "travel_m": 0.1519889156183327
+        },
+        {
+          "phase": "withdraw",
+          "actor": "evaluator",
+          "seconds": 0.95,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06671225376177567,
+          "travel_m": 0.15198891541973258
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.45,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06686978759474468,
+          "travel_m": 0.15198891541960843
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.7,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.0666999042236682,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.75,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06668282328030081,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.8,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06667195226554941,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.85,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06666525672694303,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.9,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06666123059427824,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 1.95,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.0666588337197331,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.0,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06665742232517095,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.05,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06665659049263696,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.1,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.0666560762935444,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.15,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06665570496289128,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.2,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06665539325096338,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.25,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06665509738482653,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.3,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06665479543638914,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.35,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.0666544783491814,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.4,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06665414434724037,
+          "travel_m": 0.1519889154196084
+        },
+        {
+          "phase": "hold",
+          "actor": "evaluator",
+          "seconds": 2.45,
+          "goal": true,
+          "contact": false,
+          "retreat_m": 0.06665377556299883,
+          "travel_m": 0.1519889154196084
+        }
+      ],
+      "checks": {
+        "policy_travel": true,
+        "goal_persisted": true,
+        "clear": true,
+        "stable": true
+      },
+      "hold_seconds": 1.0
+    }
+  }
+]

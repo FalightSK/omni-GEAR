@@ -1,0 +1,9 @@
+env: t701
+task: t701_button_sequence
+description: "Press the {first} button, hold briefly and lift clear. Then press the {second} button, hold briefly and lift clear. Use one hand at a time. Do not touch them out of order."
+buttons:
+  # World X, Y and resting top Z, in metres. Roles vary independently of the hand.
+  layouts:
+    - {red: [0.247, -0.216, 0.048], blue: [0.256, 0.223, 0.055], first: red}
+    - {blue: [0.240, -0.229, 0.062], red: [0.261, 0.214, 0.044], first: red}
+    - {blue: [0.253, -0.214, 0.045], red: [0.241, 0.230, 0.058], first: blue}

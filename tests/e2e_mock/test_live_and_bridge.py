@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import sys
 import urllib.request
 
 import pytest
 
+from driver import llm_agent
 from environments.registry import load_episode
 from environments.remote_backend import RemoteBackend, SimBridgeServer
 from recording.artifacts import RecordingSink
@@ -149,8 +151,17 @@ def test_openai_payload_and_key_fallback(monkeypatch):
     assert "max_completion_tokens" in p_reason and "temperature" not in p_reason
 
 
-def test_sim_bridge_and_remote_backend_episode(tmp_path):
+def test_sim_bridge_and_remote_backend_episode(tmp_path, monkeypatch):
     bundle = load_episode("mock", "mock_pick_place", seed=0, depth_images=True)
+    received = []
+
+    def bounded(targets, remaining, deadline):
+        import time
+
+        received.append((remaining, deadline - time.monotonic()))
+        return bundle.backend.execute(targets)
+
+    monkeypatch.setattr(bundle.backend, "execute_bounded", bounded, raising=False)
     bridge = SimBridgeServer(
         bundle.backend,
         briefing=bundle.briefing,
@@ -182,6 +193,7 @@ def test_sim_bridge_and_remote_backend_episode(tmp_path):
         fb = s.act({"arms": {"robot0": {"delta_pos": [0.02, 0.0, 0.0]}}})
         assert fb["outcome"] == "completed"
         assert fb["sim_ms"] >= 0.0
+        assert received[0][0] == 100 and 0 < received[0][1] <= 60
 
         st = s.status()
         assert st["active"] is True
@@ -194,3 +206,42 @@ def test_sim_bridge_and_remote_backend_episode(tmp_path):
     finally:
         bridge.stop()
         bundle.backend.close()
+
+
+@pytest.mark.asyncio
+async def test_live_progress_during_model_wait(tmp_path, unused_tcp_port, monkeypatch):
+    out = tmp_path / "streaming"
+    url = f"http://127.0.0.1:{unused_tcp_port}"
+    args = [sys.executable, "-m", "cli.main", "mcp", "--transport", "stdio", "--env", "mock",
+            "--task", "mock_pick_place", "--live", "--live-port", str(unused_tcp_port),
+            "--out-dir", str(out)]
+    cursor = 0
+
+    async def chat(*args, **kwargs):
+        nonlocal cursor
+        assert not (out / "result.json").exists()
+        with urllib.request.urlopen(f"{url}/health?after={cursor}", timeout=5) as response:
+            state = json.load(response)
+        assert state["run_name"] == out.name and state["frame_seq"] > 0
+        events = state["progress"]
+        assert events[0]["seq"] == cursor + 1
+        assert events[-1]["type"] == "request_budget"
+        if not cursor:
+            name, command = "act", {"arms": {"robot0": {"delta_pos": [0.01, 0, 0]}}}
+        else:
+            assert events[-1]["tokens"] == 123
+            assert any(e["type"] == "act_result" for e in events)
+            with urllib.request.urlopen(f"{url}/snapshot/third_person", timeout=5) as response:
+                assert response.read().startswith(b"\xff\xd8")
+            name, command = "finish", {}
+        cursor = events[-1]["seq"]
+        call = {"id": name, "function": {"name": name, "arguments": json.dumps(command)}}
+        return {"usage": {"total_tokens": 123}, "choices": [{"message": {"tool_calls": [call]}}]}
+
+    monkeypatch.setattr(llm_agent, "_chat", chat)
+    await llm_agent.run_llm_episode(args, "", "gpt-6-luna", "unused", "move", policy="minimal",
+                                    max_turns=2, episode_tokens=250000,
+                                    transcript_path=str(out / "transcript.json"))
+    rows = [json.loads(line) for line in (out / "progress.jsonl").read_bytes().splitlines()]
+    assert rows[-1]["type"] == "complete" and rows[-1]["tokens"] == 246
+    assert "unused" not in str(rows) and "base64" not in str(rows)

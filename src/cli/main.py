@@ -21,7 +21,7 @@ from typing import Any
 
 from cli.envfile import load_env_file
 from cli.streak import checkpoint, gate_signature, resume_capped, verified_luna
-from driver.evaluation import selection_audit
+from driver.evaluation import reviewed_pair, selection_audit
 from environments.registry import load_episode
 from recording.artifacts import RESULT_SCHEMA_VERSION, RecordingSink, write_json_atomic
 from recording.events import EventEmitter
@@ -47,12 +47,18 @@ def _build_session(
     reference: str | None = None,
     depth_images: bool | None = None,
     remote_url: str | None = None,
-    live: bool = False,
-    live_port: int = 8780,
+    viewer=None,
     idle_timeout_s: float | None = None,
     max_wall_seconds: int | None = None,
+    limit_aware: bool = False,
+    closed_loop: bool = False,
+    rgb_control: bool = False,
 ):
+    if rgb_control and (reference or remote_url or depth_images):
+        raise ValueError("RGB control requires a local simulator without references or depth")
     if remote_url:
+        if limit_aware or closed_loop:
+            raise ValueError("Select joint tracking at the simulator, not on a remote connection")
         from environments.remote_backend import RemoteBackend
 
         backend = RemoteBackend(remote_url)
@@ -64,7 +70,10 @@ def _build_session(
         if not env or not task:
             raise ValueError("--env and --task are required unless --remote-url is set")
         bundle = load_episode(
-            env, task, seed=seed, init_state_index=init_state_index, depth_images=depth_images
+            env, task, seed=seed, init_state_index=init_state_index, depth_images=depth_images,
+            **({"rgb_only": True} if rgb_control else {}),
+            **({"limit_aware": True} if limit_aware else {}),
+            **({"closed_loop": True} if closed_loop else {}),
         )
         backend = bundle.backend
         raw_budgets = bundle.budgets
@@ -98,14 +107,8 @@ def _build_session(
                 "packages": versions,
             })
 
-    viewer = None
-    if live:
-        from recording.live_viewer import LiveViewerServer
-
-        viewer = LiveViewerServer(port=live_port)
-        viewer.start()
+    if viewer is not None:
         emitter.subscribe(viewer.on_event)
-        print(f"Live viewer: {viewer.url}", file=sys.stderr, flush=True)
 
     session = Session(
         backend=backend,
@@ -113,7 +116,8 @@ def _build_session(
         emitter=emitter,
         sink=sink,
         renderer=frames_to_png,
-        briefing=briefing,
+        briefing=None if rgb_control else briefing,
+        rgb_control=rgb_control,
         reference=ref_package,
         on_frames=viewer.on_frames if viewer is not None else None,
         on_live_rgb=viewer.on_rgb_frames if viewer is not None else None,
@@ -152,6 +156,9 @@ def _drive_leg(args: argparse.Namespace, out_dir: Path) -> dict:
         print("error: no model; pass --model or set PAI_LLM_MODEL", file=sys.stderr)
         return {"success": False, "reason": "no_model"}
 
+    from driver.rgb_agent import POLICIES
+
+    rgb = args.policy in POLICIES
     server_args = [
         sys.executable,
         "-m",
@@ -170,10 +177,23 @@ def _drive_leg(args: argparse.Namespace, out_dir: Path) -> dict:
         server_args += ["--remote-url", args.remote_url]
     else:
         server_args += ["--env", args.env, "--task", args.task]
-    if args.max_model_actions is not None:
+    if rgb:
+        if args.reference or args.remote_url or getattr(args, "depth_images", False):
+            raise ValueError("RGB policies require local RGB without references")
+        server_args += ["--rgb-control", "--max-model-actions", str(min(args.max_model_actions or 40, 40)),
+                        "--max-wall-seconds", str(min(args.max_wall_seconds or 180, 180))]
+        if args.policy == "rgb_direct":
+            server_args.append("--rgb-direct")
+    if not rgb and args.max_model_actions is not None:
         server_args += ["--max-model-actions", str(args.max_model_actions)]
-    if args.max_wall_seconds is not None:
+    if not rgb and args.max_wall_seconds is not None:
         server_args += ["--max-wall-seconds", str(args.max_wall_seconds)]
+    if getattr(args, "limit_aware", False):
+        if args.env != "t701" or args.remote_url:
+            raise ValueError("--limit-aware requires a local T701 simulator")
+        server_args.append("--limit-aware")
+        if args.policy == "gear" or rgb:
+            server_args.append("--closed-loop")
     if args.reference:
         server_args += ["--reference", args.reference]
     if getattr(args, "depth_images", False):
@@ -182,15 +202,17 @@ def _drive_leg(args: argparse.Namespace, out_dir: Path) -> dict:
         server_args += ["--live", "--live-port", str(getattr(args, "live_port", 8780))]
 
     from driver.llm_agent import run_llm_episode
+    from driver.rgb_agent import run_rgb_episode
 
     try:
         summary = asyncio.run(
-            run_llm_episode(
+            (run_rgb_episode if rgb else run_llm_episode)(
                 server_args,
                 base_url=base_url,
                 model=model,
                 api_key=api_key,
                 task_instruction=args.instruction or None,
+                previous_request=getattr(args, "previous_request", None),
                 policy=args.policy,
                 episode_tokens=getattr(args, "episode_tokens", None),
                 transcript_path=str(out_dir / "transcript.json"),
@@ -335,6 +357,10 @@ def cmd_bench(args: argparse.Namespace) -> int:
     primary_limit = args.max_episodes - 1 if args.max_episodes else len(task_list) * args.legs
     episode_tokens = (getattr(args, "episode_tokens", None)
                       or int(os.environ.get("PAI_LLM_EPISODE_TOKENS", "500000")))
+    from driver.agent import ATOMIC_POLICIES, ATOMIC_TOKEN_LIMIT
+
+    if args.policy in (*ATOMIC_POLICIES, "rgb_direct", "rgb_reach"):
+        episode_tokens = min(episode_tokens, ATOMIC_TOKEN_LIMIT)
     invalid_record = False
     success = True
     leg_idx = 0
@@ -408,7 +434,9 @@ def cmd_bench(args: argparse.Namespace) -> int:
                     "phase_tokens": metrics.get("phase_tokens"),
                 }
             )
-            if sequential and args.model and not args.verify_sol:
+            if args.policy in ("rgb_direct", "rgb_reach") and not metrics.get("usage_complete"):
+                invalid_record = True
+            elif sequential and args.model and not args.verify_sol:
                 leg = legs[-1]
                 count = leg["total_tokens"]
                 invalid_record = (
@@ -444,6 +472,10 @@ def cmd_bench(args: argparse.Namespace) -> int:
             "max_wall_seconds": args.max_wall_seconds,
             "episode_tokens": episode_tokens,
             "depth_images": args.depth_images,
+            "limit_aware": getattr(args, "limit_aware", False),
+            "closed_loop": (getattr(args, "limit_aware", False)
+                            and args.policy in ("gear", "rgb_direct", "rgb_reach")),
+            "instruction": args.instruction or None,
             "seed": args.seed,
             "init_state_index": args.init_state_index,
         },
@@ -556,6 +588,39 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 def cmd_mcp(args: argparse.Namespace) -> int:
     out_dir = Path(args.out_dir) if args.out_dir else None
+    viewer = None
+    if getattr(args, "live", False):
+        from recording.live_viewer import LiveViewerServer
+
+        viewer = LiveViewerServer(port=args.live_port, run_dir=out_dir)
+        viewer.start()
+        print(f"Live viewer: {viewer.url} (loading scene)", file=sys.stderr, flush=True)
+    try:
+        return _serve_session(args, out_dir, viewer)
+    finally:
+        if viewer is not None:
+            viewer.stop()
+
+
+def _serve_session(args, out_dir, viewer):
+    workspace = None
+    direct_only = getattr(args, "rgb_direct", False)
+    camera_slide = getattr(args, "camera_slide", False)
+    wrist_view = getattr(args, "wrist_view", False)
+    if wrist_view and (not args.rgb_control or args.reviewed_workspace or camera_slide
+                       or args.env not in ("libero", "t701")):
+        raise ValueError("--wrist-view requires local RGB control without camera slides or fixtures")
+    if camera_slide and (not args.rgb_control or args.reviewed_workspace
+                         or args.env not in ("libero", "t701")):
+        raise ValueError("--camera-slide requires local LIBERO or T701 RGB control without a fixture")
+    if direct_only and (not args.rgb_control or args.reviewed_workspace):
+        raise ValueError("--rgb-direct requires --rgb-control without a reviewed workspace")
+    if getattr(args, "reviewed_workspace", None):
+        if not args.rgb_control:
+            raise ValueError("--reviewed-workspace requires --rgb-control")
+        from session.rgb import ReviewedWorkspace
+
+        workspace = ReviewedWorkspace(json.loads(args.reviewed_workspace.read_text(encoding="utf-8")))
     session, sink, viewer = _build_session(
         args.env,
         args.task,
@@ -567,19 +632,27 @@ def cmd_mcp(args: argparse.Namespace) -> int:
         max_wall_seconds=args.max_wall_seconds,
         depth_images=True if getattr(args, "depth_images", False) else None,
         remote_url=getattr(args, "remote_url", None),
-        live=bool(getattr(args, "live", False)),
-        live_port=int(getattr(args, "live_port", 8780)),
+        limit_aware=getattr(args, "limit_aware", False),
+        closed_loop=getattr(args, "closed_loop", False),
+        rgb_control=getattr(args, "rgb_control", False),
+        viewer=viewer,
     )
     from server.mcp_server import build_mcp, serve
 
-    mcp = build_mcp(session)
+    if workspace is None and not direct_only and not camera_slide and not wrist_view:
+        mcp = build_mcp(session)
+    else:
+        from server.rgb_mcp import build_rgb_mcp
+
+        if out_dir is not None and workspace is not None:
+            write_json_atomic(out_dir / "reviewed_workspace.json", workspace.profile)
+        mcp = build_rgb_mcp(session, workspace, direct_only=direct_only,
+                            camera_slide=camera_slide, wrist_view=wrist_view)
     try:
         serve(mcp, transport=args.transport, host=args.host, port=args.port, log_level=args.log_level)
     finally:
         if session.active:
             session.finish("mcp_server_exit")
-        if viewer is not None:
-            viewer.stop()
         if sink is not None:
             sink.close()
     return 0
@@ -623,7 +696,9 @@ def cmd_replay(args: argparse.Namespace) -> int:
     reports = []
     for path in args.recordings:
         try:
-            report = replay_recording(path, legacy_measured_gripper=args.legacy_measured_gripper)
+            report = replay_recording(path, legacy_measured_gripper=args.legacy_measured_gripper,
+                                      probe_release=args.probe_release, probe_placement=args.probe_placement,
+                                      probe_retention=args.probe_retention, probe_pads=args.probe_pads)
         except (KeyError, ValueError, OSError, RuntimeError) as exc:
             report = {"matched": False, "error": str(exc)}
         reports.append({"recording": str(path), **report})
@@ -657,10 +732,13 @@ def cmd_summarize(args: argparse.Namespace) -> int:
             review = reviews[f"{out_dir.parent.name}/{out_dir.name}"]
         handshake = out_dir / "handshake.json"
         meta = json.loads(handshake.read_text(encoding="utf-8")) if handshake.exists() else {}
+        regions = review and "initial_cameras" in review
         audit = selection_audit(
             json.loads(transcript.read_text(encoding="utf-8")), result.get("success"),
-            meta.get("observation_profile", {}).get("cameras", []), review,
+            meta.get("observation_profile", {}).get("cameras", []), None if regions else review,
         )
+        if regions:
+            audit["selection_review"] = reviewed_pair(out_dir, audit["initial_pair"], review)
     obs_dir = out_dir / "observations"
     n_obs = len(list(obs_dir.iterdir())) if obs_dir.is_dir() else 0
 
@@ -708,6 +786,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="pai", description="Physical AI Harness")
     sub = parser.add_subparsers(dest="command", required=True)
 
+    playground = sub.add_parser("serve", help="local simulation playground")
+    playground.add_argument("--port", type=int, default=8780)
+    from cli.playground import serve
+
+    playground.set_defaults(func=serve)
+
     p_run = sub.add_parser("run", help="run one episode end-to-end via MCP (scripted client)")
     p_run.add_argument("--env", default=None, help="environment name, e.g. mock")
     p_run.add_argument("--task", default=None, help="task name, e.g. mock_pick_place")
@@ -730,7 +814,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_drive.add_argument("--init-state-index", type=int, default=0)
     p_drive.add_argument("--max-model-actions", type=int, default=None)
     p_drive.add_argument("--base-url", default=None, help="default: PAI_LLM_BASE_URL or https://api.openai.com/v1")
-    p_drive.add_argument("--model", default=None, help="default: PAI_LLM_MODEL")
+    p_drive.add_argument("--model", default=None, help="sol-luna for adaptive or model_planned")
     p_drive.add_argument(
         "--api-key-env",
         default="PAI_LLM_API_KEY",
@@ -739,6 +823,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_drive.add_argument(
         "--instruction", default=None, help="override the task instruction sent to the model"
     )
+    p_drive.add_argument("--previous-request", help="Prior user request in the same running scene")
     p_drive.add_argument(
         "--reference",
         default=None,
@@ -776,7 +861,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench.add_argument("--init-state-index", type=int, default=0)
     p_bench.add_argument("--max-model-actions", type=int, default=None)
     p_bench.add_argument("--base-url", default=None, help="default: PAI_LLM_BASE_URL or https://api.openai.com/v1")
-    p_bench.add_argument("--model", default=None, help="default: PAI_LLM_MODEL")
+    p_bench.add_argument("--model", default=None, help="sol-luna for adaptive or model_planned")
     p_bench.add_argument(
         "--api-key-env",
         default="PAI_LLM_API_KEY",
@@ -809,6 +894,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="reference package name (configs/references/<name>.json) or path; enables read_reference",
     )
     p_mcp.add_argument("--depth-images", action="store_true", help="attach colorized depth maps to observe")
+    p_mcp.add_argument("--rgb-control", action="store_true", help="experimental v2 RGB-only MCP")
+    p_mcp.add_argument("--camera-slide", action="store_true", help="offline camera slide via observe")
+    p_mcp.add_argument("--wrist-view", action="store_true", help="offline arm motion in wrist image axes")
+    p_mcp.add_argument("--rgb-direct", action="store_true", help="direct control without reach")
+    p_mcp.add_argument("--reviewed-workspace", type=Path,
+                       help="offline only: reviewed static clearance for one empty reach")
     p_mcp.add_argument("--live", action="store_true", help="start localhost MJPEG + SSE live viewer")
     p_mcp.add_argument("--live-port", type=int, default=8780)
     p_mcp.add_argument("--transport", choices=["stdio", "streamable-http"], default="stdio")
@@ -816,9 +907,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_mcp.add_argument("--port", type=int, default=8765)
     p_mcp.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR"], default="WARNING")
     for command in (p_drive, p_bench):
-        command.add_argument("--policy", choices=("assisted", "minimal", "adaptive"), default="assisted")
+        command.add_argument("--policy",
+                             choices=("assisted", "minimal", "adaptive", "model_planned", "agent",
+                                      "principles", "raw", "gear", "rgb_direct", "rgb_reach"),
+                             default="assisted")
     for command in (p_drive, p_bench, p_mcp):
+        command.add_argument("--limit-aware", action="store_true",
+                             help="Use experimental joint-limit-aware tracking on local T701")
         command.add_argument("--max-wall-seconds", type=_positive_seconds, default=None)
+    p_mcp.add_argument("--closed-loop", action="store_true",
+                       help="Enable bounded free-space corrections with --limit-aware")
     p_mcp.set_defaults(func=cmd_mcp)
 
     p_sim = sub.add_parser("sim-serve", help="serve an EpisodeBackend over localhost HTTP")
@@ -837,6 +935,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_replay.add_argument(
         "--legacy-measured-gripper", action="store_true",
         help="diagnostic only: substitute measured opening for omitted gripper commands",
+    )
+    probes = p_replay.add_mutually_exclusive_group()
+    probes.add_argument("--probe-pads", help="audit T701 matching, exchange or cube:pad by initial side")
+    probes.add_argument(
+        "--probe-release", action="store_true",
+        help="after matched LIBERO success, test withdrawal offline without changing the recorded score",
+    )
+    probes.add_argument(
+        "--probe-placement", action="store_true",
+        help="audit release, withdrawal and load-bearing stability on a matched disposable replay",
+    )
+    probes.add_argument(
+        "--probe-retention", action="store_true",
+        help="audit a sliding fixture after evaluator withdrawal and one second without contact",
     )
     p_replay.set_defaults(func=cmd_replay)
 

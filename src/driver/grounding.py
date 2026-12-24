@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from control.pose import quat_to_rotmat
+from control.pose import is_unit_quat, quat_to_rotmat
 
 
 def xyz(value):
@@ -209,10 +209,31 @@ def surface(payload):
     }
 
 
+@dataclass(frozen=True)
+class Pinch:
+    """Observed contact locations in one hand's frame, without object labels."""
+
+    arm: str
+    step: int
+    position: tuple
+    closure: float
+    points: tuple
+
+    def consistent(self, other):
+        if (not other or self.arm != other.arm or self.step >= other.step
+                or abs(self.closure - other.closure) > .025):
+            return False
+        # Check both directions so new contacts and lost patches both interrupt.
+        return all(any(part == label and math.dist(p, q) <= .004 for label, q in target)
+                   for source, target in ((self.points, other.points), (other.points, self.points))
+                   for part, p in source)
+
+
 @dataclass
 class Grounding:
     limits: dict = field(default_factory=dict)
     positions: dict = field(default_factory=dict)
+    orientations: dict = field(default_factory=dict)
     heights: dict = field(default_factory=dict)
     grip: dict = field(default_factory=dict)
     tracks: dict = field(default_factory=dict)
@@ -221,6 +242,37 @@ class Grounding:
     step: int | None = None
     generation: int = 0
     cache_limit: int = 8
+    contacts: list | None = None
+    openings: dict = field(default_factory=dict)
+    pinch: Pinch | None = None
+    moving_pinch: bool = False
+
+    def _pinch(self, touching):
+        # Unscoped finger labels cannot be attributed across multiple hands.
+        if (len(self.grip) != 1 or len(self.limits) > 1 or not isinstance(touching, list)
+                or type(self.step) is not int):
+            return None
+        arm, closure = next(iter(self.grip.items()))
+        pose, q = self.positions.get(arm), self.orientations.get(arm)
+        fingers = {"left_finger", "right_finger"}
+        if (not pose or not isinstance(q, (list, tuple)) or not all(type(v) in (int, float) for v in q)
+                or not is_unit_quat(q) or type(closure) not in (float, int) or not .15 < closure < .94
+                or not isinstance(self.contacts, list) or not all(isinstance(p, str) for p in self.contacts)
+                or set(self.contacts) != fingers):
+            return None
+        rotation = quat_to_rotmat(q)
+        points = []
+        for item in touching:
+            if (not isinstance(item, dict) or not isinstance(item.get("part"), str)
+                    or item["part"] not in fingers):
+                return None
+            point = xyz(item.get("point"))
+            if not point:
+                return None
+            points.append((item["part"], tuple(rotation.T @ np.subtract(point, pose))))
+        if {label for label, _ in points} == fingers:
+            return Pinch(arm, self.step, tuple(pose), closure, tuple(points))
+        return None
 
     def snapshot(self, obs, images, *, moved=False):
         if moved or obs.get("step") != self.step:
@@ -229,7 +281,12 @@ class Grounding:
         self.step = obs.get("step")
         self.images = images or {}
         arms = obs.get("proprio", {}).get("arms", {})
+        self.contacts = obs.get("proprio", {}).get("contact_parts_during_action")
+        self.openings = {arm: a["jaw_travel_m"] for arm, a in arms.items()
+                         if type(a.get("jaw_travel_m")) in (float, int)
+                         and math.isfinite(a["jaw_travel_m"]) and a["jaw_travel_m"] >= 0}
         self.grip = {key: value.get("gripper_ratio") for key, value in arms.items()}
+        self.orientations = {key: value.get("ee_quat_wxyz") for key, value in arms.items()}
         self.positions = {
             arm: pos
             for arm, data in arms.items()
@@ -237,6 +294,10 @@ class Grounding:
         }
         # Use only the current arm feedback. A missing calibration is unknown,
         # including after transitions between workspaces with different origins.
+        prior = self.pinch
+        self.pinch = self._pinch(obs.get("proprio", {}).get("touching"))
+        self.moving_pinch = bool(moved and prior and prior.consistent(self.pinch)
+                                 and math.dist(prior.position, self.pinch.position) >= .005)
         self.heights = {}
         for arm, pos in self.positions.items():
             height = arms[arm].get("ee_z_above_floor_m")

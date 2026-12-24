@@ -1,10 +1,10 @@
 import hashlib
 import json
-from pathlib import Path
 
 import pytest
 
 from driver.receipts import commands, digest, receipt
+from recorded_data import campaigns
 
 pytestmark = pytest.mark.unit
 
@@ -46,7 +46,7 @@ def test_count_no_motion_and_reject_missing_tokens(tmp_path):
 
 
 def test_recorded_replies_balance_paid_usage():
-    root = Path(__file__).resolve().parents[2] / "docs/evidence"
+    root = campaigns()
     for file in root.glob("*/*/choices.json"):
         choices = json.loads(file.read_bytes())
         report = json.loads(file.with_name("bench_summary.json").read_bytes())
@@ -67,6 +67,7 @@ def test_audit_keeps_post_episode_truth_out_of_choices(tmp_path):
     transcript = [{"type": "act_result", "phase": "close", "outcome": "rejected"},
                   {"type": "act_result", "phase": "motion", "outcome": "completed"},
                   {"type": "safety_stop", "reason": "visible change"},
+                  {"type": "stroke_feedback", "phase": "operating", "touches": 2},
                   {"type": "adaptive_event", "effects": {"arm": "uncertain"}}]
     for name, data in {"handshake": {"identity": {}, "budgets": {}}, "runtime": {},
                        "transcript": transcript, "driver_metrics": {"rejected_actions": 1},
@@ -74,7 +75,18 @@ def test_audit_keeps_post_episode_truth_out_of_choices(tmp_path):
         (tmp_path / f"{name}.json").write_text(json.dumps(data))
     trial = audit_trial(tmp_path)
     assert trial["commands"] == [actions] and trial["accepted_phases"] == ["motion"]
-    assert trial["steps"] == [2] and trial["events"] == [transcript[2]]
+    assert trial["steps"] == [2] and trial["events"] == transcript[2:4]
     assert trial["last_effects"] == {"arm": "uncertain"}
     assert trial.pop("evaluator") == {"success": False, "scene": {"truth": 42}}
     assert "truth" not in json.dumps(trial)
+
+
+def test_offline_tool_ids_preserve_request_size_without_storing_ids():
+    from driver.receipts import _offline_id
+
+    assert _offline_id({}, 21, 0) == "offline21_0"
+    turn = {"call_id_sizes": [29, 29]}
+    assert len(_offline_id(turn, 21, 0)) == 29
+    assert _offline_id(turn, 21, 0) != _offline_id(turn, 21, 1)
+    with pytest.raises(ValueError):
+        _offline_id({"call_id_sizes": [-1]}, 1, 0)
